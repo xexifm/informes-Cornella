@@ -97,13 +97,18 @@ function _ReadControlsPeriodics {
 
             # Localitzacio de columnes pel TEXT de la capcalera (amb fallback a
             # l'index fix conegut quan cal).
-            $cId    = 1
-            $cRao   = 10
-            $cAct   = 94
-            $cVia   = _FindColIndex $data $cols @('emp', 'tipus via') $null; if ($cVia -eq 0) { $cVia = 48 }
-            $cCar   = _FindColIndex $data $cols @('emp', 'carrer')    $null; if ($cCar -eq 0) { $cCar = 49 }
-            $cNum   = _FindColIndex $data $cols @('emp', 'numero')    $null; if ($cNum -eq 0) { $cNum = 50 }
-            $cLle   = _FindColIndex $data $cols @('emp', 'lletra')    $null; if ($cLle -eq 0) { $cLle = 52 }
+            # TOT PEL NOM (desembre 2026): l'ID, la rao social i l'activitat
+            # anaven a la 1, la 10 i la 94, i l'adreca tenia la 48-52 de
+            # respatller. L'Excel del 02/12/2026 va correr tres columnes i a la
+            # 94 hi va quedar 'Sector'. Get-ColumnesActivitat (Excel.ps1).
+            $ca     = Get-ColumnesActivitat $x.Headers
+            $cId    = $ca.ID
+            $cRao   = $ca.TITULAR
+            $cAct   = $ca.ACTIVITAT
+            $cVia   = $ca.TIPUS_VIA
+            $cCar   = $ca.CARRER
+            $cNum   = $ca.NUMERO
+            $cLle   = $ca.LLETRA
             $cRaoMail = _FindColIndex $data $cols @('rao soc', 'mail')      $null
             $cRepMail = _FindColIndex $data $cols @('rep', 'leg', 'mail')   $null
             $cLlic    = _FindColIndex $data $cols @('data', 'llicencia')    $null
@@ -115,6 +120,9 @@ function _ReadControlsPeriodics {
             $cApart   = _FindColIndex $data $cols @('classificacio', 'apartat') $null
             $cExp     = _FindColIndex $data $cols @('expedient')                $null
 
+            if ($cId -eq 0) {
+                return @{ Ok = $false; Error = "No s'ha trobat la columna 'ID Activitat' a la fulla Est" + [char]0x00E8 + "s." }
+            }
             if ($cAnnex -eq 0 -and $cApart -eq 0) {
                 return @{ Ok = $false; Error = "No s'han trobat les columnes 'Classificació general annex' ni 'Classificació general Apartat' a la fulla Estès." }
             }

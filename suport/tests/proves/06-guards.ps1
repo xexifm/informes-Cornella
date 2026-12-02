@@ -2012,3 +2012,17 @@ $scForma = { param($n) $l = New-Object System.Collections.ArrayList; for ($i = 0
 $scBl = { param($r) (@(_BlocsConclusions 'CONCLUSIONS' @(_ConclusionsAmbFotos $r.Data @()) @('Ho poso al seu coneixement') @{}) | ForEach-Object { $_.T + ':' + $_.Text }) -join ' | ' }
 AssertEq (& $scBl (& $scForma 0)) 'separa: | conclusio:Ho poso al seu coneixement' 'Conclusions: cap marcada -> ni titol ni paragraf buit'
 AssertEq (& $scBl (& $scForma 2)) 'aire: | conclusiocap:CONCLUSIONS | conclusio:Conclusio 0 | conclusio:Conclusio 1 | separa: | conclusio:Ho poso al seu coneixement' 'Conclusions: dues marcades -> dos paragrafs'
+
+Write-Host "`n--- L'Excel d'activitats es llegeix PEL NOM de les columnes (guard) ---"
+# L'exportacio del 02/12/2026 va correr tres columnes i el programa, que en
+# llegia algunes per numero, va posar el Sector com a activitat. Cap lectura
+# de cel.la amb una columna escrita en xifres ni cap numero de respatller.
+$colFixes = New-Object System.Collections.ArrayList
+$arrelSuport = Split-Path -Parent $TestsDir
+foreach ($f in @(Get-ChildItem -LiteralPath $arrelSuport -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' })) {
+    $src = _SenseComentaris $f.FullName
+    foreach ($m in [regex]::Matches($src, '& \$(get|cel) \$r[a-z]* [0-9]+\b|\$data\[\$r[a-z]*, *[0-9]+\]|if \(\$c[A-Za-z]+ -eq 0\) \{ *\$c[A-Za-z]+ = [0-9]+|\$(mail|mob) = [0-9]+ \}')) {
+        [void]$colFixes.Add($f.Name + ': ' + $m.Value)
+    }
+}
+AssertEq ($colFixes -join ' ; ') '' 'Cap columna de l''Excel llegida per numero (Get-ColumnesActivitat / Get-ColumnesContacte, pel nom)'

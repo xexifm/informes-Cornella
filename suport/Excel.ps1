@@ -408,17 +408,42 @@ function _ColumnaAmbTermes($headers, [string[]]$amb, [string[]]$sense) {
     return 0
 }
 
+# LES COLUMNES DE L'ACTIVITAT de la fulla Estes, SEMPRE PEL NOM de la capcalera
+# i mai pel numero (l'usuari, desembre 2026: "Lliga-ho tot sempre al nom de les
+# columnes, no al numero"). L'exportacio del 02/12/2026 hi va afegir tres
+# columnes a la 66 ('ID GenCat altres establiment', 'ID establiment principal
+# GIA/GenCat') i tot el que hi havia darrere va correr tres llocs: la capcalera
+# del Pas 2 llegia l''Activitat principal' a la 94, i alli ara hi ha 'Sector'
+# ("Activitat industrial"). Torna @{ ID; TITULAR; TIPUS_VIA; CARRER; NUMERO;
+# LLETRA; PIS; PORTA; ACTIVITAT } (0 = no hi es: es diu a l'usuari i la dada
+# surt buida, que es millor que omplir-la amb la d'una altra columna). PURA.
+$Script:ColumnesActivitatNoms = [ordered]@{
+    ID = 'ID Activitat'; TITULAR = ('Ra' + [char]0x00F3 + ' social'); TIPUS_VIA = 'Emp. Tipus via'; CARRER = 'Emp. Carrer'
+    NUMERO = ('Emp. N' + [char]0x00FA + 'mero'); LLETRA = 'Emp. Lletra'; PIS = 'Emp. Pis'; PORTA = 'Emp. Porta'; ACTIVITAT = 'Activitat principal'
+}
+function Get-ColumnesActivitat($headers) {
+    return [ordered]@{
+        ID        = (_ColumnaAmbTermes $headers @('id activitat') $null)
+        TITULAR   = (_ColumnaAmbTermes $headers @('rao social') $null)
+        TIPUS_VIA = (_ColumnaAmbTermes $headers @('emp', 'tipus via') $null)
+        CARRER    = (_ColumnaAmbTermes $headers @('emp', 'carrer') $null)
+        NUMERO    = (_ColumnaAmbTermes $headers @('emp', 'numero') $null)
+        LLETRA    = (_ColumnaAmbTermes $headers @('emp', 'lletra') $null)
+        PIS       = (_ColumnaAmbTermes $headers @('emp', 'pis') $null)
+        PORTA     = (_ColumnaAmbTermes $headers @('emp', 'porta') $null)
+        ACTIVITAT = (_ColumnaAmbTermes $headers @('activitat principal') $null)
+    }
+}
+
 # LES COLUMNES DE CONTACTE de la fulla Estes, en UN sol lloc: les fa servir el
 # repas de contactes i el correu (Activitats.ps1) i la fitxa del Planol
 # activitats (rutes/PlanolDades.ps1). Torna @{ NIF; TELEFON; MOBIL; EMAIL;
-# REP_NOM; REP_NIF; REP_TELEFON; REP_MOBIL; REP_EMAIL } (0 = no hi es). El mobil
-# i el correu de la rao social tenen el seu index historic (23 i 25) de
-# respatller. PURA.
+# REP_NOM; REP_NIF; REP_TELEFON; REP_MOBIL; REP_EMAIL } (0 = no hi es). NOMES
+# PEL NOM: el mobil i el correu tenien un index historic (23 i 25) de
+# respatller, i amb una columna nova al davant haurien llegit la del costat. PURA.
 function Get-ColumnesContacte($headers) {
     $mail = _ColumnaAmbTermes $headers @('rao soc', 'mail') $null
-    if ($mail -eq 0) { $mail = 25 }
     $mob = _ColumnaAmbTermes $headers @('rao soc', 'mobil') $null
-    if ($mob -eq 0) { $mob = 23 }
     $c = @{
         NIF         = (_ColumnaAmbTermes $headers @('rao soc', 'nif') $null)
         TELEFON     = (_ColumnaAmbTermes $headers @('rao soc', 'telefon') @('mobil'))

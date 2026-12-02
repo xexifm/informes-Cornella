@@ -85,6 +85,9 @@ function _ReadExcelCampInfoPerGia {
             $data = $x.Data; $rows = $x.Rows; $cols = $x.Cols; $headers = $x.Headers
             if ($null -eq $data) { return @{ Ok = $true; Map = @{}; DataControl = @{}; ColControl = $false; DataInspeccio = @{}; ColInspeccio = $false } }
             $pairs = _FindCampInfoPairs $headers
+            # L'ID pel NOM, no a la columna 1 (Get-ColumnesActivitat, Excel.ps1).
+            $colId = (Get-ColumnesActivitat $headers).ID
+            if ($colId -eq 0) { return @{ Ok = $false; Error = ("No s'ha trobat la columna 'ID Activitat' a la fulla Est" + [char]0x00E8 + "s.") } }
             # La data del control (Inf → GIA Comprovar mira que hi consti la de la
             # visita d'inspeccio de l'informe). 0 si la columna no hi es.
             $colCtl = _FindColIndex $data $cols @('data control inicial') $null
@@ -97,7 +100,7 @@ function _ReadExcelCampInfoPerGia {
             $ctl = @{}
             $ins = @{}
             for ($r = 2; $r -le $rows; $r++) {
-                $cell = $data[$r, 1]
+                $cell = $data[$r, $colId]
                 if ($null -eq $cell) { continue }
                 $gia = if ($cell -is [double]) {
                     if ([math]::Floor($cell) -eq $cell) { [string][int]$cell } else { [string]$cell }
