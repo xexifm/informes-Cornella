@@ -68,19 +68,31 @@ AssertEq (_FindColIndex $data $cols @('registre','entrada') @('data'))  4 '_Find
 AssertEq (_FindColIndex $data $cols @('data','registre','entrada') $null) 5 '_FindColIndex "data registre entrada"'
 AssertEq (_FindColIndex $data $cols @('inexistent') $null)              0 '_FindColIndex no trobat -> 0'
 
-Write-Host "`n--- Regressio: avisos de validacio NO han de petar amb Excel correcte ---"
-# Reprodueix el patro que abans donava "method on NULL": construir l'ArrayList
-# d'avisos a partir del validador i cridar .ToArray() encara que sigui buit.
-$cols2 = 94
-$data2 = [Array]::CreateInstance([object], [int[]]@(2,$cols2), [int[]]@(1,1))
-foreach ($col in $Script:ActivitatsColumns) { $data2.SetValue($col.HeaderHint, 1, $col.Col) }
-$data2.SetValue('1000', 2, 1)
+Write-Host "`n--- Les columnes de l'activitat, SEMPRE PEL NOM (Get-ColumnesActivitat) ---"
+# L'exportacio del 02/12/2026 va afegir tres columnes a la 66 i tot va correr
+# tres llocs: a la 94, on el programa llegia l'Activitat principal, hi va quedar
+# 'Sector' i la capcalera deia "Activitat industrial". Aqui, les dues formes.
+$fesCap = { param($posicions, $n)
+    $h = @(for ($i = 0; $i -lt $n; $i++) { "Altra $i" })
+    foreach ($k in $posicions.Keys) { $h[$posicions[$k] - 1] = $k }
+    ,$h }
+$capVella = & $fesCap ([ordered]@{ 'ID Activitat' = 1; ('Ra' + [char]0x00F3 + ' social') = 10; ('Ra' + [char]0x00F3 + ' soc. M' + [char]0x00F2 + 'bil') = 23; 'Emp. Tipus via' = 48; 'Emp. Carrer' = 49; ('Emp. N' + [char]0x00FA + 'mero') = 50; 'Emp. Lletra' = 52; 'Emp. Pis' = 55; 'Emp. Porta' = 56; 'Activitat principal' = 94 }) 134
+$capNova  = & $fesCap ([ordered]@{ 'ID Activitat' = 1; ('Ra' + [char]0x00F3 + ' social') = 10; ('Ra' + [char]0x00F3 + ' soc. M' + [char]0x00F2 + 'bil') = 23; 'Emp. Tipus via' = 48; 'Emp. Carrer' = 49; ('Emp. N' + [char]0x00FA + 'mero') = 50; 'Emp. Lletra' = 52; 'Emp. Pis' = 55; 'Emp. Porta' = 56; 'Sector' = 94; 'Activitat principal' = 97 }) 137
+$caV = Get-ColumnesActivitat $capVella
+$caN = Get-ColumnesActivitat $capNova
+AssertEq "$($caV.ID)|$($caV.TITULAR)|$($caV.TIPUS_VIA)|$($caV.CARRER)|$($caV.NUMERO)|$($caV.LLETRA)|$($caV.PIS)|$($caV.PORTA)|$($caV.ACTIVITAT)" '1|10|48|49|50|52|55|56|94' 'Get-ColumnesActivitat: l''Excel d''abans'
+AssertEq $caN.ACTIVITAT 97 'Get-ColumnesActivitat: l''Excel del 02/12/2026, l''Activitat principal a la 97 (a la 94 hi ha Sector)'
+AssertEq (Get-ColumnesContacte $capNova).MOBIL 23 'Get-ColumnesContacte: el mobil, pel nom'
+AssertEq @(_ValidateActivitatsHeaders $caN).Count 0 'Sense avisos quan totes les columnes hi son'
+$capSense = @($capNova | Where-Object { $_ -ne 'Activitat principal' })
+$avSense = @(_ValidateActivitatsHeaders (Get-ColumnesActivitat $capSense))
+AssertEq $avSense.Count 1 'Una columna que falta: un avis'
+Assert ([string]$avSense[0]).Contains('Activitat principal') 'i l''avis diu quina columna'
+AssertEq (Get-ColumnesContacte @('ID Activitat')).MOBIL 0 'Get-ColumnesContacte: sense la capcalera, 0 (ja no hi ha el 23 de respatller)'
 $warnings = New-Object System.Collections.ArrayList
-foreach ($w in (_ValidateActivitatsHeaders $data2 2 $cols2)) { if ($null -ne $w) { [void]$warnings.Add($w) } }
-$arr = $null
-try { $arr = $warnings.ToArray(); $ok = $true } catch { $ok = $false }
+foreach ($w in (_ValidateActivitatsHeaders $caN)) { if ($null -ne $w) { [void]$warnings.Add($w) } }
+$ok = $true; try { [void]$warnings.ToArray() } catch { $ok = $false }
 Assert $ok '_ValidateActivitatsHeaders + ArrayList: .ToArray() no peta amb capcaleres correctes'
-AssertEq $warnings.Count 0 'Sense avisos quan totes les capcaleres coincideixen'
 
 Write-Host "`n--- Get-FieldsFromSelection + Apply-Fields ([CAMP: ...]) ---"
 $sec = [pscustomobject]@{

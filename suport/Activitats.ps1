@@ -22,21 +22,12 @@
 # ----------------------------------------------------------------------------
 # Activitats Excel database - precarrega + validacio
 # ----------------------------------------------------------------------------
-# Mapeig de columnes Excel (1-based) per la fulla "Estes"/"Estès" del fitxer
-# YYYY-MM-DD ACTIVITATS.xls. Es valida pel text de capcalera (fila 1); si no
-# es troba el text esperat, es continua amb l'index per defecte pero
-# s'afegeix un avis a $script:_activitatsWarnings.
-$Script:ActivitatsColumns = @(
-    @{ Key='ID';        Col=1;  HeaderHint='ID Activitat' }
-    @{ Key='TITULAR';   Col=10; HeaderHint='Rao social' }
-    @{ Key='TIPUS_VIA'; Col=48; HeaderHint='Tipus via' }
-    @{ Key='CARRER';    Col=49; HeaderHint='Carrer' }
-    @{ Key='NUMERO';    Col=50; HeaderHint='Numero' }
-    @{ Key='LLETRA';    Col=52; HeaderHint='Lletra' }
-    @{ Key='PIS';       Col=55; HeaderHint='Pis' }
-    @{ Key='PORTA';     Col=56; HeaderHint='Porta' }
-    @{ Key='ACTIVITAT'; Col=94; HeaderHint='Activitat principal' }
-)
+# LES COLUMNES es busquen PEL NOM de la capcalera: Get-ColumnesActivitat
+# (Excel.ps1). Abans hi havia aqui una taula de NUMEROS (l'activitat a la 94,
+# l'adreca a la 48-56...) que nomes es "validava" amb un avis: l'Excel del
+# 02/12/2026 va correr tres columnes i la capcalera de l'informe va sortir amb
+# l'activitat "Activitat industrial", que es el Sector (l'usuari: "Lliga-ho tot
+# sempre al nom de les columnes, no al numero").
 
 # Ruta de la base de dades LOCAL al clone. Si l'usuari executa el programa
 # fora de la xarxa de la feina, pot copiar una "YYYY-MM-DD ACTIVITATS.xls"
@@ -148,22 +139,13 @@ function _ClassificacioText($annex, $apartat) {
     return ($parts -join '; ')
 }
 
-# Valida la fila de capcalera comparant els textos esperats. Retorna una
-# llista (potser buida) d'avisos en text per mostrar a l'usuari.
-function _ValidateActivitatsHeaders($data, $rows, $cols) {
+# Els avisos de les columnes que NO s'han trobat pel nom (la dada surt buida a
+# la capcalera). $colsAct: Get-ColumnesActivitat. Llista (potser buida). PURA.
+function _ValidateActivitatsHeaders($colsAct) {
     $warnings = New-Object System.Collections.ArrayList
-    if ($rows -lt 1) { return $warnings }
-    foreach ($col in $Script:ActivitatsColumns) {
-        $idx  = $col.Col
-        if ($idx -lt 1 -or $idx -gt $cols) {
-            [void]$warnings.Add("Columna $idx fora de rang per a '$($col.Key)' (Excel te $cols columnes).")
-            continue
-        }
-        $cell = $data[1, $idx]
-        $cellN = _NormalitzaText $cell
-        $hintN = _NormalitzaText $col.HeaderHint
-        if ([string]::IsNullOrWhiteSpace($cellN) -or -not $cellN.Contains($hintN.Split(' ')[0])) {
-            [void]$warnings.Add("La columna $idx esperava '$($col.HeaderHint)' pero te '$cell'.")
+    foreach ($k in @($Script:ColumnesActivitatNoms.Keys)) {
+        if ([int]$colsAct[$k] -le 0) {
+            [void]$warnings.Add("No s'ha trobat la columna '" + $Script:ColumnesActivitatNoms[$k] + "' a la fulla Est" + [char]0x00E8 + "s: aquesta dada sortir" + [char]0x00E0 + " buida.")
         }
     }
     return $warnings
@@ -196,8 +178,14 @@ function Initialize-ActivitatsCache($excelFile) {
         # retornar un ArrayList, PowerShell el desempaqueta i, si es buit,
         # $warnings quedaria $null i $warnings.Add()/.ToArray() petarien).
         $warnings = New-Object System.Collections.ArrayList
-        foreach ($w in (_ValidateActivitatsHeaders $data $rows $cols)) {
+        # La fila 1 tal com es, i d'aqui TOTES les columnes, pel nom.
+        $hdrCt = @(for ($c = 1; $c -le $cols; $c++) { [string]$data[1, $c] })
+        $ca = Get-ColumnesActivitat $hdrCt
+        foreach ($w in (_ValidateActivitatsHeaders $ca)) {
             if ($null -ne $w) { [void]$warnings.Add($w) }
+        }
+        if ($ca.ID -eq 0) {
+            return [pscustomobject]@{ ById = @{}; Warnings = $warnings.ToArray(); Contactes = @{} }
         }
 
         # Columnes localitzades pel TEXT de la capcalera (mes robust que un
@@ -215,7 +203,6 @@ function Initialize-ActivitatsCache($excelFile) {
         # $cache.Contactes i NO a ById, que es el que es puja al Drive del
         # mobil (Export-ActivitatsToDrive); aixi no hi puja cap NIF ni telefon
         # mes dels que ja hi anaven.
-        $hdrCt = @(for ($c = 1; $c -le $cols; $c++) { [string]$data[1, $c] })
         $colCt = Get-ColumnesContacte $hdrCt
         $colRaoMail = $colCt.EMAIL
         $colRepMail = $colCt.REP_EMAIL
@@ -224,28 +211,28 @@ function Initialize-ActivitatsCache($excelFile) {
         if ($colNum  -eq 0) { [void]$warnings.Add("No s'ha trobat la columna 'Num. registre entrada'.") }
         if ($colData -eq 0) { [void]$warnings.Add("No s'ha trobat la columna 'Data registre entrada'.") }
 
-        # Index per ID (columna 1).
+        # Index per ID (la columna 'ID Activitat', pel nom).
         $byId = @{}
-        $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1)
+        $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1); amb columna 0 torna ''
         for ($r = 2; $r -le $rows; $r++) {
-            $cell = $data[$r, 1]
+            $cell = $data[$r, $ca.ID]
             if ($null -eq $cell) { continue }
             $id = if ($cell -is [double]) {
                 if ([math]::Floor($cell) -eq $cell) { [string][int]$cell } else { [string]$cell }
             } else { [string]$cell }
             if ([string]::IsNullOrWhiteSpace($id)) { continue }
 
-            $tipusVia = & $get $r 48
-            $carrer   = & $get $r 49
-            $numero   = & $get $r 50
-            $lletra   = & $get $r 52
-            $pis      = & $get $r 55
-            $porta    = & $get $r 56
-            $rao      = & $get $r 10
-            $raoMobil = & $get $r 23
+            $tipusVia = & $get $r $ca.TIPUS_VIA
+            $carrer   = & $get $r $ca.CARRER
+            $numero   = & $get $r $ca.NUMERO
+            $lletra   = & $get $r $ca.LLETRA
+            $pis      = & $get $r $ca.PIS
+            $porta    = & $get $r $ca.PORTA
+            $rao      = & $get $r $ca.TITULAR
+            $raoMobil = & $get $r $colCt.MOBIL
             $raoEmail = & $get $r $colRaoMail
             $repEmail = & $get $r $colRepMail
-            $actPrin  = & $get $r 94
+            $actPrin  = & $get $r $ca.ACTIVITAT
             $parts = @($tipusVia, $carrer, $numero, $lletra, $pis, $porta) |
                 Where-Object { $_ -and $_.Trim() -ne '' }
             # Construim l'accent amb el codepoint Unicode explicit (U+00C0,

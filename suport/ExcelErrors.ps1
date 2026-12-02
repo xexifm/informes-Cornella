@@ -106,17 +106,10 @@ function _ExColumnes($headers) {
         # activitat sense classificar (ExcelErrorsLlistats.ps1).
         ESTAT    = (_ColumnaAmbTermes $h @('estat de legalitzacio') $null)
     }
-    # Els index historics, com la resta del programa (Activitats.ps1, Ruta.ps1):
-    # l'ID a la 1 i la rao social a la 10 si la capcalera no es reconeix.
-    if ($col.ID -eq 0 -and $h.Count -ge 1) { $col.ID = 1 }
-    if ($col.RAO -eq 0 -and $h.Count -ge 10 -and (_NormalitzaText $h[9]) -match 'rao') { $col.RAO = 10 }
+    # NOMES PEL NOM (desembre 2026): hi havia l'ID a la 1 i la rao social a la
+    # 10 de respatller, i amb columnes noves al davant haurien llegit la del
+    # costat sense dir res. Una columna que no hi es val 0 i el peu ho diu.
     foreach ($k in @('NIF', 'TELEFON', 'MOBIL', 'EMAIL', 'REP_NOM', 'REP_NIF', 'REP_TELEFON', 'REP_MOBIL', 'REP_EMAIL')) { $col[$k] = [int]$c[$k] }
-    # Get-ColumnesContacte dona 23 i 25 de respatller per al mobil i el correu:
-    # aqui nomes valen si la capcalera hi es (si no, sortirien errors d'una
-    # columna que no es la que es pensa).
-    foreach ($k in @('MOBIL', 'EMAIL')) {
-        if ($col[$k] -gt $h.Count -or ($col[$k] -gt 0 -and (_NormalitzaText $h[$col[$k] - 1]) -notmatch 'mobil|mail')) { $col[$k] = 0 }
-    }
     return $col
 }
 
