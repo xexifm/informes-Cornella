@@ -69,7 +69,7 @@ function Invoke-SeguimentAutoSiToca {
 # ----------------------------------------------------------------------------
 # ELS REGISTRES
 # ----------------------------------------------------------------------------
-Register-ProgramacioAuto 'seguimentgia' 'Seguiment' 'quinzena' 1
+Register-ProgramacioAuto 'seguimentgia' 'Seguiment' 2 'setmanes' 1
 $Script:ModesAuto['seguimentgia'] = @{
     Titol     = 'Seguiment'
     Actiu     = { $e = _SgAutoEstat; [bool]$e['auto'] }

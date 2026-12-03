@@ -135,9 +135,9 @@ n'és la traducció literal:
 L'usuari: «automatitzar l'eina Seguiment cada dues setmanes + enviament del
 document adjunt per correu», «només els PDF, tot menys la fulla Estès».
 
-- **«Cada dues setmanes»** és una freqüència nova de tots els automatismes
-  (`quinzena` a `ModeAutomatic.ps1`, i al desplegable de Configuració →
-  Automatismes, `$Script:FreqsAuto`): un dia de la setmana, les setmanes
+- **«Cada dues setmanes»** era una freqüència nova de tots els automatismes
+  (`quinzena`; des del desembre de 2026 és «cada 2 setmanes», vegeu «Cada N
+  hores / dies / setmanes» més avall): un dia de la setmana, les setmanes
   **parelles des d'una data fixa** (`$Script:AutoAncoraQuinzena`, el dilluns
   12/10/2026). És una data fixa i no «dues setmanes des de l'última»: si un dia
   es fa tard, la següent no es mou. La tasca del Windows dels Recordatoris
@@ -1319,7 +1319,7 @@ cada vegada «s'està actualitzant sola ara mateix».
   NO desa `copiat_el` (la propera vegada torna a comprovar el que faltava).
 - **PROGRAMACIONS CONFIGURABLES** (octubre 2026: «com són ja uns quants, haurien
   de ser configurables des de la configuració»). Cada automatisme s'apunta amb
-  `Register-ProgramacioAuto <clau> <títol> [dia|setmana] [dia 1-7] [hora]`
+  `Register-ProgramacioAuto <clau> <títol> [cada] [hores|dies|setmanes] [dia 1-7] [hora]`
   (`ModeAutomatic.ps1`); per defecte tots són a les 13:00 (`$Script:AutoHora`) i
   cada dia, tret del *Plànol activitats* (cada **dilluns**). ⚙ *Configuració* té
   un grup **Automatismes** que es munta sol amb el que hi ha registrat:
@@ -1332,6 +1332,24 @@ cada vegada «s'està actualitzant sola ara mateix».
   són una tasca del Windows, es reescriuen en desar (`Update-RecordatorisTascaSiCal
   -Forca`, `ScheduleByWeek` si és setmanal); l'interruptor dels recordatoris
   continua sent el botó *Automàtic...* de la seva eina.
+- **CADA N HORES / DIES / SETMANES** (desembre 2026, l'usuari: «que es pugui
+  triar Cada X Y on X és un camp lliure i Y hores, dies o setmanes», p. ex.
+  Copiar informes cada poques hores). Cada fila de Configuració → Automatismes
+  és «Cada [N] [hores|dies|setmanes]», el dia (només per setmanes) i l'hora.
+  Es desa com `{ Cada; Unitat; Dia; Hora }`; els `settings.json` d'abans
+  (`Freq` = `dia`/`setmana`/`quinzena`) es continuen llegint
+  (`_ProgramacioNormal`) i es reescriuen en la forma nova en desar.
+  - **Per hores, es reinicia cada dia a l'hora triada** (l'usuari: «si les
+    hores multiplicades sumen més o menys de 24, es reinicia a l'hora
+    triada»): cada 5 h des de les 13 = 13, 18, 23, 4, 9 i l'endemà les 13.
+  - **N dies o N setmanes** es compten des de l'àncora fixa
+    (`$Script:AutoAncoraQuinzena`, 12/10/2026): si un dia es fa tard, el
+    següent no es mou. Cada 1 dia / 1 setmana dona exactament el d'abans (hi ha
+    prova que ho compara amb `_AutoVenciment`).
+  - El càlcul és **un sol lloc**, `_ProgramacioVenciment` (pura). La tasca del
+    Windows dels Recordatoris en fa la mateixa traducció (`_RecTascaXml`):
+    `DaysInterval`/`WeeksInterval` N des de l'àncora, i per hores un disparador
+    diari amb `Repetition` cada N hores i `Duration` P1D.
 - **L'HORA DE TOTS ELS MODES AUTOMÀTICS: les 13:00** per defecte (octubre 2026; abans la
   còpia era a les 14:30, la base a les 14:00 i els recordatoris a les 09:00). Viu
   en un sol lloc, `$Script:AutoHora`/`$Script:AutoMinut` (`ModeAutomatic.ps1`),

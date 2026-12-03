@@ -198,7 +198,7 @@ el resum:
 | `CopiaInformesAuto.ps1` | la passada automàtica de *Copiar informes* (procés a part, sense interfície) |
 | `BaseInformesAuto.ps1` | la passada automàtica d'*Actualitzar base* (procés a part, sense interfície) |
 | `PlanolAutomatic.ps1` · `PlanolAuto.ps1` | el mode automàtic (setmanal) del *Plànol activitats*: registre i quan toca / la passada en procés a part (genera i puja `Dades/planol.html`) |
-| `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada dia / cada setmana + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
+| `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada N hores / dies / setmanes + dia + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
 | `SegonPla.ps1` | `Start-ScriptSegonPla` |
 
 **Llançar un script d'aquest mateix `suport/` en segon pla** es fa en un sol

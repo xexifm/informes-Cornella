@@ -64,96 +64,155 @@ function Get-AutoHoraText { return ('{0:00}:{1:00}' -f [int]$Script:AutoHora, [i
 # DEFECTE; la pantalla de Configuracio en desa una de propia per a aquest PC
 # (settings.json, clau "Automatismes") i es llegeix EN VIU (cada minut, el menu):
 # canviar-la no demana reiniciar.
-#   Freq  'dia' (cada dia) | 'setmana' (un dia de la setmana) | 'quinzena' (un
-#         dia de la setmana, cada DUES setmanes: el Seguiment, octubre 2026)
-#   Dia   1 dilluns ... 7 diumenge (nomes 'setmana' i 'quinzena')
-#   Hora  'HH:mm'
+#
+# "CADA N UNITATS" (desembre 2026, l'usuari: "que es pugui triar Cada X Y on
+# X es un camp lliure i Y hores, dies o setmanes"; per exemple, Copiar informes
+# cada poques hores). Abans hi havia tres frequencies tancades: cada dia, cada
+# setmana i cada dues setmanes. Ara:
+#   Cada    1..$Script:AutoCadaMax
+#   Unitat  'hores' | 'dies' | 'setmanes'
+#   Dia     1 dilluns ... 7 diumenge (nomes 'setmanes')
+#   Hora    'HH:mm': l'hora del dia ('dies', 'setmanes') o des de quan es
+#           compten les hores ('hores'). PER HORES ES REINICIA CADA DIA a l'hora
+#           triada (l'usuari: "si les hores multiplicades sumen mes o menys de
+#           24 hores, es reinicia a l'hora triada"): cada 5 hores des de les 13
+#           = 13, 18, 23, 4, 9 i l'endema altra vegada a les 13.
+# QUINS dies o setmanes toquen quan N > 1 es compta des d'una data fixa
+# ($Script:AutoAncoraQuinzena) i no "des de l'ultima vegada": si un dia es fa
+# tard, la seguent no es mou. Cada 1 dia i cada 1 setmana donen exactament el
+# que donaven "cada dia" i "cada setmana".
+#
+# Els settings.json d'abans porten Freq ('dia' | 'setmana' | 'quinzena'): es
+# segueixen llegint (_ProgramacioNormal els tradueix) i es reescriuen en la
+# forma nova el primer cop que es desa la Configuracio.
+#
 # La regla de sempre no canvia: si l'ULTIMA VEGADA QUE TOCAVA no es va fer, es
 # fa tan aviat com es pot.
 $Script:ProgramacionsAuto = [ordered]@{}
 $Script:DiesSetmana = @('', 'dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge')
-# Les frequencies, en l'ordre del desplegable de Configuracio.
-$Script:FreqsAuto = [ordered]@{ 'dia' = 'cada dia'; 'setmana' = 'cada setmana'; 'quinzena' = 'cada dues setmanes' }
-# QUINES setmanes toca un "cada dues setmanes": les parelles des d'aquest
-# dilluns (el primer, el 12/10/2026). Una data fixa i no "des de l'ultima
-# vegada": si un dia es fa tard, la seguent no es mou.
+# Les unitats, en l'ordre del desplegable de Configuracio.
+$Script:UnitatsAuto = @('hores', 'dies', 'setmanes')
+$Script:AutoCadaMax = 99
+# Les frequencies d'abans (els settings.json que ja hi ha): Cada i Unitat.
+$Script:FreqsAntigues = @{ 'dia' = @(1, 'dies'); 'setmana' = @(1, 'setmanes'); 'quinzena' = @(2, 'setmanes') }
+# La data des de la qual es compten els "cada N" (un dilluns: el 12/10/2026, el
+# primer Seguiment cada dues setmanes).
 $Script:AutoAncoraQuinzena = New-Object datetime(2026, 10, 12)
 
-# L'index de la frequencia al desplegable i de tornada. PURES.
-function _FreqIndex([string]$freq) { return [math]::Max(0, [array]::IndexOf(@($Script:FreqsAuto.Keys), $freq)) }
-function _FreqDeIndex([int]$i) { $k = @($Script:FreqsAuto.Keys); if ($i -lt 0 -or $i -ge $k.Count) { return 'dia' }; return [string]$k[$i] }
+# L'index de la unitat al desplegable i de tornada. PURES.
+function _UnitatIndex([string]$unitat) { return [math]::Max(0, [array]::IndexOf($Script:UnitatsAuto, $unitat)) }
+function _UnitatDeIndex([int]$i) { if ($i -lt 0 -or $i -ge $Script:UnitatsAuto.Count) { return 'dies' }; return [string]$Script:UnitatsAuto[$i] }
 
-function Register-ProgramacioAuto([string]$clau, [string]$titol, [string]$freq = 'dia', [int]$dia = 1, [string]$hora = '') {
+function Register-ProgramacioAuto([string]$clau, [string]$titol, [int]$cada = 1, [string]$unitat = 'dies', [int]$dia = 1, [string]$hora = '') {
     if ($hora -eq '') { $hora = Get-AutoHoraText }
-    $Script:ProgramacionsAuto[$clau] = [pscustomobject]@{ Clau = $clau; Titol = $titol; Freq = $freq; Dia = $dia; Hora = $hora }
+    $Script:ProgramacionsAuto[$clau] = [pscustomobject]@{ Clau = $clau; Titol = $titol; Cada = $cada; Unitat = $unitat; Dia = $dia; Hora = $hora }
 }
 
-# Una programacio es valida? (el que ve de settings.json es d'un fitxer que es
-# pot tocar a ma). PURA.
-function Test-ProgramacioValida($p) {
-    if ($null -eq $p) { return $false }
-    if (@($Script:FreqsAuto.Keys) -notcontains [string]$p.Freq) { return $false }
-    if ([string]$p.Hora -notmatch '^([01]?\d|2[0-3]):[0-5]\d$') { return $false }
-    if ([string]$p.Freq -ne 'dia') { $d = 0; if (-not [int]::TryParse([string]$p.Dia, [ref]$d) -or $d -lt 1 -or $d -gt 7) { return $false } }
-    return $true
+# Una programacio (la nova o la d'abans, d'un hashtable o d'un JSON) en la forma
+# de treball { Cada; Unitat; Dia; Hora 'HH:mm' }, o $null si no es valida (el
+# que ve de settings.json es d'un fitxer que es pot tocar a ma). PURA.
+function _ProgramacioNormal($p) {
+    if ($null -eq $p) { return $null }
+    $unitat = ''; $cada = 0
+    try {
+        if (-not [string]::IsNullOrWhiteSpace([string]$p.Unitat)) {
+            $unitat = [string]$p.Unitat
+            if (-not [int]::TryParse([string]$p.Cada, [ref]$cada)) { return $null }
+        } elseif (-not [string]::IsNullOrWhiteSpace([string]$p.Freq)) {
+            $ant = $Script:FreqsAntigues[[string]$p.Freq]
+            if ($null -eq $ant) { return $null }
+            $cada = [int]$ant[0]; $unitat = [string]$ant[1]
+        } else { return $null }
+    } catch { return $null }
+    if ($Script:UnitatsAuto -notcontains $unitat) { return $null }
+    if ($cada -lt 1 -or $cada -gt $Script:AutoCadaMax) { return $null }
+    if ([string]$p.Hora -notmatch '^([01]?\d|2[0-3]):([0-5]\d)$') { return $null }
+    $hora = ('{0:00}:{1:00}' -f [int]$Matches[1], [int]$Matches[2])
+    $dia = 1
+    if ($unitat -eq 'setmanes') { if (-not [int]::TryParse([string]$p.Dia, [ref]$dia) -or $dia -lt 1 -or $dia -gt 7) { return $null } }
+    else { $d = 0; if ([int]::TryParse([string]$p.Dia, [ref]$d) -and $d -ge 1 -and $d -le 7) { $dia = $d } }
+    return [pscustomobject]@{ Cada = $cada; Unitat = $unitat; Dia = $dia; Hora = $hora }
 }
+
+function Test-ProgramacioValida($p) { return ($null -ne (_ProgramacioNormal $p)) }
 
 # La programacio EFECTIVA: la d'aquest PC (settings.json) si n'hi ha una de
 # valida, si no la per defecte. $settings: per a les proves (si no, es llegeix).
 function Get-ProgramacioAuto([string]$clau, $settings = $null) {
     $def = $Script:ProgramacionsAuto[$clau]
-    if ($null -eq $def) { $def = [pscustomobject]@{ Clau = $clau; Titol = $clau; Freq = 'dia'; Dia = 1; Hora = (Get-AutoHoraText) } }
+    if ($null -eq $def) { $def = [pscustomobject]@{ Clau = $clau; Titol = $clau; Cada = 1; Unitat = 'dies'; Dia = 1; Hora = (Get-AutoHoraText) } }
     if ($null -eq $settings) { try { $settings = Load-AppSettings } catch { $settings = $null } }
     $o = $null
     try { if ($null -ne $settings -and $null -ne $settings.Automatismes) { $o = $settings.Automatismes.$clau } } catch { $o = $null }
-    if (Test-ProgramacioValida $o) {
-        $h = ([string]$o.Hora).Split(':')
-        return [pscustomobject]@{ Clau = $clau; Titol = $def.Titol; Freq = [string]$o.Freq; Dia = [int]$o.Dia
-                                  Hora = ('{0:00}:{1:00}' -f [int]$h[0], [int]$h[1]); Propia = $true }
-    }
-    return [pscustomobject]@{ Clau = $clau; Titol = $def.Titol; Freq = $def.Freq; Dia = [int]$def.Dia; Hora = $def.Hora; Propia = $false }
+    $n = _ProgramacioNormal $o; $propia = $true
+    if ($null -eq $n) { $n = _ProgramacioNormal $def; $propia = $false }
+    return [pscustomobject]@{ Clau = $clau; Titol = $def.Titol; Cada = $n.Cada; Unitat = $n.Unitat; Dia = $n.Dia; Hora = $n.Hora; Propia = $propia }
 }
 
-# "cada dia a les 13:00" / "cada dilluns a les 13:00". PURA (amb $p donada).
+# "cada dia a les 13:00", "cada 3 dies a les 13:00", "cada dilluns a les 13:00",
+# "cada 2 setmanes, el dilluns, a les 13:00", "cada 4 hores (a partir de les
+# 13:00)". PURA (amb $p donada; amb una clau, la llegeix).
 function Get-ProgramacioText($p) {
     if ($p -is [string]) { $p = Get-ProgramacioAuto $p }
-    if ([string]$p.Freq -eq 'setmana') { return ('cada ' + $Script:DiesSetmana[[int]$p.Dia] + ' a les ' + $p.Hora) }
-    if ([string]$p.Freq -eq 'quinzena') { return ('cada dues setmanes, el ' + $Script:DiesSetmana[[int]$p.Dia] + ', a les ' + $p.Hora) }
-    return ('cada dia a les ' + $p.Hora)
+    $n = _ProgramacioNormal $p
+    if ($null -eq $n) { return '' }
+    $c = [int]$n.Cada
+    switch ($n.Unitat) {
+        'hores' { $q = if ($c -eq 1) { 'cada hora' } else { 'cada ' + $c + ' hores' }; return ($q + ' (a partir de les ' + $n.Hora + ')') }
+        'setmanes' {
+            if ($c -eq 1) { return ('cada ' + $Script:DiesSetmana[$n.Dia] + ' a les ' + $n.Hora) }
+            return ('cada ' + $c + ' setmanes, el ' + $Script:DiesSetmana[$n.Dia] + ', a les ' + $n.Hora)
+        }
+    }
+    if ($c -eq 1) { return ('cada dia a les ' + $n.Hora) }
+    return ('cada ' + $c + ' dies a les ' + $n.Hora)
 }
 
-# L'hora, el minut, el dia de la setmana (0 = cada dia) i cada quantes setmanes
-# d'una programacio. PURA.
-function _ProgramacioParts($p) {
-    $h = ([string]$p.Hora).Split(':')
-    $dia = if ([string]$p.Freq -ne 'dia') { [int]$p.Dia } else { 0 }
-    $setm = if ([string]$p.Freq -eq 'quinzena') { 2 } else { 1 }
-    return @([int]$h[0], [int]$h[1], $dia, $setm)
+# L'ultim venciment d'una programacio a l'hora $ara. PURA.
+function _ProgramacioVenciment([datetime]$ara, $p) {
+    $n = _ProgramacioNormal $p
+    if ($null -eq $n) { $n = [pscustomobject]@{ Cada = 1; Unitat = 'dies'; Dia = 1; Hora = (Get-AutoHoraText) } }
+    $hm = ([string]$n.Hora).Split(':'); $h = [int]$hm[0]; $m = [int]$hm[1]
+    $c = [int]$n.Cada
+    if ($n.Unitat -eq 'setmanes') { return (_AutoVenciment $ara $h $m ([int]$n.Dia) $c) }
+    if ($n.Unitat -eq 'hores') {
+        # Des de l'ultima vegada que ha estat l'hora triada (avui o ahir), cada
+        # N hores; l'endema es torna a comencar a l'hora triada.
+        $inici = _AutoVenciment $ara $h $m
+        $pas = 60 * $c
+        $k = [math]::Floor(($ara - $inici).TotalMinutes / $pas)
+        return $inici.AddMinutes($k * $pas)
+    }
+    $venc = _AutoVenciment $ara $h $m
+    if ($c -gt 1) {
+        $dies = [int]($venc.Date - $Script:AutoAncoraQuinzena.Date).TotalDays
+        $venc = $venc.AddDays( - ((($dies % $c) + $c) % $c))
+    }
+    return $venc
 }
 
 # Toca fer la passada d'aquest automatisme, amb la seva programacio?
 function Test-ProgramacioToca([string]$clau, [datetime]$ara, $ultim, $settings = $null) {
-    $x = _ProgramacioParts (Get-ProgramacioAuto $clau $settings)
-    return (_AutoToca $ara $ultim $x[0] $x[1] $x[2] $x[3])
+    return (_AutoTocaVenciment (_ProgramacioVenciment $ara (Get-ProgramacioAuto $clau $settings)) $ultim)
 }
 
 # L'ultim venciment d'aquest automatisme a l'hora $ara.
 function Get-ProgramacioVenciment([string]$clau, [datetime]$ara, $settings = $null) {
-    $x = _ProgramacioParts (Get-ProgramacioAuto $clau $settings)
-    return (_AutoVenciment $ara $x[0] $x[1] $x[2] $x[3])
+    return (_ProgramacioVenciment $ara (Get-ProgramacioAuto $clau $settings))
 }
 
 # El que es desa a settings.json: nomes les programacions DIFERENTS de la per
-# defecte (com les carpetes, _BuildSettingsOverrides). $valors: clau ->
-# { Freq; Dia; Hora }. PURA (amb el registre).
+# defecte (com les carpetes, _BuildSettingsOverrides), sempre en la forma nova.
+# $valors: clau -> { Cada; Unitat; Dia; Hora }. PURA (amb el registre).
 function ConvertTo-AutomatismesSettings($valors) {
     $out = [ordered]@{}
     foreach ($k in @($valors.Keys)) {
-        $v = $valors[$k]; $d = $Script:ProgramacionsAuto[$k]
-        if (-not (Test-ProgramacioValida $v)) { continue }
-        $igual = ($null -ne $d -and [string]$v.Freq -eq [string]$d.Freq -and [string]$v.Hora -eq [string]$d.Hora -and
-                  ([string]$v.Freq -eq 'dia' -or [int]$v.Dia -eq [int]$d.Dia))
-        if (-not $igual) { $out[$k] = [ordered]@{ Freq = [string]$v.Freq; Dia = [int]$v.Dia; Hora = [string]$v.Hora } }
+        $v = _ProgramacioNormal $valors[$k]
+        if ($null -eq $v) { continue }
+        $d = _ProgramacioNormal $Script:ProgramacionsAuto[$k]
+        $igual = ($null -ne $d -and [int]$v.Cada -eq [int]$d.Cada -and $v.Unitat -eq $d.Unitat -and $v.Hora -eq $d.Hora -and
+                  ($v.Unitat -ne 'setmanes' -or [int]$v.Dia -eq [int]$d.Dia))
+        if (-not $igual) { $out[$k] = [ordered]@{ Cada = [int]$v.Cada; Unitat = [string]$v.Unitat; Dia = [int]$v.Dia; Hora = [string]$v.Hora } }
     }
     return $out
 }
@@ -196,7 +255,11 @@ function _AutoVenciment([datetime]$ara, [int]$hora, [int]$minut, [int]$diaSetman
 #   obres a la tarda i el d'avui no s'ha fet -> toca (no s'espera a dema)
 # Amb $diaSetmana, el mateix per setmanes.
 function _AutoToca([datetime]$ara, $ultim, [int]$hora, [int]$minut, [int]$diaSetmana = 0, [int]$setmanes = 1) {
-    $venc = _AutoVenciment $ara $hora $minut $diaSetmana $setmanes
+    return (_AutoTocaVenciment (_AutoVenciment $ara $hora $minut $diaSetmana $setmanes) $ultim)
+}
+
+# Ja s'ha servit el venciment $venc? $ultim: la marca ISO de l'ultima passada. PURA.
+function _AutoTocaVenciment([datetime]$venc, $ultim) {
     $t = [string]$ultim
     if ([string]::IsNullOrWhiteSpace($t)) { return $true }
     try { $fet = [datetime]::Parse($t) } catch { return $true }

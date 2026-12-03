@@ -48,7 +48,7 @@ function Invoke-PlanolAutoSiToca {
     return (Start-PlanolAuto)
 }
 
-Register-ProgramacioAuto 'planol' ('Pl' + [char]0x00E0 + 'nol activitats') 'setmana' 1
+Register-ProgramacioAuto 'planol' ('Pl' + [char]0x00E0 + 'nol activitats') 1 'setmanes' 1
 $Script:ModesAuto['planol'] = @{
     Titol     = ('Pl' + [char]0x00E0 + 'nol activitats')
     Actiu     = { $e = _PlanolAutoEstat; [bool]$e['auto'] }

@@ -227,7 +227,7 @@ try {
 
 Write-Host "`n--- Controls periodics AUTOMATIC: el registre i la programacio ---"
 Assert ($Script:ModesAuto.Contains('controlsperiodics')) 'CP auto: te interruptor A/M (registre)'
-AssertEq ([string](Get-ProgramacioAuto 'controlsperiodics' ([pscustomobject]@{})).Freq) 'setmana' 'CP auto: per defecte, cada setmana'
+AssertEq (Get-ProgramacioText (Get-ProgramacioAuto 'controlsperiodics' ([pscustomobject]@{}))) 'cada dilluns a les 13:00' 'CP auto: per defecte, cada setmana'
 Assert ((Get-ProgramacioText (Get-ProgramacioAuto 'controlsperiodics' ([pscustomobject]@{}))).Contains('dilluns')) 'CP auto: el dilluns'
 Assert ($Script:ScriptsSegonPla -contains 'ControlsPeriodicsAuto.ps1') 'CP auto: el boto Aturar el coneix'
 $cpRgDir = Join-Path ([System.IO.Path]::GetTempPath()) ('cpreg-' + [guid]::NewGuid().ToString('N'))
@@ -325,7 +325,7 @@ try {
 
 Write-Host "`n--- Excel Errors AUTOMATIC: el registre, el correu i els guards ---"
 Assert ($Script:ModesAuto.Contains('excelerrors')) 'Excel Errors auto: te interruptor A/M'
-AssertEq ([string](Get-ProgramacioAuto 'excelerrors' ([pscustomobject]@{})).Freq) 'quinzena' 'Excel Errors auto: per defecte cada dues setmanes'
+AssertEq (Get-ProgramacioText (Get-ProgramacioAuto 'excelerrors' ([pscustomobject]@{}))) 'cada 2 setmanes, el dilluns, a les 13:00' 'Excel Errors auto: per defecte cada dues setmanes'
 Assert ($Script:ScriptsSegonPla -contains 'ExcelErrorsAuto.ps1') 'Excel Errors auto: el boto Aturar el coneix'
 Assert ($Script:CorreuEines.Contains('excelerrors')) 'Excel Errors: es una eina de Correus de cada eina'
 AssertEq (@($Script:CorreuEines['excelerrors'].Vies) -join ',') 'outlook-esborrany,outlook' 'Excel Errors: nomes Outlook (porta adjunts)'
