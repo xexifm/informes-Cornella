@@ -41,7 +41,7 @@
 function _ConfigGeometria([int]$nAuto) {
     $xEsq = 14; $xDre = 542; $amplCol = 514; $yTop = 66
     $fiCarp = 588
-    $hCorreu = 44; $hInf = 80; $hMant = 96; $sep = 8
+    $hCorreu = 44; $hInf = 106; $hMant = 96; $sep = 8
     # Una fila de capcaleres (Cada, Dia, Hora) i la nota de baix, de tres linies.
     $altAuto = 104 + 30 * $nAuto
     # "Informes programa" (octubre 2026), entre el correu i els automatismes.
@@ -97,7 +97,9 @@ function Invoke-ActualitzarPrograma {
     # aqui llenca una excepcio de PowerShell que la bomba de missatges de
     # WinForms mostra com a "Excepcio no controlada en un component"; en
     # canvi [Environment]::Exit acaba el proces directament, sense l'error.
-    [System.Environment]::Exit(0)
+    # Exit-ProgramaResident (Safata.ps1) ho fa aixi i, abans, treu la icona de
+    # la safata.
+    Exit-ProgramaResident
 }
 function Invoke-ConfiguracioScreen {
     # Llegim els overrides ACTUALS d'aquest PC (poden haver canviat des de
@@ -192,12 +194,21 @@ function Invoke-ConfiguracioScreen {
     [void]$grpInf.Controls.Add($chkCorreuInf)
     # Obrir el programa en iniciar el Windows (desembre 2026): la drecera a la
     # carpeta d'inici (AccesDirecte.ps1). L'estat es el fitxer, no els settings.
+    # I com (desembre 2026): "que es pugui triar si s'inicia amb Windows en segon
+    # terme o no" -> -SegonPla a la drecera (nomes la icona de la safata).
     $chkIniciWin = New-Object System.Windows.Forms.CheckBox
     $chkIniciWin.Text = 'Obrir el programa en iniciar el Windows'
     $chkIniciWin.Location = New-Object System.Drawing.Point(12, 48); $chkIniciWin.Size = New-Object System.Drawing.Size(($geo.Informes.W - 24), 24)
-    $iniciWinAbans = [bool](Test-IniciAmbWindows)
-    $chkIniciWin.Checked = $iniciWinAbans
+    $chkIniciSegonPla = New-Object System.Windows.Forms.CheckBox
+    $chkIniciSegonPla.Text = ("...en segon pla: nom" + [char]0x00E9 + "s la icona al costat del rellotge, sense obrir el men" + [char]0x00FA)
+    $chkIniciSegonPla.Location = New-Object System.Drawing.Point(32, 74); $chkIniciSegonPla.Size = New-Object System.Drawing.Size(($geo.Informes.W - 44), 24)
+    $iniciWinAbans = [string](Get-IniciAmbWindowsMode)
+    $chkIniciWin.Checked = ($iniciWinAbans -ne '')
+    $chkIniciSegonPla.Checked = ($iniciWinAbans -eq 'segonpla')
+    $chkIniciSegonPla.Enabled = $chkIniciWin.Checked
+    $chkIniciWin.add_CheckedChanged({ $chkIniciSegonPla.Enabled = $chkIniciWin.Checked }.GetNewClosure())
     [void]$grpInf.Controls.Add($chkIniciWin)
+    [void]$grpInf.Controls.Add($chkIniciSegonPla)
 
     # ---- Automatismes (octubre 2026) ----------------------------------
     # L'usuari: "aquests automatismes, com son ja uns quants, haurien de ser
@@ -396,8 +407,9 @@ function Invoke-ConfiguracioScreen {
             [System.Windows.Forms.MessageBox]::Show("No s'ha pogut desar la configuracio.", 'Configuracio', 'OK', 'Error') | Out-Null
             return
         }
-        if ($chkIniciWin.Checked -ne $iniciWinAbans) {
-            $ri = Set-IniciAmbWindows $chkIniciWin.Checked $RepoRoot
+        $iniciWinAra = _IniciModeTriat $chkIniciWin.Checked $chkIniciSegonPla.Checked
+        if ($iniciWinAra -ne $iniciWinAbans) {
+            $ri = Set-IniciAmbWindows ($iniciWinAra -ne '') $RepoRoot $null ($iniciWinAra -eq 'segonpla')
             if (-not [bool]$ri.Ok) {
                 [System.Windows.Forms.MessageBox]::Show(("No s'ha pogut canviar l'inici amb el Windows.`n`n" + [string]$ri.Error), 'Configuracio', 'OK', 'Warning') | Out-Null
             }
@@ -429,7 +441,7 @@ function Invoke-ConfiguracioScreen {
             } catch { }
             # Mateix motiu que a "Actualitzar el programa": acabem el proces amb
             # [Environment]::Exit i no amb 'exit' (que petaria dins del gestor).
-            [System.Environment]::Exit(0)
+            Exit-ProgramaResident
         } else {
             $form.Close()
         }

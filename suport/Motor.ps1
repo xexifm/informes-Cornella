@@ -643,6 +643,7 @@ function Ensure-AppDataDir {
 # del planol per al mobil).
 # ----------------------------------------------------------------------------
 . (Join-Path $ScriptRoot 'SegonPla.ps1')
+. (Join-Path $ScriptRoot 'Safata.ps1')
 
 
 # ----------------------------------------------------------------------------
@@ -660,7 +661,9 @@ $Script:PidFilePath = Join-Path $AppDataDir 'running.pid'
 
 # Retorna $true si som la (unica) instancia i podem continuar; $false si ja n'hi
 # ha una d'oberta (l'hem enfocada i el qui crida ha de sortir sense fer res).
-function Enter-SingleInstance {
+# -SenseObrir: la que arrenca a la safata (inici del Windows) no ha de fer
+# saltar el menu de la que ja hi era.
+function Enter-SingleInstance([switch]$SenseObrir) {
     Ensure-AppDataDir
     $createdNew = $false
     try {
@@ -681,12 +684,11 @@ function Enter-SingleInstance {
         } catch { }
         return $true
     }
-    # Ja hi ha una instancia viva: enfoquem la seva finestra i sortim.
+    # Ja hi ha una instancia viva: li demanem que ensenyi el menu (si era a la
+    # safata, Safata.ps1) i el portem al davant; i aquesta surt.
     $otherPid = $null
     try { $otherPid = [int]((Get-Content -LiteralPath $Script:PidFilePath -Raw -ErrorAction Stop).Trim()) } catch { $otherPid = $null }
-    if ($otherPid) {
-        try { [CornellaApp.Win]::FocusProcessWindow($otherPid) | Out-Null } catch { }
-    }
+    if ($otherPid -and -not $SenseObrir) { [void](Send-SafataObrir $otherPid) }
     return $false
 }
 
@@ -720,7 +722,7 @@ function New-WordApp {
             "    (tanca-les des del Gestor de tasques si cal)." + [Environment]::NewLine + [Environment]::NewLine +
             "Aquest programa necessita Microsoft Word per generar els informes.",
             'Microsoft Word no disponible', 'OK', 'Error') | Out-Null
-        exit 1
+        Stop-FluxAvisat
     }
     $w.Visible = $false
     # Un titol unic: es com Close-AppOffice (OfficeProces.ps1) en troba el

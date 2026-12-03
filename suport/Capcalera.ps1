@@ -252,11 +252,11 @@ function Get-HeaderData {
             "Si estas fora de la feina, copia una base de dades a la carpeta`n" +
             "'local\base-dades-activitats' dins de la carpeta del programa.",
             'Base de dades no trobada', 'OK', 'Error') | Out-Null
-        exit 1
+        Stop-FluxAvisat
     }
     if (-not $cs.Ok) {
         [System.Windows.Forms.MessageBox]::Show("Error llegint l'Excel:`n$($cs.Error)",'Error','OK','Error') | Out-Null
-        exit 1
+        Stop-FluxAvisat
     }
     $actCache = $cs.Cache
 
@@ -348,6 +348,6 @@ function Get-HeaderData {
 
     $res = $form.ShowDialog()
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { exit 0 }
+    if ($res -ne 'OK')    { Stop-FluxTancat }
     return [pscustomobject]@{ Nav='next'; Data=$script:_headerData; Recovered=$script:_recoveredReport }
 }

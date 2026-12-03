@@ -2504,7 +2504,10 @@ tipus d'error (deixa'm marcar el tipus d'error que vull que s'exporti)».
     és el fitxer, no una clau dels settings**: si l'usuari esborra la drecera a
     mà, Configuració la veu desmarcada. Res de `HKCU\...\Run`: una drecera es
     veu i es treu des de l'explorador o l'Administrador de tasques. Només es toca
-    en Desar i si ha canviat.
+    en Desar i si ha canviat. A sota, **«…en segon pla»**: la drecera porta
+    `-SegonPla` i el programa arrenca només amb la icona de la safata.
+  - El programa és **resident** (`Safata.ps1`, vegeu `CLAUDE.md`): tancar-lo el
+    deixa a la safata amb els automatismes; se surt amb clic dret → Sortir.
 - **Generar ruta**: l'activitat (*Activitat principal*, per nom de capçalera
   amb `Find-HeaderColumn`) surt sota l'adreça, més petita i en gris (`.act`), a
   la llista i a la fitxa del punt.

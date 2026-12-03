@@ -200,6 +200,7 @@ el resum:
 | `PlanolAutomatic.ps1` · `PlanolAuto.ps1` | el mode automàtic (setmanal) del *Plànol activitats*: registre i quan toca / la passada en procés a part (genera i puja `Dades/planol.html`) |
 | `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada N hores / dies / setmanes + dia + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
 | `SegonPla.ps1` | `Start-ScriptSegonPla` |
+| `Safata.ps1` | el programa **RESIDENT** (desembre 2026): la icona de la safata, el repòs amb els automatismes i què vol dir «tancar» (vegeu més avall) |
 
 **Llançar un script d'aquest mateix `suport/` en segon pla** es fa en un sol
 lloc: `Start-ScriptSegonPla` (`SegonPla.ps1`). El fan servir les **vistes en Word**
@@ -1061,7 +1062,39 @@ l'**escriptori** i al **menú Inici** (des d'allà se cerca i s'ancora).
 - **Obrir el programa en iniciar el Windows** (⚙ Configuració → *Informes
   programa*, desembre 2026): la mateixa drecera a la carpeta d'inici
   (`Set-IniciAmbWindows`, que crida `New-AccesDirecteInformes` amb aquell sol
-  destí). L'estat és la drecera, no els settings.
+  destí). L'estat és la drecera, no els settings; **«en segon pla»** és
+  l'argument `-SegonPla` de la drecera (`Get-IniciAmbWindowsMode`), que el
+  `.vbs` passa al PowerShell i `Main` arrenca directament a la safata.
+
+### El programa és RESIDENT: tancar = safata (`suport/Safata.ps1`)
+L'usuari (desembre 2026): «Vull que el programa sempre estigui actiu en segon
+pla encara que el tanqui (que es pugui tancar des del menú d'icones ocult)». Els
+automatismes els passa el rellotge del programa: amb el programa tancat no
+corria cap.
+- **Tancar el menú o la X de qualsevol pas** deixa el programa a la safata
+  (`Wait-SafataRepos`: cap finestra, `DoEvents` + el rellotge cada minut).
+  Un clic a la icona, o tornar-lo a obrir (la segona instància fa `Set` d'un
+  esdeveniment amb nom, `Send-SafataObrir`), torna al menú. **Sortir** només
+  des de la icona (clic dret), i pregunta.
+- **Cap `exit` dins d'una funció del programa** (guard d'AST; només el de `Main`
+  abans d'arrencar): la X fa **`Stop-FluxTancat`**, una excepció marcada que
+  `Main` converteix en repòs. **Els `catch` dels fluxos l'han de deixar passar**
+  (`Test-FluxTancat`) sense ensenyar «Error» — hi ha guard per a l'assistent,
+  Seguiment i Llicència. Si n'escrius un de nou que envolti un diàleg, igual.
+- **Un error que arriba a `Main` ja no tanca el programa**: es diu i es torna al
+  menú. Qui ja l'ha ensenyat ho marca amb `Set-ErrorMostrat`; un flux que
+  s'atura després d'avisar (no troba l'Excel, no hi ha Word) fa
+  **`Stop-FluxAvisat`**: torna al menú sense dir res més.
+- **`[Environment]::Exit` només a `Exit-ProgramaResident`**, que abans treu la
+  icona (si no, es queda a la safata fins que hi passes el ratolí) i el
+  `running.pid`. Guard.
+- **Per què `DoEvents` i no `Application.Run` ni una finestra amagada**:
+  `Application.Run` desmunta el context del fil en acabar (la `NotifyIcon` no
+  és de fiar que el sobrevisqui), i una finestra «invisible» amb `ShowDialog`
+  segueix sent visible per a `FocusProcessWindow`, que la triaria en lloc del
+  menú.
+- El rellotge (`Invoke-RellotgeAutomatismes`) és **un sol** per al menú i per
+  a la safata.
 - **Un `.bat` amb una ordre de PowerShell llarga és un niu d'errors**, i per això
   la feina és al `.ps1` (`Invoke-CrearAccesDirecte`). Concretament: **dins de
   cometes dobles el `cmd` NO interpreta el `|`, però sí que deixa passar el `^`

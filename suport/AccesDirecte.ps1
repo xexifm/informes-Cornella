@@ -220,7 +220,9 @@ function Set-AccesDirecteAppId([string]$lnkPath, [string]$appId = '') {
 # $destins: on es deixa (rutes del .lnk ja amb el nom). Si no se'n passa cap,
 # l'escriptori i el menu Inici; l'inici del Windows hi passa la seva
 # (Set-IniciAmbWindows), perque la drecera sigui la mateixa en tots tres llocs.
-function New-AccesDirecteInformes([string]$repoRoot = '', [string[]]$destins = $null) {
+# $argsExtra: el que va darrere del .vbs (l'inici del Windows en segon pla hi
+# posa -SegonPla).
+function New-AccesDirecteInformes([string]$repoRoot = '', [string[]]$destins = $null, [string]$argsExtra = '') {
     if ([string]::IsNullOrWhiteSpace($repoRoot)) { $repoRoot = $RepoRoot }
     $obj = Get-AccesDirecteObjectiu $repoRoot $env:SystemRoot (_AccesDirecteCarpetaIcona)
     # LA COPIA LOCAL DE L'ESCUT. Si no es pot fer, es fa servir el del clone (a
@@ -254,7 +256,7 @@ function New-AccesDirecteInformes([string]$repoRoot = '', [string[]]$destins = $
             if (-not (Test-Path -LiteralPath $carpeta)) { New-Item -ItemType Directory -Path $carpeta -Force | Out-Null }
             $lnk = $sh.CreateShortcut($ruta)
             $lnk.TargetPath = [string]$obj.Desti
-            $lnk.Arguments = [string]$obj.Arguments
+            $lnk.Arguments = [string]$obj.Arguments + $(if ($argsExtra) { ' ' + $argsExtra } else { '' })
             $lnk.WorkingDirectory = [string]$obj.Carpeta
             $lnk.Description = "Generador d'informes - Ajuntament de Cornella de Llobregat"
             # AMB L'INDEX (",0"): es la forma que espera el shell per a un fitxer
@@ -307,7 +309,7 @@ function Test-IniciAmbWindows($carpetaInici = $null) {
 }
 
 # Marca o desmarca. Retorna @{ Ok; Error }. Desmarcar quan no hi es, es Ok.
-function Set-IniciAmbWindows([bool]$actiu, [string]$repoRoot = '', $carpetaInici = $null) {
+function Set-IniciAmbWindows([bool]$actiu, [string]$repoRoot = '', $carpetaInici = $null, [bool]$segonPla = $false) {
     if ($null -eq $carpetaInici) { $carpetaInici = _AccesDirecteCarpetaInici }
     $ruta = Get-AccesDirecteInici $carpetaInici
     if ([string]::IsNullOrWhiteSpace($ruta)) {
@@ -321,8 +323,39 @@ function Set-IniciAmbWindows([bool]$actiu, [string]$repoRoot = '', $carpetaInici
             return @{ Ok = $false; Error = $_.Exception.Message }
         }
     }
-    $r = New-AccesDirecteInformes $repoRoot @($ruta)
+    $r = New-AccesDirecteInformes $repoRoot @($ruta) $(if ($segonPla) { $Script:ArgSegonPla } else { '' })
     return @{ Ok = [bool]$r.Ok; Error = ((@($r.Errors) | ForEach-Object { [string]$_ }) -join "`n") }
+}
+
+# COM S'OBRE: amb el menu, o en segon pla (nomes la icona de la safata,
+# Safata.ps1). Es l'argument -SegonPla de la drecera; no hi ha cap altre lloc on
+# es desi. '' (no s'obre), 'menu' o 'segonpla'.
+$Script:ArgSegonPla = '-SegonPla'
+
+# PURA: el mode a partir dels arguments de la drecera.
+function _IniciModeDeArguments([string]$arguments) {
+    if ($arguments -match ('(^|\s)' + [regex]::Escape($Script:ArgSegonPla) + '(\s|$)')) { return 'segonpla' }
+    return 'menu'
+}
+
+# PURA: el que s'ha triat a Configuracio.
+function _IniciModeTriat([bool]$inici, [bool]$segonPla) {
+    if (-not $inici) { return '' }
+    if ($segonPla) { return 'segonpla' }
+    return 'menu'
+}
+
+function Get-IniciAmbWindowsMode($carpetaInici = $null) {
+    if (-not (Test-IniciAmbWindows $carpetaInici)) { return '' }
+    if ($null -eq $carpetaInici) { $carpetaInici = _AccesDirecteCarpetaInici }
+    $ruta = Get-AccesDirecteInici $carpetaInici
+    $a = ''
+    try {
+        $sh = New-Object -ComObject WScript.Shell
+        $a = [string]$sh.CreateShortcut($ruta).Arguments
+        try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($sh) | Out-Null } catch { }
+    } catch { $a = '' }
+    return (_IniciModeDeArguments $a)
 }
 
 # El que crida Crear-acces-directe.bat: crea l'acces directe i ho explica per

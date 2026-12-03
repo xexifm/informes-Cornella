@@ -1096,7 +1096,11 @@ Assert (-not ($cceSrc -match '\.Send\(')) 'Controls periodics no envia mai (cap 
 $recTandaSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' 'Recordatoris.ps1'))
 Assert ($recTandaSrc -match '\$silenci[^\n]*Add-CorreuEsborranysPendents') 'la tanda automatica apunta els esborranys pendents'
 $menuAvisSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' 'Menu.ps1'))
-AssertEq (@([regex]::Matches($menuAvisSrc, 'Show-AvisEsborranysSiCal')).Count) 2 'el menu avisa dels esborranys en obrir-se i al rellotge'
+# (Desembre 2026) el rellotge es Invoke-RellotgeAutomatismes (Safata.ps1), el
+# mateix al menu i a la safata: l'avis hi ha de ser.
+$rellSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' 'Safata.ps1'))
+AssertEq (@([regex]::Matches($menuAvisSrc, 'Invoke-RellotgeAutomatismes')).Count) 2 'el menu passa el rellotge en obrir-se i cada minut'
+Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?Show-AvisEsborranysSiCal.*?\n\}') 'el rellotge (menu i safata) avisa dels esborranys'
 
 Write-Host "`n--- La biblioteca del mapa, fixada en un sol lloc (guard) ---"
 # PER QUE. La versio del Leaflet i el seu SRI estaven a QUATRE llocs
@@ -2032,6 +2036,63 @@ Write-Host "`n--- Obrir el programa en iniciar el Windows (guard) ---"
 # carpeta d'inici i la fa el mateix New-AccesDirecteInformes (escut i
 # AppUserModelID), mai una segona manera de fer dreceres.
 $srcCfgIni = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Configuracio.ps1')
-Assert ($srcCfgIni -match '(?s)\$chkIniciWin\.Checked = \$iniciWinAbans.*?if \(\$chkIniciWin\.Checked -ne \$iniciWinAbans\) \{\s*\$ri = Set-IniciAmbWindows \$chkIniciWin\.Checked \$RepoRoot') 'Configuracio: la casella d''inici amb Windows llegeix la drecera i nomes la toca si canvia'
+Assert ($srcCfgIni -match '(?s)\$iniciWinAbans = \[string\]\(Get-IniciAmbWindowsMode\).*?\$iniciWinAra = _IniciModeTriat \$chkIniciWin\.Checked \$chkIniciSegonPla\.Checked\s*if \(\$iniciWinAra -ne \$iniciWinAbans\) \{\s*\$ri = Set-IniciAmbWindows \(\$iniciWinAra -ne ''''\) \$RepoRoot \$null \(\$iniciWinAra -eq ''segonpla''\)') 'Configuracio: l''inici amb Windows llegeix la drecera (amb el mode) i nomes la toca si canvia'
 $srcADIni = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'AccesDirecte.ps1')
 Assert ($srcADIni -match '(?s)function Set-IniciAmbWindows.*?New-AccesDirecteInformes \$repoRoot @\(\$ruta\)') 'inici amb Windows: la drecera la fa New-AccesDirecteInformes (escut i AppUserModelID inclosos), no una copia'
+# El mode: -SegonPla a la drecera, i res mes.
+AssertEq "$(_IniciModeDeArguments '"C:\x\GenerarInforme.vbs" -SegonPla')|$(_IniciModeDeArguments '"C:\x\GenerarInforme.vbs"')|$(_IniciModeDeArguments '')|$(_IniciModeDeArguments '"C:\-SegonPlax\a.vbs"')" 'segonpla|menu|menu|menu' '_IniciModeDeArguments: nomes -SegonPla com a argument sencer'
+AssertEq "$(_IniciModeTriat $false $true)|$(_IniciModeTriat $true $false)|$(_IniciModeTriat $true $true)" '|menu|segonpla' '_IniciModeTriat: sense inici, res (encara que el segon pla estigui marcat)'
+$tmpIniM = Join-Path ([System.IO.Path]::GetTempPath()) ('inim-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmpIniM -Force | Out-Null
+try {
+    AssertEq (Get-IniciAmbWindowsMode $tmpIniM) '' 'Get-IniciAmbWindowsMode: sense drecera, buit'
+    Set-Content -LiteralPath (Join-Path $tmpIniM $Script:AccesDirecteNom) -Value 'x'
+    AssertEq (Get-IniciAmbWindowsMode $tmpIniM) 'menu' 'Get-IniciAmbWindowsMode: amb drecera que no es pot llegir, menu (mai buit: hi es)'
+} finally { Remove-Item -LiteralPath $tmpIniM -Recurse -Force -ErrorAction SilentlyContinue }
+$srcVbs = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'GenerarInforme.vbs'))
+Assert ($srcVbs.Contains('WScript.Arguments(i)') -and $srcVbs.Contains('& """" & extra, 0, False')) 'GenerarInforme.vbs: passa els arguments (-SegonPla) al PowerShell'
+$srcGI = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'GenerarInforme.ps1')
+Assert ($srcGI.Contains('[switch]$SegonPla') -and $srcGI.Contains('if (Enter-SingleInstance -SenseObrir:$SegonPla) { Main -SegonPla:$SegonPla }')) 'GenerarInforme.ps1: -SegonPla arriba a Main (i no fa saltar el menu d''una instancia que ja hi era)'
+
+Write-Host "`n--- El programa RESIDENT: tancar = safata (Safata.ps1) ---"
+# Desembre 2026: "Vull que el programa sempre estigui actiu en segon pla encara
+# que el tanqui". Tancar una finestra ja no pot acabar el proces.
+$errFT = $null; try { Stop-FluxTancat } catch { $errFT = $_ }
+AssertEq (Test-FluxTancat $errFT) $true 'Test-FluxTancat: reconeix el tancament'
+$errAl = $null; try { throw 'un error de debo' } catch { $errAl = $_ }
+AssertEq (Test-FluxTancat $errAl) $false 'Test-FluxTancat: un error de debo no es un tancament'
+$errEmb = $null; try { ({ Stop-FluxTancat }).Invoke() } catch { $errEmb = $_ }
+AssertEq (Test-FluxTancat $errEmb) $true 'Test-FluxTancat: tambe embolcallat (scriptblock cridat des de .NET)'
+AssertEq "$(Test-FluxTancat $null)|$(Test-ErrorMostrat $errAl)" 'False|False' 'Test-FluxTancat / Test-ErrorMostrat: sense res, fals'
+Set-ErrorMostrat $errAl
+AssertEq (Test-ErrorMostrat $errAl) $true 'Set-ErrorMostrat: Main no el torna a ensenyar'
+$errAv = $null; try { Stop-FluxAvisat 'no hi ha Excel' } catch { $errAv = $_ }
+AssertEq "$(Test-ErrorMostrat $errAv)|$(Test-FluxTancat $errAv)" 'True|False' 'Stop-FluxAvisat: ja avisat, i torna al menu (no a la safata)'
+$errAvE = $null; try { ({ Stop-FluxAvisat }).Invoke() } catch { $errAvE = $_ }
+AssertEq (Test-ErrorMostrat $errAvE) $true 'Test-ErrorMostrat: tambe embolcallat'
+# Cap 'exit' dins d'una funcio del programa (tancaria el proces resident). Nomes
+# el de Main abans d'arrencar (sense la capcalera no hi ha programa).
+$exitsF = New-Object System.Collections.ArrayList
+foreach ($fEx in Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Filter *.ps1) {
+    $astEx = [System.Management.Automation.Language.Parser]::ParseFile($fEx.FullName, [ref]$null, [ref]$null)
+    foreach ($nEx in $astEx.FindAll({ param($n) $n -is [System.Management.Automation.Language.ExitStatementAst] }, $true)) {
+        $pEx = $nEx.Parent; $fnEx = ''
+        while ($pEx) { if ($pEx -is [System.Management.Automation.Language.FunctionDefinitionAst]) { $fnEx = $pEx.Name; break }; $pEx = $pEx.Parent }
+        if ($fnEx -and -not ($fEx.Name -eq 'Wizard.ps1' -and $fnEx -eq 'Main')) { [void]$exitsF.Add(($fEx.Name + ':' + $nEx.Extent.StartLineNumber + ' ' + $fnEx)) }
+    }
+}
+AssertEq ($exitsF -join ' ; ') '' 'Cap exit dins de cap funcio del programa: la X torna a la safata (Stop-FluxTancat)'
+# [Environment]::Exit nomes a Exit-ProgramaResident (que treu la icona abans).
+$envExit = @(Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Filter *.ps1 | Where-Object { (_SenseComentaris $_.FullName).Contains('Environment]::Exit(') } | ForEach-Object { $_.Name })
+AssertEq ($envExit -join ',') 'Safata.ps1' '[Environment]::Exit nomes a Safata.ps1 (Exit-ProgramaResident)'
+# Els catch que hi ha pel cami deixen passar el tancament sense dir "Error".
+foreach ($fCt in @('Wizard.ps1', 'Seguiment.ps1', 'Llicencia.ps1')) {
+    $srcCt = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) $fCt)
+    Assert ($srcCt -match '\} catch \{\s*if \(Test-FluxTancat \$_\) \{ throw \}' -or $srcCt -match 'catch \{\s*if \(-not \(Test-FluxTancat \$_\) -and -not \(Test-ErrorMostrat \$_\)\) \{\s*\[System\.Windows\.Forms\.MessageBox\]') ($fCt + ': el catch del flux deixa passar la X sense dir Error')
+}
+$srcMainW = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Wizard.ps1')
+Assert ($srcMainW -match '(?s)Initialize-Safata.*?if \(\[string\]\$sel\.Action -eq ''repos''\) \{ \$repos = \$true; continue \}.*?if \(Test-FluxTancat \$_\) \{ \$repos = \$true; continue \}.*?finally \{\s*Close-Safata') 'Main: tancar el menu o una finestra va a la safata, i en sortir es treu la icona'
+$srcMenuR = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Menu.ps1')
+Assert ($srcMenuR.Contains("{ return @{ Action = 'repos'; Cataleg = `$null; Doc = `$null } }") -and $srcMenuR.Contains('Invoke-RellotgeAutomatismes')) 'Select-Mode: la X torna repos, i el rellotge es el mateix que el de la safata'
+$srcSaf = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Safata.ps1')
+Assert ($srcSaf -match '(?s)function Wait-SafataRepos.*?DoEvents\(\).*?Invoke-RellotgeAutomatismes') 'Wait-SafataRepos: a la safata tambe corren els automatismes'

@@ -20,4 +20,12 @@ Dim ps1  : ps1  = fso.BuildPath(here, "GenerarInforme.ps1")
 
 Set sh = CreateObject("WScript.Shell")
 sh.CurrentDirectory = here
-sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1 & """", 0, False
+' Els arguments que porti (la drecera de l'inici del Windows hi posa -SegonPla:
+' arrencar a la safata, sense el menu) passen tal qual al PowerShell.
+Dim extra : extra = ""
+Dim i
+For i = 0 To WScript.Arguments.Count - 1
+    extra = extra & " " & WScript.Arguments(i)
+Next
+
+sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & ps1 & """" & extra, 0, False
