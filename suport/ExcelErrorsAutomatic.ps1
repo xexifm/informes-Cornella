@@ -56,7 +56,7 @@ function Invoke-ExcelErrorsAutoSiToca {
     return (Start-ExcelErrorsAuto)
 }
 
-Register-ProgramacioAuto 'excelerrors' 'Excel Errors' 'quinzena' 1
+Register-ProgramacioAuto 'excelerrors' 'Excel Errors' 2 'setmanes' 1
 $Script:ModesAuto['excelerrors'] = @{
     Titol     = 'Excel Errors'
     Actiu     = { $e = _ExAutoEstat; [bool]$e['auto'] }

@@ -121,7 +121,7 @@ function Invoke-ControlsPeriodicsAutoSiToca {
 # ----------------------------------------------------------------------------
 # ELS REGISTRES
 # ----------------------------------------------------------------------------
-Register-ProgramacioAuto 'controlsperiodics' ('Controls peri' + [char]0x00F2 + 'dics') 'setmana' 1
+Register-ProgramacioAuto 'controlsperiodics' ('Controls peri' + [char]0x00F2 + 'dics') 1 'setmanes' 1
 $Script:ModesAuto['controlsperiodics'] = @{
     Titol     = ('Controls peri' + [char]0x00F2 + 'dics')
     Actiu     = { $e = _CpAutoEstat; [bool]$e['auto'] }

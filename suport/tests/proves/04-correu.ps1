@@ -339,15 +339,15 @@ Assert (_AutoToca ([datetime]'2026-10-26 13:05') '2026-10-12T13:01:00' 13 0 1 2)
 Assert (-not (_AutoToca ([datetime]'2026-10-20 13:05') '2026-10-12T13:01:00' 13 0 1 2)) 'quinzena: feta el 12, el 20 no toca'
 Assert (Test-ProgramacioValida ([pscustomobject]@{ Freq = 'quinzena'; Dia = 1; Hora = '13:00' })) 'Test-ProgramacioValida: "quinzena" es valida'
 Assert (-not (Test-ProgramacioValida ([pscustomobject]@{ Freq = 'quinzena'; Dia = 9; Hora = '13:00' }))) 'Test-ProgramacioValida: quinzena sense un dia valid, no'
-AssertEq (Get-ProgramacioText ([pscustomobject]@{ Freq = 'quinzena'; Dia = 1; Hora = '13:00' })) 'cada dues setmanes, el dilluns, a les 13:00' 'Get-ProgramacioText: cada dues setmanes'
-AssertEq "$(_FreqIndex 'quinzena')|$(_FreqDeIndex 2)|$(_FreqDeIndex 9)" '2|quinzena|dia' 'el desplegable de Configuracio: dia, setmana, dues setmanes'
+AssertEq (Get-ProgramacioText ([pscustomobject]@{ Freq = 'quinzena'; Dia = 1; Hora = '13:00' })) 'cada 2 setmanes, el dilluns, a les 13:00' 'Get-ProgramacioText: un "quinzena" d''abans es llegeix com cada 2 setmanes'
+AssertEq "$(_UnitatIndex 'setmanes')|$(_UnitatDeIndex 0)|$(_UnitatDeIndex 9)" '2|hores|dies' 'el desplegable de Configuracio: hores, dies, setmanes'
 $pSeg = Get-ProgramacioAuto 'seguimentgia' ([pscustomobject]@{})
-AssertEq "$($pSeg.Freq)|$($pSeg.Dia)|$($pSeg.Hora)" 'quinzena|1|13:00' 'el Seguiment, per defecte: dilluns alternats a les 13:00'
-AssertEq (@((ConvertTo-AutomatismesSettings @{ seguimentgia = @{ Freq = 'quinzena'; Dia = 3; Hora = '13:00' } }).Keys) -join ',') 'seguimentgia' 'ConvertTo-AutomatismesSettings: un altre dia de la quinzena es desa'
-AssertEq (@((ConvertTo-AutomatismesSettings @{ seguimentgia = @{ Freq = 'quinzena'; Dia = 1; Hora = '13:00' } }).Keys).Count) 0 '...i la per defecte, no'
-$xmlQ = _RecTascaXml 'ps.exe' 'x.ps1' '13:00' ([datetime]'2026-10-12') 1 2
+AssertEq "$($pSeg.Cada)|$($pSeg.Unitat)|$($pSeg.Dia)|$($pSeg.Hora)" '2|setmanes|1|13:00' 'el Seguiment, per defecte: dilluns alternats a les 13:00'
+AssertEq (@((ConvertTo-AutomatismesSettings @{ seguimentgia = @{ Cada = 2; Unitat = 'setmanes'; Dia = 3; Hora = '13:00' } }).Keys) -join ',') 'seguimentgia' 'ConvertTo-AutomatismesSettings: un altre dia de la quinzena es desa'
+AssertEq (@((ConvertTo-AutomatismesSettings @{ seguimentgia = @{ Cada = 2; Unitat = 'setmanes'; Dia = 1; Hora = '13:00' } }).Keys).Count) 0 '...i la per defecte, no'
+$xmlQ = _RecTascaXml 'ps.exe' 'x.ps1' '13:00' ([datetime]'2026-10-12') 'setmanes' 2 1
 Assert ($xmlQ.Contains('<WeeksInterval>2</WeeksInterval>')) 'la tasca del Windows dels recordatoris, cada dues setmanes: WeeksInterval 2'
-Assert ((_RecTascaAlDia $xmlQ '13:00' 1 2) -and -not (_RecTascaAlDia $xmlQ '13:00' 1 1)) '_RecTascaAlDia: la tasca setmanal no val per a una quinzena (i al reves)'
+Assert ((_RecTascaAlDia $xmlQ '13:00' 'setmanes' 2 1) -and -not (_RecTascaAlDia $xmlQ '13:00' 'setmanes' 1 1)) '_RecTascaAlDia: la tasca setmanal no val per a una quinzena (i al reves)'
 Assert ($Script:ModesAuto.Contains('seguimentgia')) 'el Seguiment te interruptor A/M (registre)'
 AssertEq ((@(_SgSeleccioAuto)) -join ',') ((@(_SgOpcionsExport) | Select-Object -Skip 1) -join ',') 'l''automatic: tots els llistats menys la fulla Estes'
 Assert (-not (@(_SgSeleccioAuto) -contains (_SgNomEstes))) '...i la fulla Estes no hi es'
@@ -538,14 +538,14 @@ Assert (_RecTascaAlDia $rcXml '13:00') '_RecTascaAlDia: la d''ara esta al dia'
 $rcVella = '<Task><Triggers><CalendarTrigger><StartBoundary>2026-09-01T09:00:00</StartBoundary></CalendarTrigger></Triggers><Settings><StartWhenAvailable>false</StartWhenAvailable></Settings></Task>'
 Assert (-not (_RecTascaAlDia $rcVella '13:00')) '_RecTascaAlDia: la de les 09:00 sense recuperar-se s''ha de refer'
 # UN COP A LA SETMANA (la programacio de 'recordatoris', Configuracio).
-$rcSet = _RecTascaXml 'C:\p.exe' 'C:\s.ps1' '08:30' ([datetime]'2026-10-05') 3
+$rcSet = _RecTascaXml 'C:\p.exe' 'C:\s.ps1' '08:30' ([datetime]'2026-10-05') 'setmanes' 1 3
 [xml]$rcDocS = $rcSet
 $rcNsS = New-Object System.Xml.XmlNamespaceManager($rcDocS.NameTable); $rcNsS.AddNamespace('t', 'http://schemas.microsoft.com/windows/2004/02/mit/task')
 AssertEq "$([string]$rcDocS.SelectSingleNode('//t:StartBoundary', $rcNsS).InnerText)|$($null -ne $rcDocS.SelectSingleNode('//t:ScheduleByWeek/t:DaysOfWeek/t:Wednesday', $rcNsS))|$($null -eq $rcDocS.SelectSingleNode('//t:ScheduleByDay', $rcNsS))" '2026-10-05T08:30:00|True|True' '_RecTascaXml setmanal: els dimecres a les 08:30'
-Assert (_RecTascaAlDia $rcSet '08:30' 3) '_RecTascaAlDia: la setmanal del dimecres, al dia'
-Assert (-not (_RecTascaAlDia $rcSet '08:30' 0)) '_RecTascaAlDia: si ara toca cada dia, la setmanal s''ha de refer'
-Assert (-not (_RecTascaAlDia $rcSet '08:30' 4)) '_RecTascaAlDia: si ara toca els dijous, tambe'
-Assert (-not (_RecTascaAlDia $rcXml '13:00' 1)) '_RecTascaAlDia: la diaria, si ara toca setmanal, s''ha de refer'
+Assert (_RecTascaAlDia $rcSet '08:30' 'setmanes' 1 3) '_RecTascaAlDia: la setmanal del dimecres, al dia'
+Assert (-not (_RecTascaAlDia $rcSet '08:30' 'dies' 1)) '_RecTascaAlDia: si ara toca cada dia, la setmanal s''ha de refer'
+Assert (-not (_RecTascaAlDia $rcSet '08:30' 'setmanes' 1 4)) '_RecTascaAlDia: si ara toca els dijous, tambe'
+Assert (-not (_RecTascaAlDia $rcXml '13:00' 'setmanes' 1 1)) '_RecTascaAlDia: la diaria, si ara toca setmanal, s''ha de refer'
 Assert (-not (_RecTascaAlDia ($rcXml -replace 'T13:00', 'T09:00') '13:00')) '_RecTascaAlDia: una altra hora, tambe'
 Assert (-not (_RecTascaAlDia '' '13:00')) '_RecTascaAlDia: sense tasca, no'
 Assert (_RecTascaAlDia (($rcXml.ToCharArray() | ForEach-Object { [string]$_ + [char]0 }) -join '') '13:00') '_RecTascaAlDia: tambe si el schtasks la torna en UTF-16 llegida a 8 bits'
@@ -910,20 +910,72 @@ $setPr = [pscustomobject]@{ Automatismes = [pscustomobject]@{
     copiarinformes = [pscustomobject]@{ Freq = 'setmana'; Dia = 3; Hora = '9:05' }
     informesdb     = [pscustomobject]@{ Freq = 'cada hora'; Dia = 1; Hora = '13:00' } } }
 $prC = Get-ProgramacioAuto 'copiarinformes' $setPr
-AssertEq "$($prC.Freq)|$($prC.Dia)|$($prC.Hora)|$($prC.Propia)" 'setmana|3|09:05|True' 'la programacio d aquest PC (settings.json) mana, amb l hora normalitzada'
+AssertEq "$($prC.Cada)|$($prC.Unitat)|$($prC.Dia)|$($prC.Hora)|$($prC.Propia)" '1|setmanes|3|09:05|True' 'la programacio d aquest PC (settings.json, en la forma d abans) mana, amb l hora normalitzada'
 AssertEq (Get-ProgramacioText $prC) 'cada dimecres a les 09:05' 'i es diu en catala'
-AssertEq "$((Get-ProgramacioAuto 'informesdb' $setPr).Freq)|$((Get-ProgramacioAuto 'informesdb' $setPr).Propia)" 'dia|False' 'una programacio que no es valida (feta a ma) no compta: la per defecte'
+AssertEq "$((Get-ProgramacioAuto 'informesdb' $setPr).Unitat)|$((Get-ProgramacioAuto 'informesdb' $setPr).Propia)" 'dies|False' 'una programacio que no es valida (feta a ma) no compta: la per defecte'
 AssertEq (Get-ProgramacioText (Get-ProgramacioAuto 'planol' ([pscustomobject]@{}))) 'cada dilluns a les 13:00' 'el Planol, per defecte: cada dilluns a les 13:00'
 Assert (Test-ProgramacioToca 'copiarinformes' ([datetime]'2026-10-07T09:06:00') ([datetime]'2026-10-06T13:00:00').ToString('o') $setPr) 'amb la programacio propia: el dimecres a les 09:06 toca'
 Assert (-not (Test-ProgramacioToca 'copiarinformes' ([datetime]'2026-10-07T09:04:00') ([datetime]'2026-10-06T13:00:00').ToString('o') $setPr)) '...a les 09:04, encara no'
-foreach ($pv in @(@{ Freq = 'dia'; Dia = 1; Hora = '24:00' }, @{ Freq = 'setmana'; Dia = 8; Hora = '10:00' }, @{ Freq = 'mes'; Dia = 1; Hora = '10:00' }, $null)) {
+foreach ($pv in @(@{ Freq = 'dia'; Dia = 1; Hora = '24:00' }, @{ Freq = 'setmana'; Dia = 8; Hora = '10:00' }, @{ Freq = 'mes'; Dia = 1; Hora = '10:00' }, $null,
+                  @{ Cada = 0; Unitat = 'hores'; Dia = 1; Hora = '10:00' }, @{ Cada = 100; Unitat = 'dies'; Dia = 1; Hora = '10:00' },
+                  @{ Cada = 'x'; Unitat = 'dies'; Dia = 1; Hora = '10:00' }, @{ Cada = 2; Unitat = 'mesos'; Dia = 1; Hora = '10:00' },
+                  @{ Cada = 1; Unitat = 'setmanes'; Dia = 0; Hora = '10:00' })) {
     Assert (-not (Test-ProgramacioValida $pv)) ("programacio no valida: " + ($pv | ConvertTo-Json -Compress))
 }
 $aDesar = ConvertTo-AutomatismesSettings @{
-    copiarinformes = @{ Freq = 'dia'; Dia = 4; Hora = '13:00' }      # igual que per defecte (el dia no compta)
-    planol         = @{ Freq = 'setmana'; Dia = 5; Hora = '08:30' }  # diferent
-    informesdb     = @{ Freq = 'dia'; Dia = 1; Hora = '99:00' } }    # no valida
+    copiarinformes = @{ Cada = 1; Unitat = 'dies'; Dia = 4; Hora = '13:00' }       # igual que per defecte (el dia no compta)
+    planol         = @{ Cada = 1; Unitat = 'setmanes'; Dia = 5; Hora = '08:30' }   # diferent
+    informesdb     = @{ Cada = 1; Unitat = 'dies'; Dia = 1; Hora = '99:00' } }     # no valida
 AssertEq (@($aDesar.Keys) -join ',') 'planol' 'a settings.json nomes hi va el que difereix del per defecte (i es valid)'
+AssertEq (($aDesar['planol'] | ConvertTo-Json -Compress)) '{"Cada":1,"Unitat":"setmanes","Dia":5,"Hora":"08:30"}' 'i es desa en la forma nova (Cada, Unitat, Dia, Hora)'
+AssertEq (@((ConvertTo-AutomatismesSettings @{ copiarinformes = @{ Freq = 'dia'; Dia = 1; Hora = '13:00' } }).Keys).Count) 0 'una d abans igual que la per defecte tampoc es desa'
+
+Write-Host "`n--- ModeAutomatic.ps1: CADA N hores / dies / setmanes (desembre 2026) ---"
+# L'usuari: "que es pugui triar Cada X Y on X es un camp lliure i Y hores, dies o setmanes".
+$pH4 = [pscustomobject]@{ Cada = 4; Unitat = 'hores'; Dia = 1; Hora = '13:00' }
+AssertEq (Get-ProgramacioText $pH4) 'cada 4 hores (a partir de les 13:00)' 'cada 4 hores: el text'
+AssertEq (Get-ProgramacioText ([pscustomobject]@{ Cada = 1; Unitat = 'hores'; Dia = 1; Hora = '8:00' })) 'cada hora (a partir de les 08:00)' 'cada hora: el text'
+AssertEq (Get-ProgramacioText ([pscustomobject]@{ Cada = 3; Unitat = 'dies'; Dia = 1; Hora = '13:00' })) 'cada 3 dies a les 13:00' 'cada 3 dies: el text'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-03T16:59:00') $pH4).ToString('yyyy-MM-dd HH:mm')) '2026-12-03 13:00' 'cada 4 hores des de les 13: a les 16:59, el de les 13'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-03T17:00:00') $pH4).ToString('yyyy-MM-dd HH:mm')) '2026-12-03 17:00' '...a les 17:00, el de les 17'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T02:10:00') $pH4).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 01:00' '...passada la mitjanit segueix la cadencia (21, 1, 5, 9)'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T12:59:00') $pH4).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 09:00' '...i l endema torna a les 13'
+# L'usuari: "si les hores triades multiplicades sumen mes o menys de 24 hores, es
+# reinicia a l'hora triada". Cada 5 hores des de les 13: 13, 18, 23, 4, 9 i l'endema 13.
+$pH5 = [pscustomobject]@{ Cada = 5; Unitat = 'hores'; Dia = 1; Hora = '13:00' }
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T12:59:00') $pH5).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 09:00' 'cada 5 hores des de les 13: a les 12:59, el de les 9'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T13:30:00') $pH5).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 13:00' '...a les 13:30, el de les 13 (es reinicia a l hora triada; no les 14)'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T03:59:00') $pH5).ToString('yyyy-MM-dd HH:mm')) '2026-12-03 23:00' '...passada la mitjanit, el de les 23 del dia abans'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T04:00:00') $pH5).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 04:00' '...i a les 4, el de les 4'
+$pH7 = [pscustomobject]@{ Cada = 30; Unitat = 'hores'; Dia = 1; Hora = '08:00' }
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-12-04T20:00:00') $pH7).ToString('yyyy-MM-dd HH:mm')) '2026-12-04 08:00' 'cada 30 hores (mes d un dia): cada dia a l hora triada'
+$pD3 = [pscustomobject]@{ Cada = 3; Unitat = 'dies'; Dia = 1; Hora = '13:00' }
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-10-15T13:00:00') $pD3).ToString('yyyy-MM-dd HH:mm')) '2026-10-15 13:00' 'cada 3 dies des del 12/10: el 15 a les 13, toca'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-10-17T20:00:00') $pD3).ToString('yyyy-MM-dd HH:mm')) '2026-10-15 13:00' '...el 17, encara el del 15'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-10-18T12:59:00') $pD3).ToString('yyyy-MM-dd HH:mm')) '2026-10-15 13:00' '...el 18 abans de l hora, el del 15'
+AssertEq ((_ProgramacioVenciment ([datetime]'2026-10-10T14:00:00') $pD3).ToString('yyyy-MM-dd HH:mm')) '2026-10-09 13:00' '...abans de l ancora, enrere de 3 en 3'
+# Cada 1 dia i cada 1 setmana: EXACTAMENT el d'abans.
+foreach ($tA in @('2026-10-05T12:59:00', '2026-10-07T09:00:00', '2026-10-11T23:00:00', '2026-12-03T13:00:00')) {
+    AssertEq (_ProgramacioVenciment ([datetime]$tA) ([pscustomobject]@{ Cada = 1; Unitat = 'dies'; Dia = 1; Hora = '13:00' })) (_AutoVenciment ([datetime]$tA) 13 0) ("cada 1 dia = cada dia d abans (" + $tA + ")")
+    AssertEq (_ProgramacioVenciment ([datetime]$tA) ([pscustomobject]@{ Cada = 1; Unitat = 'setmanes'; Dia = 3; Hora = '13:00' })) (_AutoVenciment ([datetime]$tA) 13 0 3) ("cada 1 setmana = cada setmana d abans (" + $tA + ")")
+    AssertEq (_ProgramacioVenciment ([datetime]$tA) ([pscustomobject]@{ Freq = 'quinzena'; Dia = 1; Hora = '13:00' })) (_AutoVenciment ([datetime]$tA) 13 0 1 2) ("quinzena d abans = cada 2 setmanes (" + $tA + ")")
+}
+$setH = [pscustomobject]@{ Automatismes = [pscustomobject]@{ copiarinformes = [pscustomobject]@{ Cada = 2; Unitat = 'hores'; Dia = 1; Hora = '08:00' } } }
+Assert (Test-ProgramacioToca 'copiarinformes' ([datetime]'2026-12-03T12:00:00') ([datetime]'2026-12-03T10:00:30').ToString('o') $setH) 'Copiar informes cada 2 hores des de les 8: fet a les 10, a les 12 toca'
+Assert (-not (Test-ProgramacioToca 'copiarinformes' ([datetime]'2026-12-03T11:59:00') ([datetime]'2026-12-03T10:00:30').ToString('o') $setH)) '...a les 11:59, encara no'
+AssertEq (Get-AutoTipText 'es copia sol' 'copiarinformes').Contains('cada 2 hores') $false 'sense settings propis, l ajuda diu la per defecte'
+# La tasca del Windows dels recordatoris, per hores i per N dies.
+$xmlH = _RecTascaXml 'ps.exe' 'x.ps1' '13:00' ([datetime]'2026-12-03') 'hores' 4 1
+Assert ($xmlH.Contains('<Repetition><Interval>PT4H</Interval><Duration>P1D</Duration>') -and $xmlH.Contains('<StartBoundary>2026-12-03T13:00:00</StartBoundary>') -and $xmlH.Contains('<DaysInterval>1</DaysInterval>')) '_RecTascaXml cada 4 hores: cada dia a l hora triada, i durant aquell dia cada 4 hores'
+Assert ((_RecTascaAlDia $xmlH '13:00' 'hores' 4 1) -and -not (_RecTascaAlDia $xmlH '13:00' 'hores' 3 1) -and -not (_RecTascaAlDia $xmlH '13:00' 'dies' 1 1)) '_RecTascaAlDia: per hores, nomes amb el mateix interval'
+$xmlD = _RecTascaXml 'ps.exe' 'x.ps1' '13:00' ([datetime]'2026-12-03') 'dies' 3 1
+Assert ($xmlD.Contains('<DaysInterval>3</DaysInterval>') -and $xmlD.Contains('<StartBoundary>2026-10-12T13:00:00</StartBoundary>')) '_RecTascaXml cada 3 dies: DaysInterval 3, des de l ancora'
+Assert ((_RecTascaAlDia $xmlD '13:00' 'dies' 3 1) -and -not (_RecTascaAlDia $xmlD '13:00' 'dies' 1 1)) '_RecTascaAlDia: cada 3 dies no val per a cada dia'
+foreach ($xT in @($xmlH, $xmlD, $xmlQ)) {
+    $dT = New-Object System.Xml.XmlDocument
+    $okT = $true; try { $dT.LoadXml(($xT -replace '^<\?xml[^>]*\?>', '')) } catch { $okT = $false }
+    Assert $okT '_RecTascaXml: XML ben format'
+}
 Assert ((Get-AutoTipText 'x' 'planol').Contains('cada dilluns a les 13:00') -and (Get-AutoTipText 'x' 'planol').Contains('Configuracio')) 'l ajuda de l interruptor diu la programacio de l eina i que es canvia a Configuracio'
 AssertEq (_AjudaEina 'planol').Contains('cada dilluns a les 13:00') $true 'l ajuda de la rajola del Planol diu quan es fa sol'
 $tmpMA = Join-Path ([System.IO.Path]::GetTempPath()) ('mode-auto-' + [guid]::NewGuid().ToString('N'))

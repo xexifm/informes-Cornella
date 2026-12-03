@@ -42,7 +42,8 @@ function _ConfigGeometria([int]$nAuto) {
     $xEsq = 14; $xDre = 542; $amplCol = 514; $yTop = 66
     $fiCarp = 588
     $hCorreu = 44; $hInf = 54; $hMant = 96; $sep = 8
-    $altAuto = 72 + 30 * $nAuto
+    # Una fila de capcaleres (Cada, Dia, Hora) i la nota de baix, de tres linies.
+    $altAuto = 104 + 30 * $nAuto
     # "Informes programa" (octubre 2026), entre el correu i els automatismes.
     $yInf = $yTop + $hCorreu + $sep
     $yAuto = $yInf + $hInf + $sep
@@ -205,7 +206,16 @@ function Invoke-ConfiguracioScreen {
     $progDefs = @{}
     $autoCtl = [ordered]@{}
     $dies = @('dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge')
-    $ya = 22
+    # Les capcaleres de les columnes: "Cada [N] [hores|dies|setmanes]", el dia
+    # (nomes per setmanes) i l'hora (per hores, des de quan es compten).
+    foreach ($cap in @(@('Cada', 186, 132), @('Dia', 322, 96), @('Hora', 422, 76))) {
+        $lc = New-Object System.Windows.Forms.Label
+        $lc.Text = [string]$cap[0]
+        $lc.Location = New-Object System.Drawing.Point([int]$cap[1], 20); $lc.Size = New-Object System.Drawing.Size([int]$cap[2], 16)
+        $lc.ForeColor = [System.Drawing.Color]::FromArgb(90, 90, 90)
+        [void]$grpAuto.Controls.Add($lc)
+    }
+    $ya = 38
     foreach ($k in @(_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys))) {
         $def = $Script:ProgramacionsAuto[$k]
         $progDefs[$k] = $def
@@ -215,7 +225,7 @@ function Invoke-ConfiguracioScreen {
             $chk = New-Object System.Windows.Forms.CheckBox
             $chk.Text = [string]$def.Titol
             $chk.Location = New-Object System.Drawing.Point(12, $ya)
-            $chk.Size = New-Object System.Drawing.Size(190, 24)
+            $chk.Size = New-Object System.Drawing.Size(170, 24)
             $chk.Checked = [bool](& $modesAuto[$k].Actiu)
             $c.Chk = $chk; $c.Abans = $chk.Checked
             [void]$grpAuto.Controls.Add($chk)
@@ -225,35 +235,43 @@ function Invoke-ConfiguracioScreen {
             $lbl = New-Object System.Windows.Forms.Label
             $lbl.Text = [string]$def.Titol
             $lbl.Location = New-Object System.Drawing.Point(30, ($ya + 4))
-            $lbl.Size = New-Object System.Drawing.Size(172, 20)
+            $lbl.Size = New-Object System.Drawing.Size(152, 20)
             [void]$grpAuto.Controls.Add($lbl)
         }
-        $cbF = New-Object System.Windows.Forms.ComboBox
-        $cbF.DropDownStyle = 'DropDownList'
-        [void]$cbF.Items.AddRange(@($Script:FreqsAuto.Values))
-        $cbF.SelectedIndex = _FreqIndex ([string]$pr.Freq)
-        $cbF.Location = New-Object System.Drawing.Point(206, $ya); $cbF.Size = New-Object System.Drawing.Size(104, 24)
+        # Cada N (camp lliure, 1..$Script:AutoCadaMax) hores / dies / setmanes.
+        $nud = New-Object System.Windows.Forms.NumericUpDown
+        $nud.Minimum = 1; $nud.Maximum = $Script:AutoCadaMax
+        $nud.Value = [math]::Max(1, [math]::Min($Script:AutoCadaMax, [int]$pr.Cada))
+        $nud.TextAlign = 'Right'
+        $nud.Location = New-Object System.Drawing.Point(186, ($ya + 1)); $nud.Size = New-Object System.Drawing.Size(44, 24)
+        $cbU = New-Object System.Windows.Forms.ComboBox
+        $cbU.DropDownStyle = 'DropDownList'
+        [void]$cbU.Items.AddRange(@($Script:UnitatsAuto))
+        $cbU.SelectedIndex = _UnitatIndex ([string]$pr.Unitat)
+        $cbU.Location = New-Object System.Drawing.Point(234, $ya); $cbU.Size = New-Object System.Drawing.Size(84, 24)
         $cbD = New-Object System.Windows.Forms.ComboBox
         $cbD.DropDownStyle = 'DropDownList'
         [void]$cbD.Items.AddRange($dies)
         $cbD.SelectedIndex = [math]::Max(0, [math]::Min(6, [int]$pr.Dia - 1))
-        $cbD.Location = New-Object System.Drawing.Point(316, $ya); $cbD.Size = New-Object System.Drawing.Size(98, 24)
-        $cbD.Enabled = ($cbF.SelectedIndex -ge 1)
-        $cbF.add_SelectedIndexChanged({ $cbD.Enabled = ($cbF.SelectedIndex -ge 1) }.GetNewClosure())
+        $cbD.Location = New-Object System.Drawing.Point(322, $ya); $cbD.Size = New-Object System.Drawing.Size(96, 24)
+        # El dia de la setmana nomes compta "cada N setmanes" (l'ultim de la llista).
+        $cbD.Enabled = ($cbU.SelectedIndex -eq 2)
+        $cbU.add_SelectedIndexChanged({ $cbD.Enabled = ($cbU.SelectedIndex -eq 2) }.GetNewClosure())
         $dt = New-Object System.Windows.Forms.DateTimePicker
         $dt.Format = 'Custom'; $dt.CustomFormat = 'HH:mm'; $dt.ShowUpDown = $true
         $hm = ([string]$pr.Hora).Split(':')
         $dt.Value = (Get-Date).Date.AddHours([int]$hm[0]).AddMinutes([int]$hm[1])
-        $dt.Location = New-Object System.Drawing.Point(420, $ya); $dt.Size = New-Object System.Drawing.Size(80, 24)
-        $c.Freq = $cbF; $c.Dia = $cbD; $c.Hora = $dt
-        [void]$grpAuto.Controls.Add($cbF); [void]$grpAuto.Controls.Add($cbD); [void]$grpAuto.Controls.Add($dt)
+        $dt.Location = New-Object System.Drawing.Point(422, $ya); $dt.Size = New-Object System.Drawing.Size(76, 24)
+        $c.Cada = $nud; $c.Unitat = $cbU; $c.Dia = $cbD; $c.Hora = $dt
+        [void]$grpAuto.Controls.Add($nud); [void]$grpAuto.Controls.Add($cbU); [void]$grpAuto.Controls.Add($cbD); [void]$grpAuto.Controls.Add($dt)
         $autoCtl[$k] = $c
         $ya += 30
     }
     $lblAutoNota = New-Object System.Windows.Forms.Label
-    $lblAutoNota.Text = ("Si a l'hora que toca el programa (o el PC) estava tancat, es fa en obrir-lo. Els recordatoris s'engeguen a la seva eina.")
+    $lblAutoNota.Text = ("Per hores, l'hora es des de quan es compten (cada 4 hores des de les 13:00: 13, 17, 21...). " +
+        "Si a l'hora que toca el programa (o el PC) estava tancat, es fa en obrir-lo. Els recordatoris s'engeguen a la seva eina.")
     $lblAutoNota.Location = New-Object System.Drawing.Point(12, ($ya + 6))
-    $lblAutoNota.Size = New-Object System.Drawing.Size(488, 36)
+    $lblAutoNota.Size = New-Object System.Drawing.Size(488, 50)
     $lblAutoNota.ForeColor = [System.Drawing.Color]::FromArgb(90, 90, 90)
     [void]$grpAuto.Controls.Add($lblAutoNota)
 
@@ -332,7 +350,8 @@ function Invoke-ConfiguracioScreen {
         # La programacio per defecte de cada automatisme (l'interruptor no es toca).
         foreach ($k in @($autoCtl.Keys)) {
             $c = $autoCtl[$k]; $d = $progDefs[$k]
-            $c.Freq.SelectedIndex = _FreqIndex ([string]$d.Freq)
+            $c.Cada.Value = [math]::Max(1, [int]$d.Cada)
+            $c.Unitat.SelectedIndex = _UnitatIndex ([string]$d.Unitat)
             $c.Dia.SelectedIndex = [math]::Max(0, [int]$d.Dia - 1)
             $hm = ([string]$d.Hora).Split(':')
             $c.Hora.Value = (Get-Date).Date.AddHours([int]$hm[0]).AddMinutes([int]$hm[1])
@@ -356,7 +375,7 @@ function Invoke-ConfiguracioScreen {
         $progs = @{}
         foreach ($k in @($autoCtl.Keys)) {
             $c = $autoCtl[$k]
-            $progs[$k] = @{ Freq = (_FreqDeIndex $c.Freq.SelectedIndex); Dia = ($c.Dia.SelectedIndex + 1); Hora = $c.Hora.Value.ToString('HH:mm') }
+            $progs[$k] = @{ Cada = [int]$c.Cada.Value; Unitat = (_UnitatDeIndex $c.Unitat.SelectedIndex); Dia = ($c.Dia.SelectedIndex + 1); Hora = $c.Hora.Value.ToString('HH:mm') }
         }
         $autoSet = ConvertTo-AutomatismesSettings $progs
         if ($autoSet.Count -gt 0) { $overrides['Automatismes'] = $autoSet }
