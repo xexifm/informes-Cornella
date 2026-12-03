@@ -453,7 +453,7 @@ function Select-Items {
 
     $res = $form.ShowDialog()
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { exit 0 }
+    if ($res -ne 'OK')    { Stop-FluxTancat }
 
     # Recollim l'estat final i el barregem amb el que tenim memoritzat per
     # items que ara mateix no es mostren (perque hi hagi filtre actiu).
@@ -665,7 +665,7 @@ function Select-Conclusions {
 
     $res = $form.ShowDialog()
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { exit 0 }
+    if ($res -ne 'OK')    { Stop-FluxTancat }
 
     # Retornem els objectes triats (no nomes el text), per preservar
     # Title i Body per al desat de sessio i l'emissio al document.

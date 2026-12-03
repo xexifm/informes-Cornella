@@ -871,7 +871,7 @@ function Prompt-RoundDate {
     while ($true) {
         $res = $form.ShowDialog()
         if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-        if ($res -ne 'OK')    { exit 0 }
+        if ($res -ne 'OK')    { Stop-FluxTancat }
         $v = _ValidateRoundDate $tb.Text
         if ($v.Ok) { return [pscustomobject]@{ Nav='next'; Data=$v.Normalized } }
         [System.Windows.Forms.MessageBox]::Show('Data no valida. Format esperat: dd/MM/aaaa.', 'Seguiment', 'OK', 'Warning') | Out-Null
@@ -990,7 +990,7 @@ function Prompt-SeguimentComments {
 
     $res = $form.ShowDialog()
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { exit 0 }
+    if ($res -ne 'OK')    { Stop-FluxTancat }
 
     $decisions = New-Object System.Collections.ArrayList
     foreach ($r in $rows) {
@@ -1112,7 +1112,11 @@ function Invoke-SeguimentFlow {
         Offer-EnviarCorreu $outPath
     }
     catch {
-        [System.Windows.Forms.MessageBox]::Show("Error: $($_.Exception.Message)", 'Error', 'OK', 'Error') | Out-Null
+        # Tancar una finestra (X) no es cap error: torna a la safata (Safata.ps1).
+        if (-not (Test-FluxTancat $_) -and -not (Test-ErrorMostrat $_)) {
+            [System.Windows.Forms.MessageBox]::Show("Error: $($_.Exception.Message)", 'Error', 'OK', 'Error') | Out-Null
+            Set-ErrorMostrat $_
+        }
         throw
     }
 }

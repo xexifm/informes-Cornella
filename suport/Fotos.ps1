@@ -279,6 +279,6 @@ function Select-FotosInforme([string]$dirInicial, $prev = @()) {
 
     $res = $form.ShowDialog()
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav = 'back'; Fotos = @($st.Fotos) } }
-    if ($res -ne 'OK') { exit 0 }
+    if ($res -ne 'OK') { Stop-FluxTancat }
     return [pscustomobject]@{ Nav = 'next'; Fotos = @($st.Fotos) }
 }

@@ -16,7 +16,7 @@
 # ----------------------------------------------------------------------------
 # Main flow
 # ----------------------------------------------------------------------------
-function Main {
+function Main([switch]$SegonPla) {
     if (-not (Test-Path $HeaderPath)) {
         [System.Windows.Forms.MessageBox]::Show("No s'ha trobat $HeaderPath",'Error','OK','Error') | Out-Null
         exit 1
@@ -28,11 +28,23 @@ function Main {
 
     # Pas 1: un sol menu (Select-Mode) que tria alhora el MODE i, per al cas
     # "nou", el CATALEG (ja no hi ha un segon pas de tria). Cada flux SEMPRE
-    # torna a aquest menu quan acaba o quan es prem Enrere; aixi el programa
-    # ROMAN OBERT. L'UNICA manera de sortir del programa es tancar la finestra
-    # (X) d'aquest menu inicial (Select-Mode fa exit 0).
+    # torna a aquest menu quan acaba o quan es prem Enrere.
+    #
+    # EL PROGRAMA ES RESIDENT (desembre 2026, Safata.ps1): tancar el menu, o la
+    # X de qualsevol pas, el deixa a la SAFATA amb els automatismes corrent. Se
+    # surt nomes des de la icona (clic dret, Sortir). -SegonPla (l'inici del
+    # Windows, si s'ha triat aixi a Configuracio) arrenca directament alli.
+    Initialize-Safata
+    $repos = [bool]$SegonPla
+    try {
     while ($true) {
+        if ($repos) {
+            if ((Wait-SafataRepos) -eq 'sortir') { return }
+            $repos = $false
+        }
         $sel = Select-Mode
+        if ([string]$sel.Action -eq 'repos') { $repos = $true; continue }
+        try {
         switch ($sel.Action) {
             'seguiment'  { Invoke-SeguimentFlow }
             'actextr'    { Invoke-ActExtrFlow }
@@ -66,6 +78,16 @@ function Main {
             'nou'        { [void](Invoke-NouWizard -cataleg $sel.Cataleg) }
             default      { return }
         }
+        } catch {
+            # La X d'una finestra: a la safata. Un error de debo: es diu (si no
+            # l'ha dit ja qui l'ha capturat) i es torna al menu. Abans qualsevol
+            # error que arribava aqui tancava el programa en silenci.
+            if (Test-FluxTancat $_) { $repos = $true; continue }
+            if (-not (Test-ErrorMostrat $_)) {
+                [System.Windows.Forms.MessageBox]::Show(("Error: " + $_.Exception.Message), 'Error', 'OK', 'Error') | Out-Null
+            }
+            continue
+        }
         # Segell d'ultima execucio de les EINES, en un sol lloc per a totes: quan
         # l'eina torna, s'apunta la data al registre i el menu la mostra sota la
         # seva rajola. Els tipus d'informe i les pantalles de sistema no en porten
@@ -77,6 +99,11 @@ function Main {
         }
         # ...i es torna a mostrar el menu (Pas 1).
     }
+    } finally {
+        # La icona fora de la safata en sortir (si no, s'hi queda fins que hi
+        # passes el ratoli).
+        Close-Safata
+    }
 }
 
 # Wizard de "generar informe nou" (Pas 2..5). El cataleg ja ve triat del Pas 1.
@@ -85,7 +112,8 @@ function Main {
 #   Nav  = 'next' | 'back' | 'stay'   ·   Data = el resultat del pas (si 'next')
 # El boto "Enrere" retorna 'back' i el wizard torna al pas anterior conservant
 # les dades (precarrega). Enrere al Pas 2 => torna al menu inicial (retorna
-# 'menu'). Tancar una finestra (X) avorta tot el programa (exit 0).
+# 'menu'). Tancar una finestra (X) deixa el programa a la safata
+# (Stop-FluxTancat, Safata.ps1).
 #
 # $st  : dades confirmades de cada pas (es mantenen en memoria al navegar).
 # $pre : precarregues per a cada pas (de l'estat o de "Recuperar ultim").
@@ -256,7 +284,11 @@ function Invoke-NouWizard {
         return 'done'
     }
     catch {
-        [System.Windows.Forms.MessageBox]::Show("Error: $($_.Exception.Message)",'Error','OK','Error') | Out-Null
+        # Tancar una finestra (X) no es cap error: torna a la safata (Safata.ps1).
+        if (-not (Test-FluxTancat $_) -and -not (Test-ErrorMostrat $_)) {
+            [System.Windows.Forms.MessageBox]::Show("Error: $($_.Exception.Message)",'Error','OK','Error') | Out-Null
+            Set-ErrorMostrat $_
+        }
         throw
     }
     finally {

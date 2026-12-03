@@ -203,7 +203,7 @@ function _MenuFilesY([int]$files, [int]$y0, [int]$fi, [int]$altRajola, [int]$pas
 
 # Retorna @{ Action='nou'|'seguiment'|'actextr'; Cataleg=<FileInfo|$null> }.
 # Per a 'nou', Cataleg es el .docx triat (ja no cal un segon pas de tria).
-# Tancar la finestra (X) avorta (exit 0).
+# Tancar la finestra (X) torna Action='repos': el programa queda a la safata.
 # Un boto de la BANDA superior granat. Els quatre (Ajuda, Configuracio, la
 # carpeta i Actualitzar) repetien les MATEIXES onze linies: nomes hi canviava la
 # icona, l'amplada, la posicio i que fan en clicar.
@@ -1080,16 +1080,14 @@ function Select-Mode {
     # marca 'auto_el' ja diu que aquell venciment esta servit.
     $tmrAuto = New-Object System.Windows.Forms.Timer
     $tmrAuto.Interval = 60000
+    # El que fa cada minut es Invoke-RellotgeAutomatismes (Safata.ps1): el mateix
+    # que fa el programa quan es a la safata, sense cap finestra.
     $tmrAuto.add_Tick({
-        foreach ($m in @($modesAuto.Values)) { [void](& $m.SiToca) }
+        Invoke-RellotgeAutomatismes
         foreach ($a in @($autos)) { & $refrescaAuto $a }
-        # Els recordatoris que la tasca del Windows ha deixat a Esborranys de
-        # l'Outlook (CorreuVia.ps1): ningu no els veu si el programa no ho diu.
-        Show-AvisEsborranysSiCal
     }.GetNewClosure())
     $form.add_Shown({
-        foreach ($m in @($modesAuto.Values)) { [void](& $m.SiToca) }
-        Show-AvisEsborranysSiCal
+        Invoke-RellotgeAutomatismes
         $tmrAuto.Start()
     }.GetNewClosure())
     # El rellotge MOR AMB LA FINESTRA: un Timer viu que dispari sobre controls
@@ -1097,7 +1095,8 @@ function Select-Mode {
     $form.add_FormClosed({ try { $tmrAuto.Stop(); $tmrAuto.Dispose() } catch { } }.GetNewClosure())
 
     $res = $form.ShowDialog()
-    if ($res -ne 'OK' -or $null -eq $result.Choice) { exit 0 }
+    # Tancar el menu ja no tanca el programa: el deixa a la safata (Safata.ps1).
+    if ($res -ne 'OK' -or $null -eq $result.Choice) { return @{ Action = 'repos'; Cataleg = $null; Doc = $null } }
     $ch = $result.Choice
     return @{ Action = $ch.Action; Cataleg = $ch.Cataleg; Doc = $ch.Doc }
 }

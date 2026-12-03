@@ -16,6 +16,11 @@
   El llanca GenerarInforme.bat (a l'arrel del clone) a traves de
   GenerarInforme.vbs, que l'obre sense cap finestra de consola.
 
+.PARAMETER SegonPla
+  Arrenca directament a la safata del sistema (nomes la icona, sense el menu).
+  El fa servir la drecera de l'inici del Windows quan a Configuracio s'ha triat
+  "en segon pla". Vegeu Safata.ps1.
+
 .PARAMETER DesDePaquet
   Mode no interactiu: genera l'informe directament des d'un paquet JSON (el
   mateix model que lastreport.json) en lloc d'obrir l'assistent de passos. El
@@ -25,7 +30,10 @@
 #>
 
 param(
-    [string]$DesDePaquet
+    [string]$DesDePaquet,
+    # Arrencar directament a la safata, sense ensenyar el menu (l'inici del
+    # Windows, si s'ha triat aixi a Configuracio; Safata.ps1).
+    [switch]$SegonPla
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,5 +51,5 @@ if ($DesDePaquet) {
 }
 else {
     # Nomes una instancia: si ja n'hi ha una d'oberta, l'enfoquem i sortim.
-    if (Enter-SingleInstance) { Main }
+    if (Enter-SingleInstance -SenseObrir:$SegonPla) { Main -SegonPla:$SegonPla }
 }

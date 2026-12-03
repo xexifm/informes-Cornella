@@ -416,6 +416,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
             }
         }
     } catch {
+        # Tancar una finestra (X) no es cap error: torna a la safata (Safata.ps1).
+        if (Test-FluxTancat $_) { throw }
+        if (Test-ErrorMostrat $_) { return }   # ja s'ha avisat (Stop-FluxAvisat)
         # SENSE AIXO, qualsevol error aqui dins matava el programa EN SILENCI:
         # "es tanca i no passa res, tampoc es genera cap informe". Ara es diu
         # que ha passat i ON, i es torna al menu en lloc de tancar-ho tot.
