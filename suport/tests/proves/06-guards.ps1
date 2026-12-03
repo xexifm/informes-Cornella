@@ -2026,3 +2026,12 @@ foreach ($f in @(Get-ChildItem -LiteralPath $arrelSuport -Recurse -Filter '*.ps1
     }
 }
 AssertEq ($colFixes -join ' ; ') '' 'Cap columna de l''Excel llegida per numero (Get-ColumnesActivitat / Get-ColumnesContacte, pel nom)'
+
+Write-Host "`n--- Obrir el programa en iniciar el Windows (guard) ---"
+# Desembre 2026: la casella de Configuracio. L'estat es la drecera de la
+# carpeta d'inici i la fa el mateix New-AccesDirecteInformes (escut i
+# AppUserModelID), mai una segona manera de fer dreceres.
+$srcCfgIni = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Configuracio.ps1')
+Assert ($srcCfgIni -match '(?s)\$chkIniciWin\.Checked = \$iniciWinAbans.*?if \(\$chkIniciWin\.Checked -ne \$iniciWinAbans\) \{\s*\$ri = Set-IniciAmbWindows \$chkIniciWin\.Checked \$RepoRoot') 'Configuracio: la casella d''inici amb Windows llegeix la drecera i nomes la toca si canvia'
+$srcADIni = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'AccesDirecte.ps1')
+Assert ($srcADIni -match '(?s)function Set-IniciAmbWindows.*?New-AccesDirecteInformes \$repoRoot @\(\$ruta\)') 'inici amb Windows: la drecera la fa New-AccesDirecteInformes (escut i AppUserModelID inclosos), no una copia'

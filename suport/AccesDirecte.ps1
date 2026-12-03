@@ -217,7 +217,10 @@ function Set-AccesDirecteAppId([string]$lnkPath, [string]$appId = '') {
 }
 
 # Crea (o refresca) l'acces directe. Retorna @{ Ok; Fets; Errors }.
-function New-AccesDirecteInformes([string]$repoRoot = '') {
+# $destins: on es deixa (rutes del .lnk ja amb el nom). Si no se'n passa cap,
+# l'escriptori i el menu Inici; l'inici del Windows hi passa la seva
+# (Set-IniciAmbWindows), perque la drecera sigui la mateixa en tots tres llocs.
+function New-AccesDirecteInformes([string]$repoRoot = '', [string[]]$destins = $null) {
     if ([string]::IsNullOrWhiteSpace($repoRoot)) { $repoRoot = $RepoRoot }
     $obj = Get-AccesDirecteObjectiu $repoRoot $env:SystemRoot (_AccesDirecteCarpetaIcona)
     # LA COPIA LOCAL DE L'ESCUT. Si no es pot fer, es fa servir el del clone (a
@@ -242,7 +245,9 @@ function New-AccesDirecteInformes([string]$repoRoot = '') {
     try { $sh = New-Object -ComObject WScript.Shell } catch {
         return @{ Ok = $false; Fets = @(); Errors = @('No s''ha pogut crear l''acces directe (WScript.Shell).') }
     }
-    $destins = Get-AccesDirecteDestins ([Environment]::GetFolderPath('Desktop')) ([Environment]::GetFolderPath('Programs'))
+    if ($null -eq $destins -or @($destins).Count -eq 0) {
+        $destins = Get-AccesDirecteDestins ([Environment]::GetFolderPath('Desktop')) ([Environment]::GetFolderPath('Programs'))
+    }
     foreach ($ruta in $destins) {
         try {
             $carpeta = Split-Path -Parent $ruta
@@ -268,6 +273,56 @@ function New-AccesDirecteInformes([string]$repoRoot = '') {
     }
     try { [System.Runtime.InteropServices.Marshal]::ReleaseComObject($sh) | Out-Null } catch { }
     return @{ Ok = ($fets.Count -gt 0); Fets = $fets.ToArray(); Errors = $errs.ToArray() }
+}
+
+# ----------------------------------------------------------------------------
+# OBRIR EL PROGRAMA EN INICIAR EL WINDOWS (desembre 2026)
+# ----------------------------------------------------------------------------
+# L'usuari: "A configuracio posa l'opcio de marcar l'inici del programa amb
+# l'inici de windows". Es la MATEIXA drecera (wscript.exe + GenerarInforme.vbs,
+# l'escut i l'AppUserModelID) deixada a la carpeta Inici de l'usuari
+# (shell:startup). Res de registre (HKCU\...\Run): una drecera es veu i es pot
+# treure a ma des de l'explorador o des del Administrador de tasques, i no
+# demana permisos. L'ESTAT ES EL FITXER, no una clau dels settings: si l'usuari
+# l'esborra a ma, Configuracio ho veu desmarcat, i no hi ha dues veritats.
+
+# On va la drecera dins de la carpeta d'inici. PURA.
+function Get-AccesDirecteInici([string]$carpetaInici) {
+    if ([string]::IsNullOrWhiteSpace($carpetaInici)) { return '' }
+    return ($carpetaInici.TrimEnd('\', '/') + '\' + $Script:AccesDirecteNom)
+}
+
+function _AccesDirecteCarpetaInici {
+    try { return [string][Environment]::GetFolderPath('Startup') } catch { return '' }
+}
+
+# Esta marcat? (hi ha la drecera a la carpeta d'inici)
+# $carpetaInici SENSE tipus: un [string] convertiria el $null en '' i ja no es
+# podria distingir "la de l'usuari" de "cap carpeta" (les proves).
+function Test-IniciAmbWindows($carpetaInici = $null) {
+    if ($null -eq $carpetaInici) { $carpetaInici = _AccesDirecteCarpetaInici }
+    $ruta = Get-AccesDirecteInici $carpetaInici
+    if ([string]::IsNullOrWhiteSpace($ruta)) { return $false }
+    return [bool](Test-Path -LiteralPath $ruta)
+}
+
+# Marca o desmarca. Retorna @{ Ok; Error }. Desmarcar quan no hi es, es Ok.
+function Set-IniciAmbWindows([bool]$actiu, [string]$repoRoot = '', $carpetaInici = $null) {
+    if ($null -eq $carpetaInici) { $carpetaInici = _AccesDirecteCarpetaInici }
+    $ruta = Get-AccesDirecteInici $carpetaInici
+    if ([string]::IsNullOrWhiteSpace($ruta)) {
+        return @{ Ok = $false; Error = "No s'ha trobat la carpeta d'inici del Windows." }
+    }
+    if (-not $actiu) {
+        try {
+            if (Test-Path -LiteralPath $ruta) { Remove-Item -LiteralPath $ruta -Force -ErrorAction Stop }
+            return @{ Ok = $true; Error = '' }
+        } catch {
+            return @{ Ok = $false; Error = $_.Exception.Message }
+        }
+    }
+    $r = New-AccesDirecteInformes $repoRoot @($ruta)
+    return @{ Ok = [bool]$r.Ok; Error = ((@($r.Errors) | ForEach-Object { [string]$_ }) -join "`n") }
 }
 
 # El que crida Crear-acces-directe.bat: crea l'acces directe i ho explica per

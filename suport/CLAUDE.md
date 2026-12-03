@@ -1058,6 +1058,10 @@ l'**escriptori** i al **menú Inici** (des d'allà se cerca i s'ancora).
     fiar carregant icones d'allà per a un element ancorat. Si la còpia falla, es
     fa servir la del clone.
 - `Crear-acces-directe.bat` (arrel) i el pas 4 d'`Instalar.bat` el criden.
+- **Obrir el programa en iniciar el Windows** (⚙ Configuració → *Informes
+  programa*, desembre 2026): la mateixa drecera a la carpeta d'inici
+  (`Set-IniciAmbWindows`, que crida `New-AccesDirecteInformes` amb aquell sol
+  destí). L'estat és la drecera, no els settings.
 - **Un `.bat` amb una ordre de PowerShell llarga és un niu d'errors**, i per això
   la feina és al `.ps1` (`Invoke-CrearAccesDirecte`). Concretament: **dins de
   cometes dobles el `cmd` NO interpreta el `|`, però sí que deixa passar el `^`

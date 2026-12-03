@@ -1177,6 +1177,23 @@ $destAD = @(Get-AccesDirecteDestins 'C:\Users\x\Desktop' 'C:\Users\x\Programs')
 AssertEq $destAD.Count 2 'acces directe: escriptori i menu Inici'
 Assert (-not (@($destAD) | Where-Object { -not ([string]$_).EndsWith('.lnk') })) 'acces directe: tots dos son .lnk'
 AssertEq (@(Get-AccesDirecteDestins '' '').Count) 0 'acces directe: sense carpetes, cap desti'
+# OBRIR EL PROGRAMA EN INICIAR EL WINDOWS (desembre 2026): la mateixa drecera,
+# a la carpeta d'inici; l'estat es el fitxer.
+AssertEq (Get-AccesDirecteInici 'C:\Users\x\Startup\') ('C:\Users\x\Startup\' + $Script:AccesDirecteNom) 'inici amb Windows: la drecera, amb el mateix nom, a la carpeta d''inici (sense barra doble)'
+AssertEq (Get-AccesDirecteInici '') '' 'inici amb Windows: sense carpeta, cap ruta'
+$tmpIni = Join-Path ([System.IO.Path]::GetTempPath()) ('ini-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmpIni -Force | Out-Null
+try {
+    $lnkIni = Join-Path $tmpIni $Script:AccesDirecteNom
+    AssertEq (Test-IniciAmbWindows $tmpIni) $false 'inici amb Windows: sense la drecera, desmarcat'
+    Set-Content -LiteralPath $lnkIni -Value 'x'
+    AssertEq (Test-IniciAmbWindows $tmpIni) $true 'inici amb Windows: amb la drecera, marcat'
+    $rIni = Set-IniciAmbWindows $false '' $tmpIni
+    Assert ([bool]$rIni.Ok -and -not (Test-Path -LiteralPath $lnkIni)) 'inici amb Windows: desmarcar treu la drecera'
+    AssertEq ([bool](Set-IniciAmbWindows $false '' $tmpIni).Ok) $true 'inici amb Windows: desmarcar quan no hi es, tambe Ok'
+} finally { Remove-Item -LiteralPath $tmpIni -Recurse -Force -ErrorAction SilentlyContinue }
+AssertEq ([bool](Set-IniciAmbWindows $true '' '').Ok) $false 'inici amb Windows: sense carpeta d''inici, no Ok (i no peta)'
+AssertEq (Test-IniciAmbWindows '') $false 'inici amb Windows: sense carpeta, desmarcat'
 # El .vbs al qual apunta ha d'existir de debo al repositori.
 Assert (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'GenerarInforme.vbs')) 'acces directe: el llancador .vbs hi es'
 Assert (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'cornella.ico')) 'acces directe: l''escut hi es'
