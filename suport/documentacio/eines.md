@@ -2496,6 +2496,15 @@ tipus d'error (deixa'm marcar el tipus d'error que vull que s'exporti)».
   pura). **Sense la clau, no surt**: l'usuari no envia correus mentre no
   funcioni bé Actualitzar base («sempre cancel·lo»). L'informe ja s'ha obert al
   Word abans; no cal cap altre avís.
+  - **Obrir el programa en iniciar el Windows** (desembre 2026), al mateix
+    grup: deixa la **mateixa drecera** de l'escriptori (`New-AccesDirecteInformes
+    $repoRoot @($ruta)`, amb l'escut i l'AppUserModelID) a la carpeta d'inici
+    de l'usuari (`shell:startup`), i desmarcar-la l'esborra
+    (`Set-IniciAmbWindows` / `Test-IniciAmbWindows`, `AccesDirecte.ps1`). **L'estat
+    és el fitxer, no una clau dels settings**: si l'usuari esborra la drecera a
+    mà, Configuració la veu desmarcada. Res de `HKCU\...\Run`: una drecera es
+    veu i es treu des de l'explorador o l'Administrador de tasques. Només es toca
+    en Desar i si ha canviat.
 - **Generar ruta**: l'activitat (*Activitat principal*, per nom de capçalera
   amb `Find-HeaderColumn`) surt sota l'adreça, més petita i en gris (`.act`), a
   la llista i a la fitxa del punt.
