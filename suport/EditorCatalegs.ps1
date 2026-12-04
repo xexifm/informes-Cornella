@@ -89,10 +89,10 @@ function _Ed_NodesFromJson($nodes) {
             tipus = [string]$n.tipus
             titol = [string]$n.titol
             clau  = [string]$n.clau
-            # La marca IMPORTANT (vermell a les pantalles de tria). La posa el
-            # Pas 3 (CatalegImportant.ps1), no l'editor; aqui nomes s'ha de
+            # La marca de FAVORIT (vermell a les pantalles de tria). La posa el
+            # Pas 3 (CatalegFavorits.ps1), no l'editor; aqui nomes s'ha de
             # CONSERVAR: si no, desar el cataleg les esborraria totes.
-            important = [bool]$n.important
+            favorit = (_NodeEsFavorit $n)
             ajuda = (_Ed_AjudaFromJson $n.ajuda)
             cos   = (_Ed_ParasFromJson $n.cos)
             fills = (_Ed_NodesFromJson $n.fills)
@@ -152,15 +152,15 @@ function _Ed_NodesToJson($nodes) {
     $arr = @()
     foreach ($n in @($nodes)) {
         # Ordre de claus identic al dels JSON generats: tipus, titol, [clau],
-        # [important], [ajuda], cos, fills. 'clau' nomes s'escriu si te valor
-        # (ACT_EXTR), 'important' nomes si es cert (un "false" a cada node seria
+        # [favorit], [ajuda], cos, fills. 'clau' nomes s'escriu si te valor
+        # (ACT_EXTR), 'favorit' nomes si es cert (un "false" a cada node seria
         # soroll) i 'ajuda' nomes si la fitxa te algun camp omplert.
         $no = [ordered]@{
             tipus = [string]$n.tipus
             titol = [string]$n.titol
         }
         if (-not [string]::IsNullOrEmpty([string]$n.clau)) { $no.clau = [string]$n.clau }
-        if ([bool]$n.important) { $no.important = $true }
+        if ([bool]$n.favorit) { $no.favorit = $true }
         $aj = _Ed_AjudaToJson $n.ajuda
         if ($null -ne $aj) { $no.ajuda = $aj }
         $no.cos   = (_Ed_ParasToJson $n.cos)
@@ -181,8 +181,8 @@ function _Ed_ModelToJson($m) {
 }
 
 # El TEXT del .json d'un model. Un sol lloc, perque l'escriuen DOS camins -desar
-# a l'editor i marcar un requeriment com a important al Pas 3
-# (CatalegImportant.ps1)- i tots dos han de deixar el fitxer amb el format del
+# a l'editor i marcar un requeriment com a favorit al Pas 3
+# (CatalegFavorits.ps1)- i tots dos han de deixar el fitxer amb el format del
 # ConvertTo-Json del PowerShell 5.1: si cadascun el fes a la seva manera, cada
 # marca reescriuria el cataleg sencer i el git diff deixaria de servir.
 function _Ed_JsonDeModel($m) {

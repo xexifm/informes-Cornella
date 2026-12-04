@@ -150,6 +150,9 @@ button:disabled { opacity: .5; cursor: default; }
   width: 24px; height: 24px; margin-top: 1px; flex: 0 0 auto; accent-color: var(--brand);
 }
 .preview { color: #667; font-size: 12px; display: block; }
+/* Els requeriments FAVORITS (es marquen al PC): en vermell, com alla. Una
+   seccio favorita pinta nomes el seu titol. */
+.seccio.favorit, .subseccio.favorit, label.favorit > .etq { color: #c00000; }
 
 /* Bloc d'una deficiència: la casella + el text (amb camps) que surt en marcar-la */
 .item-block { border-bottom: 1px solid var(--gris); }

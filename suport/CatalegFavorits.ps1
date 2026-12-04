@@ -1,46 +1,49 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Les marques IMPORTANT dels requeriments: el que surt en VERMELL a les
-  pantalles de tria de REQ.
+  Els requeriments FAVORITS: el que surt en VERMELL a les pantalles de tria de
+  REQ.
 
 .DESCRIPTION
   L'usuari (desembre 2026): «Vull, en el llistat de requeriments en algun lloc
-  discret, marcar aquell requeriment com a important per tal que em surti en
-  vermell [...] i així a la propera ja vegi a simple vista aquells requeriments
-  que més demano. [...] Si marco com a important una secció sencera que surti
-  en vermell el títol, no tots els requeriments.»
+  discret, marcar aquell requeriment [...] per tal que em surti en vermell [...]
+  i així a la propera ja vegi a simple vista aquells requeriments que més
+  demano. [...] Si marco una secció sencera que surti en vermell el títol, no
+  tots els requeriments.» El primer dia es deien «importants»; l'endema va
+  demanar que es diguessin FAVORITS.
 
-  ON ES DESA: al MATEIX node del cataleg ("important": true a REQ1.json), i no
+  ON ES DESA: al MATEIX node del cataleg ("favorit": true a REQ1.json), i no
   als settings d'aquest PC. Tres motius:
-    - viatja amb el cataleg: Actualitzar.bat el puja i el baixen els altres PC;
+    - viatja amb el cataleg: Actualitzar.bat el puja, el baixen els altres PC i
+      arriba al mobil (ExportaDades.ps1 -> docs/dades/cataleg-REQ1.json);
     - va enganxada al requeriment: si se'l reanomena a l'editor, la marca el
       segueix (una llista de titols als settings la perdria en silenci);
     - el cataleg ja es la font de tot el que se sap d'un requeriment.
   Fora de la fitxa d'ajuda ('ajuda'), que te els camps vigilats i no surt mai a
   l'informe: aquesta marca tampoc no hi surt, pero no es part de la fitxa.
+  La clau antiga "important" es segueix LLEGINT (_NodeEsFavorit, CatalegJson.ps1).
 
   ON ES MARCA (els dos llocs "discrets"):
     - CLIC DRET sobre qualsevol linia de l'arbre (seccio, subseccio, punt o
-      sub-punt): «Marcar com a important» / «Treure la marca d'important».
-    - La casella «Important» de la finestra de la (i), als punts que en tenen.
+      sub-punt): «Afegir a favorits» / «Treure de favorits».
+    - La casella «Favorit» de la finestra de la (i), als punts que en tenen.
 
   QUI L'ESCRIU: el mateix serialitzador de l'editor (_Ed_JsonDeModel), sobre el
   model de l'editor (_Ed_JsonToModel). Aixi el fitxer queda exactament com si
   s'hagues desat des de l'editor, i el git diff d'una marca es UNA linia.
 
-  Funcions pures (es proven a Linux): Test-ElementImportant, _TitolElement,
-  _CatalegNodeDeCami, _ContenidorDeCataleg i Set-CatalegImportant (sobre un
-  fitxer). La part de pantalla (_PintaImportant, Add-MenuImportant) nomes a
+  Funcions pures (es proven a Linux): Test-ElementFavorit, _TitolElement,
+  _CatalegNodeDeCami, _ContenidorDeCataleg i Set-CatalegFavorit (sobre un
+  fitxer). La part de pantalla (_PintaFavorit, Add-MenuFavorit) nomes a
   Windows.
 #>
 
 # Es la marca d'aquest element? Admet qualsevol cosa (un element del cataleg,
 # un punt de Llicencia, $null) i no peta mai: a les pantalles s'hi pregunta per
 # cada node de l'arbre.
-function Test-ElementImportant($el) {
+function Test-ElementFavorit($el) {
     if ($null -eq $el) { return $false }
-    $p = $el.PSObject.Properties['Important']
+    $p = $el.PSObject.Properties['Favorit']
     if ($null -eq $p) { return $false }
     return [bool]$p.Value
 }
@@ -77,7 +80,7 @@ function _CatalegNodeDeCami($nodes, [int[]]$cami) {
 # mes no marcar res que marcar el que no toca.
 #
 # Copia .bak al costat, com l'editor, i escriptura atomica (Write-JsonText).
-function Set-CatalegImportant([string]$fitxer, [int[]]$cami, [string]$titol, [bool]$valor) {
+function Set-CatalegFavorit([string]$fitxer, [int[]]$cami, [string]$titol, [bool]$valor) {
     if ([string]::IsNullOrWhiteSpace($fitxer) -or -not (Test-Path -LiteralPath $fitxer)) {
         return @{ Ok = $false; Error = "No trobo el fitxer del cataleg ($fitxer)." }
     }
@@ -90,8 +93,8 @@ function Set-CatalegImportant([string]$fitxer, [int[]]$cami, [string]$titol, [bo
             return @{ Ok = $false; Error = ("El cataleg ha canviat des que s'ha obert aquesta pantalla " +
                 "i no s'ha marcat res. Torna a entrar al pas i torna-ho a provar.") }
         }
-        if ([bool]$node.important -eq $valor) { return @{ Ok = $true; Error = '' } }
-        $node.important = $valor
+        if ([bool]$node.favorit -eq $valor) { return @{ Ok = $true; Error = '' } }
+        $node.favorit = $valor
         $json = _Ed_JsonDeModel $model
         # El mateix control que fa l'editor abans de desar: el lector ho ha de
         # poder llegir. No pot fallar per una marca, pero si fallés, el cataleg
@@ -108,12 +111,12 @@ function Set-CatalegImportant([string]$fitxer, [int[]]$cami, [string]$titol, [bo
 # Marca o desmarca un element del cataleg (el que torna Read-CatalegJson) i, si
 # s'ha pogut desar, actualitza l'element en memoria: la pantalla el repinta i
 # els altres passos de la mateixa sessio el veuen igual.
-function Set-ElementImportant($el, [bool]$valor) {
+function Set-ElementFavorit($el, [bool]$valor) {
     if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) {
         return @{ Ok = $false; Error = 'Aquesta linia no es un requeriment del cataleg.' }
     }
-    $r = Set-CatalegImportant ([string]$el.Fitxer) ([int[]]$el.Cami) (_TitolElement $el) $valor
-    if ($r.Ok) { $el.Important = $valor }
+    $r = Set-CatalegFavorit ([string]$el.Fitxer) ([int[]]$el.Cami) (_TitolElement $el) $valor
+    if ($r.Ok) { $el.Favorit = $valor }
     return $r
 }
 
@@ -139,46 +142,46 @@ function _ContenidorDeCataleg($parsed, [string]$seccio, [string]$subseccio = '')
 
 # El vermell. Fosc, no el Red pur: sobre blanc i en lletra de 9 punts el Red es
 # llegeix malament, i el que es vol es que salti a la vista, no que enlluerni.
-function _ColorImportant { return [System.Drawing.Color]::FromArgb(192, 0, 0) }
+function _ColorFavorit { return [System.Drawing.Color]::FromArgb(192, 0, 0) }
 
-function _PintaImportant($node, [bool]$important) {
+function _PintaFavorit($node, [bool]$favorit) {
     if ($null -eq $node) { return }
-    $node.ForeColor = if ($important) { _ColorImportant } else { [System.Drawing.Color]::Empty }
+    $node.ForeColor = if ($favorit) { _ColorFavorit } else { [System.Drawing.Color]::Empty }
 }
 
 # El text del menu i de la casella. Un sol lloc.
-function _TextMenuImportant([bool]$jaHoEs) {
-    if ($jaHoEs) { return "Treure la marca d'important" }
-    return 'Marcar com a important (en vermell)'
+function _TextMenuFavorit([bool]$jaHoEs) {
+    if ($jaHoEs) { return 'Treure de favorits' }
+    return 'Afegir a favorits (en vermell)'
 }
 
 # Canvia la marca i repinta el node. Si no s'ha pogut desar, ho diu: una marca
 # que no es desa i que l'usuari creu feta es pitjor que cap.
-function Switch-NodeImportant($node, [bool]$valor, $owner = $null) {
+function Switch-NodeFavorit($node, [bool]$valor, $owner = $null) {
     if ($null -eq $node -or $null -eq $node.Tag) { return $false }
     $el = $node.Tag.Ref
-    $r = Set-ElementImportant $el $valor
+    $r = Set-ElementFavorit $el $valor
     if (-not $r.Ok) {
         [System.Windows.Forms.MessageBox]::Show(("No s'ha pogut desar la marca.`n`n" + [string]$r.Error),
-            'Important', 'OK', 'Warning') | Out-Null
+            'Favorits', 'OK', 'Warning') | Out-Null
         return $false
     }
-    _PintaImportant $node $valor
+    _PintaFavorit $node $valor
     return $true
 }
 
 # L'opcio de la finestra de la (i) per a un node: el que necessita Show-Ajuda
-# per pintar la casella «Important» i desar-la. $null si el node no es d'un
+# per pintar la casella «Favorit» i desar-la. $null si el node no es d'un
 # cataleg (punts propis de Llicencia): llavors la finestra no la posa.
-function Get-OpcioImportant($node, $owner = $null) {
+function Get-OpcioFavorit($node, $owner = $null) {
     if ($null -eq $node -or $null -eq $node.Tag) { return $null }
     $el = $node.Tag.Ref
     if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) { return $null }
     $nodeAquest = $node
     $ownerAquest = $owner
     return @{
-        Valor  = (Test-ElementImportant $el)
-        Canvia = { param([bool]$v) return (Switch-NodeImportant $nodeAquest $v $ownerAquest) }.GetNewClosure()
+        Valor  = (Test-ElementFavorit $el)
+        Canvia = { param([bool]$v) return (Switch-NodeFavorit $nodeAquest $v $ownerAquest) }.GetNewClosure()
     }
 }
 
@@ -190,7 +193,7 @@ function Get-OpcioImportant($node, $owner = $null) {
 # TreeView no selecciona el node amb el boto dret, i el menu sortiria sobre el
 # que hi hagues seleccionat abans. Amb la tecla de menu (el punter fora de
 # l'arbre), si que es el seleccionat.
-function Add-MenuImportant($tv, $owner = $null) {
+function Add-MenuFavorit($tv, $owner = $null) {
     $menu = New-Object System.Windows.Forms.ContextMenuStrip
     $item = New-Object System.Windows.Forms.ToolStripMenuItem
     [void]$menu.Items.Add($item)
@@ -209,12 +212,12 @@ function Add-MenuImportant($tv, $owner = $null) {
         $el = if ($null -ne $n -and $null -ne $n.Tag) { $n.Tag.Ref } else { $null }
         if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) { $e.Cancel = $true; return }
         $estat.Node = $n
-        $item.Text = _TextMenuImportant (Test-ElementImportant $el)
+        $item.Text = _TextMenuFavorit (Test-ElementFavorit $el)
     }.GetNewClosure())
     $item.add_Click({
         $n = $estat.Node
         if ($null -eq $n) { return }
-        [void](Switch-NodeImportant $n (-not (Test-ElementImportant $n.Tag.Ref)) $owner)
+        [void](Switch-NodeFavorit $n (-not (Test-ElementFavorit $n.Tag.Ref)) $owner)
     }.GetNewClosure())
     $tv.ContextMenuStrip = $menu
 }

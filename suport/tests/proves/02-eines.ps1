@@ -1023,7 +1023,7 @@ foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_E
     Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "`n--- CatalegImportant.ps1: la marca IMPORTANT (vermell a les pantalles de tria) ---"
+Write-Host "`n--- CatalegFavorits.ps1: els FAVORITS (vermell a les pantalles de tria) ---"
 try {
     $impSrc = Join-Path $EstructuralsDir 'REQ1.json'
     $impDir = Join-Path ([System.IO.Path]::GetTempPath()) ('imp-' + [guid]::NewGuid().ToString('N'))
@@ -1036,11 +1036,11 @@ try {
     $impIt  = @(@($impCat.Sections) | ForEach-Object { @($_.Items) } | Where-Object { $_.Kind -eq 'item' -and @($_.Children).Count -gt 0 })[0]
     $impCh  = @($impIt.Children)[0]
     $impSub = @(@($impCat.Sections) | ForEach-Object { @($_.Items) } | Where-Object { $_.Kind -eq 'subsection' })[0]
-    AssertEq ([bool](Test-ElementImportant $impIt)) $false 'Important: cap punt del cataleg en porta de bon principi'
-    AssertEq $impSec.Fitxer $impTmp 'Important: la seccio sap de quin fitxer ve'
-    AssertEq (@($impSec.Cami) -join ',') '0' 'Important: el cami de la primera seccio es 0'
-    AssertEq ([bool](Test-ElementImportant $null)) $false 'Test-ElementImportant: $null no peta'
-    AssertEq ([bool](Test-ElementImportant ([pscustomobject]@{ Titol = 'propi' }))) $false 'Test-ElementImportant: un punt sense la propietat no peta'
+    AssertEq ([bool](Test-ElementFavorit $impIt)) $false 'Favorits: cap punt del cataleg en porta de bon principi'
+    AssertEq $impSec.Fitxer $impTmp 'Favorits: la seccio sap de quin fitxer ve'
+    AssertEq (@($impSec.Cami) -join ',') '0' 'Favorits: el cami de la primera seccio es 0'
+    AssertEq ([bool](Test-ElementFavorit $null)) $false 'Test-ElementFavorit: $null no peta'
+    AssertEq ([bool](Test-ElementFavorit ([pscustomobject]@{ Titol = 'propi' }))) $false 'Test-ElementFavorit: un punt sense la propietat no peta'
     AssertEq (_TitolElement $impSec) ([string]$impSec.Title) '_TitolElement: una seccio es diu pel Title'
     AssertEq (_TitolElement $impIt) ([string]$impIt.Short) '_TitolElement: un punt es diu pel Short'
 
@@ -1052,41 +1052,49 @@ try {
     AssertEq (_CatalegNodeDeCami $impModel.nodes ([int[]]@(999))) $null '_CatalegNodeDeCami: un cami que no hi cap torna $null'
 
     foreach ($e in @($impSec, $impSub, $impIt, $impCh)) {
-        $r = Set-ElementImportant $e $true
-        AssertEq ([bool]$r.Ok) $true ("Set-ElementImportant desa '" + (_TitolElement $e) + "'")
-        AssertEq ([bool]$e.Important) $true 'Set-ElementImportant: l''element en memoria tambe queda marcat'
+        $r = Set-ElementFavorit $e $true
+        AssertEq ([bool]$r.Ok) $true ("Set-ElementFavorit desa '" + (_TitolElement $e) + "'")
+        AssertEq ([bool]$e.Favorit) $true 'Set-ElementFavorit: l''element en memoria tambe queda marcat'
     }
-    Assert (Test-Path -LiteralPath ($impTmp + '.bak')) 'Set-CatalegImportant: deixa la copia .bak, com l''editor'
+    Assert (Test-Path -LiteralPath ($impTmp + '.bak')) 'Set-CatalegFavorit: deixa la copia .bak, com l''editor'
     $impDesp = Read-CatalegJson $impTmp
-    $imps = @(@($impDesp.Sections) | Where-Object { $_.Important }).Count
-    foreach ($s2 in @($impDesp.Sections)) { foreach ($e2 in @($s2.Items)) { if ($e2.Important) { $imps++ }; foreach ($c2 in @($e2.Children)) { if ($c2.Important) { $imps++ } } } }
-    AssertEq $imps 4 'Important: en tornar a llegir el cataleg hi ha EXACTAMENT les 4 marques (seccio, subseccio, punt i sub-punt)'
-    AssertEq ([bool](@($impDesp.Sections)[0].Important)) $true 'Important: la seccio surt marcada al lector'
+    $imps = @(@($impDesp.Sections) | Where-Object { $_.Favorit }).Count
+    foreach ($s2 in @($impDesp.Sections)) { foreach ($e2 in @($s2.Items)) { if ($e2.Favorit) { $imps++ }; foreach ($c2 in @($e2.Children)) { if ($c2.Favorit) { $imps++ } } } }
+    AssertEq $imps 4 'Favorits: en tornar a llegir el cataleg hi ha EXACTAMENT les 4 marques (seccio, subseccio, punt i sub-punt)'
+    AssertEq ([bool](@($impDesp.Sections)[0].Favorit)) $true 'Favorits: la seccio surt marcada al lector'
 
     # La resta del cataleg, identica: la marca no toca res mes.
-    $sense = { param($c) foreach ($s3 in @($c.Sections)) { $s3.Important = $false; foreach ($e3 in @($s3.Items)) { $e3.Important = $false; foreach ($c3 in @($e3.Children)) { $c3.Important = $false } } }; return $c }
+    $sense = { param($c) foreach ($s3 in @($c.Sections)) { $s3.Favorit = $false; foreach ($e3 in @($s3.Items)) { $e3.Favorit = $false; foreach ($c3 in @($e3.Children)) { $c3.Favorit = $false } } }; return $c }
     $jA = (& $sense (Read-CatalegJson (Read-JsonFile $impSrc))) | ConvertTo-Json -Depth 40
     $jB = (& $sense (Read-CatalegJson (Read-JsonFile $impTmp))) | ConvertTo-Json -Depth 40
-    Assert ($jA -eq $jB) 'Important: treient les marques, el cataleg es identic a l''original'
+    Assert ($jA -eq $jB) 'Favorits: treient les marques, el cataleg es identic a l''original'
 
     # L'EDITOR LES CONSERVA: desar des de l'editor no les pot esborrar.
     $impTorna = Read-CatalegJson ((_Ed_JsonDeModel (_Ed_JsonToModel (Read-JsonFile $impTmp))) | ConvertFrom-Json)
-    AssertEq ([bool](@($impTorna.Sections)[0].Important)) $true 'Editor: desar el cataleg conserva la marca IMPORTANT'
+    AssertEq ([bool](@($impTorna.Sections)[0].Favorit)) $true 'Editor: desar el cataleg conserva la marca de favorit'
     $impJson = _Ed_JsonDeModel (_Ed_JsonToModel (Read-JsonFile $impTmp))
-    AssertEq ([regex]::Matches($impJson, '"important"').Count) 4 'Editor: nomes escriu "important" als nodes marcats (cap "false")'
+    AssertEq ([regex]::Matches($impJson, '"favorit"').Count) 4 'Editor: nomes escriu "favorit" als nodes marcats (cap "false")'
+
+    # LA CLAU ANTIGA: el primer dia es deien "importants". Un fitxer que encara
+    # la porta es llegeix igual, i en tornar-lo a desar ja surt "favorit".
+    $impVell = (Get-Content -LiteralPath $impTmp -Raw -Encoding UTF8).Replace('"favorit"', '"important"')
+    $impVellObj = $impVell | ConvertFrom-Json
+    AssertEq ([bool](@((Read-CatalegJson $impVellObj).Sections)[0].Favorit)) $true 'Favorits: la clau antiga "important" es segueix llegint'
+    $impMig = _Ed_JsonDeModel (_Ed_JsonToModel $impVellObj)
+    AssertEq "$([regex]::Matches($impMig, '"favorit"').Count)|$([regex]::Matches($impMig, '"important"').Count)" '4|0' 'Favorits: l''editor reescriu la clau antiga com a "favorit"'
 
     # Desmarcar torna el fitxer a l'estat d'abans.
-    foreach ($e in @($impSec, $impSub, $impIt, $impCh)) { [void](Set-ElementImportant $e $false) }
+    foreach ($e in @($impSec, $impSub, $impIt, $impCh)) { [void](Set-ElementFavorit $e $false) }
     $impJson2 = Get-Content -LiteralPath $impTmp -Raw -Encoding UTF8
-    AssertEq ([regex]::Matches($impJson2, '"important"').Count) 0 'Important: treure les marques no deixa cap "important" al fitxer'
+    AssertEq ([regex]::Matches($impJson2, '"favorit"').Count) 0 'Favorits: treure les marques no deixa cap "favorit" al fitxer'
 
     # SI EL CATALEG HA CANVIAT, no es marca res: el cami podria apuntar a un altre.
-    $impMal = [pscustomobject]@{ Short = 'Un titol que no hi es'; Important = $false; Cami = $impIt.Cami; Fitxer = $impTmp }
-    $rMal = Set-ElementImportant $impMal $true
-    AssertEq ([bool]$rMal.Ok) $false 'Set-ElementImportant: si el titol no coincideix, no escriu'
-    AssertEq ([bool]$impMal.Important) $false 'Set-ElementImportant: i l''element no queda marcat en memoria'
-    $rSense = Set-ElementImportant ([pscustomobject]@{ Titol = 'propi' }) $true
-    AssertEq ([bool]$rSense.Ok) $false 'Set-ElementImportant: un punt propi (sense cataleg) no es pot marcar'
+    $impMal = [pscustomobject]@{ Short = 'Un titol que no hi es'; Favorit = $false; Cami = $impIt.Cami; Fitxer = $impTmp }
+    $rMal = Set-ElementFavorit $impMal $true
+    AssertEq ([bool]$rMal.Ok) $false 'Set-ElementFavorit: si el titol no coincideix, no escriu'
+    AssertEq ([bool]$impMal.Favorit) $false 'Set-ElementFavorit: i l''element no queda marcat en memoria'
+    $rSense = Set-ElementFavorit ([pscustomobject]@{ Titol = 'propi' }) $true
+    AssertEq ([bool]$rSense.Ok) $false 'Set-ElementFavorit: un punt propi (sense cataleg) no es pot marcar'
 
     # La SECCIO i la SUBSECCIO per titol (la pantalla de documentacio de Llicencia).
     AssertEq (_TitolElement (_ContenidorDeCataleg $impCat ([string]$impSec.Title))) ([string]$impSec.Title) '_ContenidorDeCataleg: troba la seccio pel titol'
@@ -1097,9 +1105,9 @@ try {
 
     # Els punts de Llicencia que venen de REQ1 porten el seu element.
     $impIdx = _LlicIndexReq1 $impCat
-    Assert ($null -ne $impIdx) 'Important: hi ha index de REQ1 per a Llicencia'
+    Assert ($null -ne $impIdx) 'Favorits: hi ha index de REQ1 per a Llicencia'
 } catch {
-    Assert $false ('CatalegImportant: el bloc de proves ha petat: ' + $_.Exception.Message)
+    Assert $false ('CatalegFavorits: el bloc de proves ha petat: ' + $_.Exception.Message)
 } finally {
     if ($impDir -and (Test-Path -LiteralPath $impDir)) { Remove-Item -LiteralPath $impDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
@@ -1813,3 +1821,57 @@ while ($posW -ge 0) {
     $posW = $srcLlic.IndexOf('$word = New-WordApp', $posW + 1)
 }
 Assert ($nWord -ge 2) 'Llicencia: els dos camins de generacio arrenquen el Word'
+
+Write-Host "`n--- ComprovaActualitzacio.ps1: l'avis d'actualitzacio en obrir el menu ---"
+AssertEq (_ArgsFetchActualitzacio 'X:\Generador informes\') '-C "X:\Generador informes" -c maintenance.auto=false -c gc.auto=0 fetch --quiet origin main' 'Actualitzacio: el fetch va entre cometes (espais) i sense el manteniment del git'
+$avTxt1 = _TextAvisActualitzacio @('Favorits al mobil')
+Assert ($avTxt1.Contains('(1 canvi nou)') -and $avTxt1.Contains('  - Favorits al mobil')) 'Actualitzacio: amb 1 canvi es diu en singular i se''n veu el titol'
+$avTxt8 = _TextAvisActualitzacio @(1..8 | ForEach-Object { "canvi $_" })
+Assert ($avTxt8.Contains('(8 canvis nous)') -and $avTxt8.Contains('canvi 6') -and -not $avTxt8.Contains('canvi 7') -and $avTxt8.Contains('... i 2 m' + [char]0x00E9 + 's')) 'Actualitzacio: amb molts canvis se''n llisten 6 i la resta es compta'
+Assert ($avTxt8.Contains('Vols actualitzar ara?')) 'Actualitzacio: pregunta si s''actualitza ara'
+AssertEq (Test-ComprovacioActualitzacio) $null 'Actualitzacio: sense cap fetch engegat no hi ha res a dir'
+
+$avGit = Get-Command git -ErrorAction SilentlyContinue
+if ($null -eq $avGit) { Write-Host '  (sense git: no es prova el fetch de debo)' } else {
+$avDir = Join-Path ([System.IO.Path]::GetTempPath()) ('act-' + [guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Path $avDir -Force | Out-Null
+    $avRemot = Join-Path $avDir 'remot.git'; $avPc = Join-Path $avDir 'pc amb espais'; $avAltre = Join-Path $avDir 'altre'
+    & git -c init.defaultBranch=main init -q --bare $avRemot 2>$null
+    & git -c init.defaultBranch=main init -q $avAltre 2>$null
+    $avCfg = @('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false')
+    & git -C $avAltre @avCfg commit -q --allow-empty -m 'inicial' 2>$null
+    & git -C $avAltre push -q $avRemot HEAD:main 2>$null
+    & git clone -q $avRemot $avPc 2>$null
+    $esperaFetch = {
+        $t = [DateTime]::Now.AddSeconds(30)
+        do { $r = Test-ComprovacioActualitzacio; if ($null -ne $r) { return ,$r }; Start-Sleep -Milliseconds 100 } while ([DateTime]::Now -lt $t)
+        return $null
+    }
+    # Al dia: no hi ha res nou.
+    Request-ComprovacioActualitzacio
+    Start-ComprovacioActualitzacio $avPc
+    $avR = & $esperaFetch
+    Assert ($null -ne $avR -and @($avR).Count -eq 0) 'Actualitzacio: un clone al dia no te res pendent'
+    # Sense demanar-ho de nou (tornar al menu despres d'una eina) NO es torna a mirar.
+    Start-ComprovacioActualitzacio $avPc
+    AssertEq (Test-ComprovacioActualitzacio) $null 'Actualitzacio: nomes es mira quan s''ha demanat (en obrir, o en tornar de la safata)'
+    # Dos canvis nous a GitHub.
+    & git -C $avAltre @avCfg commit -q --allow-empty -m 'Primer canvi' 2>$null
+    & git -C $avAltre @avCfg commit -q --allow-empty -m 'Segon canvi' 2>$null
+    & git -C $avAltre push -q $avRemot HEAD:main 2>$null
+    Request-ComprovacioActualitzacio
+    Start-ComprovacioActualitzacio $avPc
+    $avR = & $esperaFetch
+    AssertEq (@($avR) -join '|') 'Segon canvi|Primer canvi' 'Actualitzacio: el fetch en segon pla troba els 2 canvis nous (el mes nou primer)'
+    AssertEq (Test-ComprovacioActualitzacio) $null 'Actualitzacio: el resultat es dona UN sol cop'
+    # Sense xarxa (el remot no hi es): silenci, no un error.
+    & git -C $avPc remote set-url origin (Join-Path $avDir 'no-hi-es.git') 2>$null
+    Request-ComprovacioActualitzacio
+    Start-ComprovacioActualitzacio $avPc
+    $avR = & $esperaFetch
+    Assert ($null -ne $avR -and @($avR).Count -eq 0) 'Actualitzacio: si el fetch falla (sense xarxa) no es diu res'
+} finally {
+    Remove-Item -LiteralPath $avDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+}

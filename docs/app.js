@@ -756,7 +756,7 @@
     cont.innerHTML = "";
     asArray(catalog.Sections).forEach(function (sec) {
       var hSec = document.createElement("div");
-      hSec.className = "seccio";
+      hSec.className = "seccio" + (sec.Favorit ? " favorit" : "");   // favorit: en vermell, com al PC
       hSec.textContent = sec.Title;
       cont.appendChild(hSec);
 
@@ -764,7 +764,7 @@
         if (el.Kind === "intro") return;
         if (el.Kind === "subsection") {
           var sub = document.createElement("div");
-          sub.className = "subseccio";
+          sub.className = "subseccio" + (el.Favorit ? " favorit" : "");
           sub.textContent = el.Short;
           cont.appendChild(sub);
           return;
@@ -822,7 +822,7 @@
     // punt de la fila marca/desmarca de manera fiable, sense dependre de cap
     // id/for (les claus tenen espais i símbols que feien fallar l'associació).
     var wrap = document.createElement("label");
-    wrap.className = classe;
+    wrap.className = classe + (el && el.Favorit ? " favorit" : "");
     wrap.dataset.text = (etiqueta || "").toLowerCase();
     var cb = document.createElement("input");
     cb.type = "checkbox";

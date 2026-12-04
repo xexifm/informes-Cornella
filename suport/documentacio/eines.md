@@ -1949,11 +1949,13 @@ lloc equivocat.
     sortida: bloquejar un control sense explicar-ho és el que feia que semblés
     que el programa no deixava fer-hi res.
 
-### L'editor ha de CONSERVAR la marca «important» (desembre 2026)
+### L'editor ha de CONSERVAR la marca de «favorit» (desembre 2026)
 
-Els nodes del catàleg poden portar `"important": true`, que posa el Pas 3 (clic
+Els nodes del catàleg poden portar `"favorit": true`, que posa el Pas 3 (clic
 dret o la casella de la ⓘ) i que pinta el requeriment en vermell a les pantalles
-de tria (vegeu «Les marques IMPORTANT» a `CLAUDE.md`). **L'editor no la toca però
+de tria i al mòbil (vegeu «Els requeriments FAVORITS» a `CLAUDE.md`). La clau
+vella `"important": true` es llegeix igual i en desar es reescriu com a
+`"favorit"`. **L'editor no la toca però
 l'ha de dur**: `_Ed_NodesFromJson` la llegeix i `_Ed_NodesToJson` l'escriu (només
 si és certa, darrere de `clau`). I el text del `.json` surt d'un sol lloc,
 **`_Ed_JsonDeModel`**, que fan servir l'editor en desar i el Pas 3 en marcar: si

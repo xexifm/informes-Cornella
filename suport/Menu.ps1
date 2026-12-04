@@ -1093,6 +1093,8 @@ function Select-Mode {
     # El rellotge MOR AMB LA FINESTRA: un Timer viu que dispari sobre controls
     # ja destruits es una excepcio dins del bucle de missatges.
     $form.add_FormClosed({ try { $tmrAuto.Stop(); $tmrAuto.Dispose() } catch { } }.GetNewClosure())
+    # Hi ha una versio nova a GitHub? Pregunta si s'actualitza (ComprovaActualitzacio.ps1).
+    Add-AvisActualitzacio $form
 
     $res = $form.ShowDialog()
     # Tancar el menu ja no tanca el programa: el deixa a la safata (Safata.ps1).
