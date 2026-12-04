@@ -150,7 +150,14 @@ function _LoadEstructuralJson($json) {
 #                  a la MATEIXA llista, en ordre (reprodueix el model pla d'abans).
 #   - text      -> Item Kind=intro.
 #   - item      -> Item Kind=item, amb els seus subitems com a Children.
-function _EmitCatalegItem($node, $items) {
+#
+# Cada element porta tambe ON VIU dins del fitxer, per poder-hi tornar a
+# escriure la marca IMPORTANT (CatalegImportant.ps1) sense buscar-lo pel nom:
+#   Cami      = els index de 'fills' des de l'arrel (seccio, [subseccio], item, [fill])
+#   Fitxer    = la ruta del .json ('' si el cataleg ha arribat ja parsejat)
+#   Important = la marca "important" del node (vermell a les pantalles de tria)
+# Cap d'aquests tres no arriba a cap informe: el motor no els llegeix.
+function _EmitCatalegItem($node, $items, [int[]]$cami = @(), [string]$fitxer = '') {
     $tipus = [string]$node.tipus
     $body = New-Object System.Collections.ArrayList
     foreach ($p in @($node.cos)) { [void]$body.Add((_JsonParaToBodyLine $p)) }
@@ -160,43 +167,57 @@ function _EmitCatalegItem($node, $items) {
             Kind = 'subsection'; Short = [string]$node.titol
             BodyLines = $body; Children = (New-Object System.Collections.ArrayList)
             Ajuda = $null
+            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
         })
-        foreach ($ch in @($node.fills)) { _EmitCatalegItem $ch $items }
+        $fills = @($node.fills)
+        for ($i = 0; $i -lt $fills.Count; $i++) { _EmitCatalegItem $fills[$i] $items ([int[]]($cami + $i)) $fitxer }
     }
     elseif ($tipus -eq 'text') {
         [void]$items.Add([pscustomobject]@{
             Kind = 'intro'; Short = [string]$node.titol
             BodyLines = $body; Children = (New-Object System.Collections.ArrayList)
             Ajuda = $null
+            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
         })
     }
     else {   # item
         $children = New-Object System.Collections.ArrayList
-        foreach ($ch in @($node.fills)) {
+        $fills = @($node.fills)
+        for ($i = 0; $i -lt $fills.Count; $i++) {
+            $ch = $fills[$i]
             $cbody = New-Object System.Collections.ArrayList
             foreach ($p in @($ch.cos)) { [void]$cbody.Add((_JsonParaToBodyLine $p)) }
             [void]$children.Add([pscustomobject]@{
                 Kind = 'child'; Short = [string]$ch.titol
                 BodyLines = $cbody; Children = (New-Object System.Collections.ArrayList)
                 Ajuda = (Read-AjudaNode $ch)
+                Important = [bool]$ch.important; Cami = [int[]]($cami + $i); Fitxer = $fitxer
             })
         }
         [void]$items.Add([pscustomobject]@{
             Kind = 'item'; Short = [string]$node.titol
             BodyLines = $body; Children = $children
             Ajuda = (Read-AjudaNode $node)
+            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
         })
     }
 }
 
 # Llegeix un cataleg i retorna el model que espera el motor.
 function Read-CatalegJson($json) {
+    $fitxer = if ($json -is [string]) { [string]$json } else { '' }
     $o = _LoadEstructuralJson $json
     $sections = New-Object System.Collections.ArrayList
-    foreach ($sec in @($o.nodes)) {
+    $secs = @($o.nodes)
+    for ($s = 0; $s -lt $secs.Count; $s++) {
+        $sec = $secs[$s]
         $items = New-Object System.Collections.ArrayList
-        foreach ($node in @($sec.fills)) { _EmitCatalegItem $node $items }
-        [void]$sections.Add([pscustomobject]@{ Title = [string]$sec.titol; Items = $items })
+        $fills = @($sec.fills)
+        for ($i = 0; $i -lt $fills.Count; $i++) { _EmitCatalegItem $fills[$i] $items ([int[]]@($s, $i)) $fitxer }
+        [void]$sections.Add([pscustomobject]@{
+            Title = [string]$sec.titol; Items = $items
+            Important = [bool]$sec.important; Cami = [int[]]@($s); Fitxer = $fitxer
+        })
     }
     $fixed = New-Object System.Collections.ArrayList
     foreach ($p in @($o.intro)) { [void]$fixed.Add((_JsonParaToBodyLine $p)) }

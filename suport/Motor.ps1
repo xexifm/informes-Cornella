@@ -50,6 +50,7 @@
 
     -- eines del menu --
     EditorCatalegs.ps1  editar els catalegs   VistaWord.ps1     vistes en Word
+    CatalegImportant.ps1  la marca IMPORTANT d'un requeriment (vermell al Pas 3)
     PdfSignar.ps1       Word a PDF + signar   ActExtr*.ps1      act. extraordinaries
                         (Dades, Blocs, Pantalles i l'orquestrador, com Llicencia)
     Normativa*.ps1      eina Normativa: Dades (cataleg, noms, index; pur) i les baixades
@@ -510,6 +511,9 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # Editor visual dels ESTRUCTURALS (Editar catalegs). Funcions pures (model<->JSON)
 # testejables; la finestra WinForms nomes s'executa a Windows.
 . (Join-Path $ScriptRoot 'EditorCatalegs.ps1')
+# Les marques IMPORTANT dels requeriments (vermell a les pantalles de tria). Fa
+# servir el serialitzador de l'editor: va DESPRES d'EditorCatalegs.ps1.
+. (Join-Path $ScriptRoot 'CatalegImportant.ps1')
 
 # Generador de les VISTES en Word dels catalegs (des dels JSON). Els .docx
 # d'ESTRUCTURALS ja no son plantilles: son vistes per consultar (excepte

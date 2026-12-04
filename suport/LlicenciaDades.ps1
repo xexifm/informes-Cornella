@@ -371,6 +371,9 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
                     # La FITXA D'AJUDA del requeriment de REQ1 (quan s'ha de
                     # demanar, la norma...): la (i) de la pantalla, com al Pas 3.
                     Ajuda     = $el.Ajuda
+                    # L'element de REQ1: la marca IMPORTANT (vermell i clic
+                    # dret a la pantalla, CatalegImportant.ps1).
+                    Req1El    = $el
                 })
             }
         }
@@ -429,6 +432,7 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
                     Quan      = $lQua
                     Subs      = @(@($el.Children) | ForEach-Object { ,@($_.BodyLines) })
                     Ajuda     = $el.Ajuda
+                    Req1El    = $el
                 })
             }
             continue
@@ -452,6 +456,7 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
             Subs      = @(@(_LlicFills $it 'subitem') | ForEach-Object { @(_LlicCos $_) })
             # Els punts PROPIS de LLIC no son de REQ1 i no en tenen.
             Ajuda     = $(if ($esItem) { $idxReq1[$clau].Ajuda } else { $null })
+            Req1El    = $(if ($esItem) { $idxReq1[$clau] } else { $null })
         })
     }
     return @{ Punts = $punts.ToArray(); Orfes = $orfes.ToArray() }

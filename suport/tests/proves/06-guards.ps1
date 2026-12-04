@@ -2096,3 +2096,37 @@ $srcMenuR = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Menu.ps1
 Assert ($srcMenuR.Contains("{ return @{ Action = 'repos'; Cataleg = `$null; Doc = `$null } }") -and $srcMenuR.Contains('Invoke-RellotgeAutomatismes')) 'Select-Mode: la X torna repos, i el rellotge es el mateix que el de la safata'
 $srcSaf = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Safata.ps1')
 Assert ($srcSaf -match '(?s)function Wait-SafataRepos.*?DoEvents\(\).*?Invoke-RellotgeAutomatismes') 'Wait-SafataRepos: a la safata tambe corren els automatismes'
+
+Write-Host "`n--- Les marques IMPORTANT a TOTES les pantalles de tria de REQ (guard) ---"
+# L'usuari: «El mateix a qualsevol pantalla del programa on s'hagin de triar
+# requeriments del llistat REQ». Son dues: el Pas 3 (Select-Items, que fan
+# servir l'assistent, la MNS/Transmissio i el pas Projecte de Llicencia) i la
+# documentacio de Llicencia. Cada una ha de PINTAR, tenir el CLIC DRET i passar
+# la casella a la finestra de la (i).
+$dirImp = Split-Path -Parent $TestsDir
+$srcSelI = _SenseComentaris (Join-Path $dirImp 'SeleccioItems.ps1')
+AssertEq ([regex]::Matches($srcSelI, '_PintaImportant \$').Count) 4 'Pas 3: pinta en vermell seccio, subseccio, punt i sub-punt'
+Assert ($srcSelI.Contains('_PintaImportant $secNode (Test-ElementImportant $sec)')) 'Pas 3: una seccio marcada pinta el SEU titol (i no els punts)'
+Assert ($srcSelI.Contains('Add-MenuImportant $tv $form')) 'Pas 3: clic dret per marcar com a important'
+Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioImportant $node $form)')) 'Pas 3: la finestra de la (i) porta la casella Important'
+$srcLlP = _SenseComentaris (Join-Path $dirImp 'LlicenciaPantalles.ps1')
+AssertEq ([regex]::Matches($srcLlP, '_PintaImportant \$').Count) 3 'Documentacio de Llicencia: pinta seccio, subseccio i punt'
+Assert ($srcLlP.Contains('Add-MenuImportant $arbre $form')) 'Documentacio de Llicencia: clic dret per marcar com a important'
+AssertEq ([regex]::Matches($srcLlP, 'Show-Ajuda \(\[string\]\$pA\.Titol\) \$pA\.Ajuda \$form \(Get-OpcioImportant ').Count) 2 'Documentacio de Llicencia: la (i) (clic i F1) porta la casella Important'
+# Cada punt de Llicencia que ve de REQ1 porta el seu element: sense ell, ni
+# vermell ni clic dret. Son TRES llocs que munten el punt (vegeu IntroDeSeccio a
+# CLAUDE.md: ja es va oblidar un camp en dos d'ells).
+$srcLlD = _SenseComentaris (Join-Path $dirImp 'LlicenciaDades.ps1')
+AssertEq ([regex]::Matches($srcLlD, 'Req1El\s+=').Count) 3 'Llicencia: els tres llocs que munten un punt de REQ1 hi posen Req1El'
+# UN SOL SERIALITZADOR del cataleg: l'editor i la marca escriuen igual.
+$modelToJson = @(Get-ChildItem -LiteralPath $dirImp -Filter *.ps1 | ForEach-Object {
+    $t = _SenseComentaris $_.FullName
+    $n = [regex]::Matches($t, '_Ed_ModelToJson ').Count
+    if ($_.Name -eq 'EditorCatalegs.ps1') { $n-- }   # la de dins de _Ed_JsonDeModel
+    if ($n -gt 0) { $_.Name + ':' + $n }
+})
+AssertEq ($modelToJson -join ',') '' 'Cap fitxer serialitza el cataleg pel seu compte: tots per _Ed_JsonDeModel'
+$srcCI = _SenseComentaris (Join-Path $dirImp 'CatalegImportant.ps1')
+Assert ($srcCI.Contains('$json = _Ed_JsonDeModel $model') -and $srcCI.Contains('Write-JsonText $fitxer $json')) 'Set-CatalegImportant: escriu amb el serialitzador de l''editor'
+$srcEdI = _SenseComentaris (Join-Path $dirImp 'EditorCatalegs.ps1')
+Assert ($srcEdI.Contains('$json = _Ed_JsonDeModel $state.Model')) 'Editor: desa amb _Ed_JsonDeModel'

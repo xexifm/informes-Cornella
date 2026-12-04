@@ -90,6 +90,10 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
             $secNode.Tag = @{ Kind = 'Section'; Ref = $sec; Key = $sec.Title }
             $secNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
             $secNode.ImageIndex = $Script:AjudaImgBuida; $secNode.SelectedImageIndex = $Script:AjudaImgBuida
+            # IMPORTANT (CatalegImportant.ps1): una seccio marcada pinta NOMES el
+            # seu titol; els punts de dins es queden com estan (ho va demanar
+            # aixi l'usuari: si no, una seccio sencera en vermell no destaca res).
+            _PintaImportant $secNode (Test-ElementImportant $sec)
             $stKey = "SECT::$($sec.Title)"
             if ($checkStates.ContainsKey($stKey)) { $secNode.Checked = $checkStates[$stKey] }
             [void]$tv.Nodes.Add($secNode)
@@ -102,6 +106,7 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                     $subNode.Tag = @{ Kind = 'Subsection'; Ref = $n.El }
                     $subNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Underline)
                     $subNode.ImageIndex = $Script:AjudaImgBuida; $subNode.SelectedImageIndex = $Script:AjudaImgBuida
+                    _PintaImportant $subNode (Test-ElementImportant $n.El)
                     [void]$secNode.Nodes.Add($subNode)
                     $container = $subNode
                     continue
@@ -114,6 +119,7 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                 $itNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                 $idx = _AjudaImgIndex $n.El
                 $itNode.ImageIndex = $idx; $itNode.SelectedImageIndex = $idx
+                _PintaImportant $itNode (Test-ElementImportant $n.El)
                 $itKey = (_ItemKey $sec.Title $n.El.Short)
                 if ($checkStates.ContainsKey($itKey)) { $itNode.Checked = $checkStates[$itKey] }
                 [void]$container.Nodes.Add($itNode)
@@ -123,6 +129,7 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                     $chNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                     $cidx = _AjudaImgIndex $ch
                     $chNode.ImageIndex = $cidx; $chNode.SelectedImageIndex = $cidx
+                    _PintaImportant $chNode (Test-ElementImportant $ch)
                     $chKey = (_ItemKey $sec.Title $n.El.Short $ch.Short)
                     if ($checkStates.ContainsKey($chKey)) { $chNode.Checked = $checkStates[$chKey] }
                     [void]$itNode.Nodes.Add($chNode)
@@ -368,7 +375,9 @@ function Select-Items {
         if ($null -eq $node -or $null -eq $node.Tag) { return }
         $el = $node.Tag.Ref
         if ($null -eq $el -or $null -eq $el.Ajuda) { return }
-        Show-Ajuda ([string]$el.Short) $el.Ajuda $form
+        # Amb la casella «Important» a dins: es el lloc discret que va proposar
+        # l'usuari per marcar-lo.
+        Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioImportant $node $form)
     }
     $tv.add_NodeMouseClick({
         param($sender, $e)
@@ -382,6 +391,11 @@ function Select-Items {
         $e.Handled = $true
         & $mostraAjuda $sender.SelectedNode
     }.GetNewClosure())
+
+    # CLIC DRET sobre qualsevol linia (seccio, subseccio, punt, sub-punt):
+    # marcar-la com a important. Les seccions no tenen (i), per aixo cal tambe
+    # aquest cami.
+    Add-MenuImportant $tv $form
 
     # EL CURSOR DE MA sobre la (i): es l'unic que diu que allo es clicable. Una
     # icona de 16 px enmig d'un arbre de caselles no ho sembla, i sense cap
@@ -441,7 +455,9 @@ function Select-Items {
     $lblAjuda = New-Object System.Windows.Forms.Label
     # Sense la i en cercle al mig de la frase: la lletra de l'etiqueta no la te
     # i sortia un quadrat (vegeu _PosaIcona, UiFinestra.ps1).
-    $lblAjuda.Text = ('Clica la icona d''informaci' + [char]0x00F3 + ' d''un punt (o prem F1) per veure quan s''ha de requerir.')
+    # Dues coses en una linia que ha de cabre entre Enrere i Seguent: curta.
+    $lblAjuda.Text = ('Icona d''informaci' + [char]0x00F3 + ' (o F1): quan s''ha de requerir.   ' +
+                      'Clic dret: marcar com a important (en vermell).')
     $lblAjuda.Location = New-Object System.Drawing.Point(($peu.Enrere.Right + 15), 748)
     $lblAjuda.AutoSize = $true
     $lblAjuda.ForeColor = [System.Drawing.Color]::DimGray

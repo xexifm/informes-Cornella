@@ -196,6 +196,12 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
     $fn = @{}
     $estatUi = @{ Busy = $false }
 
+    # REQ1, per saber si una SECCIO o una SUBSECCIO esta marcada com a important
+    # (els punts ja porten el seu element, Req1El). Sense REQ1 la pantalla
+    # funciona igual, nomes que sense vermell als titols.
+    $req1Pant = $null
+    try { $req1Pant = Get-ParsedCataleg -path (Join-Path $EstructuralsDir 'REQ1.json') } catch { }
+
     $form = _NewForm
     $form.Text = $titol
     $form.ClientSize = New-Object System.Drawing.Size(1080, 660)
@@ -270,16 +276,18 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                     if ($secTit -ne $secAra) {
                         $secAra = $secTit
                         $nodeSec = New-Object System.Windows.Forms.TreeNode($secTit)
-                        $nodeSec.Tag = @{ Kind = 'Section' }
+                        $nodeSec.Tag = @{ Kind = 'Section'; Ref = (_ContenidorDeCataleg $req1Pant $secTit) }
                         $nodeSec.ImageIndex = (_AjudaImgIndex $null); $nodeSec.SelectedImageIndex = $nodeSec.ImageIndex
+                        _PintaImportant $nodeSec (Test-ElementImportant $nodeSec.Tag.Ref)
                         $nodeSec.NodeFont = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
                         [void]$arbre.Nodes.Add($nodeSec)
                     }
                     $pare = $nodeSec
                     if (-not [string]::IsNullOrWhiteSpace($subTit)) {
                         $nodeSub = New-Object System.Windows.Forms.TreeNode($subTit)
-                        $nodeSub.Tag = @{ Kind = 'Section' }
+                        $nodeSub.Tag = @{ Kind = 'Section'; Ref = (_ContenidorDeCataleg $req1Pant $secTit $subTit) }
                         $nodeSub.ImageIndex = (_AjudaImgIndex $null); $nodeSub.SelectedImageIndex = $nodeSub.ImageIndex
+                        _PintaImportant $nodeSub (Test-ElementImportant $nodeSub.Tag.Ref)
                         $nodeSub.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Underline)
                         [void]$nodeSec.Nodes.Add($nodeSub)
                         $pare = $nodeSub
@@ -288,8 +296,9 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                 $totsMarcats = $true
                 foreach ($i in $visibles) {
                     $nd = New-Object System.Windows.Forms.TreeNode((_LlicEtiquetaPunt $punts[$i]))
-                    $nd.Tag = @{ Kind = 'Item'; Idx = $i }
+                    $nd.Tag = @{ Kind = 'Item'; Idx = $i; Ref = $punts[$i].Req1El }
                     $nd.ImageIndex = (_AjudaImgIndex $punts[$i]); $nd.SelectedImageIndex = $nd.ImageIndex
+                    _PintaImportant $nd (Test-ElementImportant $punts[$i].Req1El)
                     $nd.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                     $nd.ToolTipText = (_LlicTextPlaDelCos $punts[$i].Cos)
                     if ($nd.ToolTipText.Length -gt 600) { $nd.ToolTipText = $nd.ToolTipText.Substring(0, 600) + '...' }
@@ -499,15 +508,17 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         $hit = $sender.HitTest($ev.X, $ev.Y)
         if ($hit.Location -ne [System.Windows.Forms.TreeViewHitTestLocations]::Image) { return }
         $pA = & $ajudaDeNode $ev.Node
-        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form }
+        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioImportant $ev.Node $form) }
     }.GetNewClosure())
     $arbre.add_KeyDown({
         param($sender, $ev)
         if ($ev.KeyCode -ne [System.Windows.Forms.Keys]::F1) { return }
         $ev.Handled = $true
         $pA = & $ajudaDeNode $sender.SelectedNode
-        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form }
+        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioImportant $sender.SelectedNode $form) }
     }.GetNewClosure())
+    # Clic dret: marcar com a important, com al Pas 3 (CatalegImportant.ps1).
+    Add-MenuImportant $arbre $form
     $sobreLaI = @{ Valor = $false }
     $arbre.add_MouseMove({
         param($sender, $ev)
