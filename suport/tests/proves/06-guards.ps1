@@ -2097,7 +2097,7 @@ Assert ($srcMenuR.Contains("{ return @{ Action = 'repos'; Cataleg = `$null; Doc 
 $srcSaf = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Safata.ps1')
 Assert ($srcSaf -match '(?s)function Wait-SafataRepos.*?DoEvents\(\).*?Invoke-RellotgeAutomatismes') 'Wait-SafataRepos: a la safata tambe corren els automatismes'
 
-Write-Host "`n--- Les marques IMPORTANT a TOTES les pantalles de tria de REQ (guard) ---"
+Write-Host "`n--- Els FAVORITS a TOTES les pantalles de tria de REQ (guard) ---"
 # L'usuari: «El mateix a qualsevol pantalla del programa on s'hagin de triar
 # requeriments del llistat REQ». Son dues: el Pas 3 (Select-Items, que fan
 # servir l'assistent, la MNS/Transmissio i el pas Projecte de Llicencia) i la
@@ -2105,14 +2105,14 @@ Write-Host "`n--- Les marques IMPORTANT a TOTES les pantalles de tria de REQ (gu
 # la casella a la finestra de la (i).
 $dirImp = Split-Path -Parent $TestsDir
 $srcSelI = _SenseComentaris (Join-Path $dirImp 'SeleccioItems.ps1')
-AssertEq ([regex]::Matches($srcSelI, '_PintaImportant \$').Count) 4 'Pas 3: pinta en vermell seccio, subseccio, punt i sub-punt'
-Assert ($srcSelI.Contains('_PintaImportant $secNode (Test-ElementImportant $sec)')) 'Pas 3: una seccio marcada pinta el SEU titol (i no els punts)'
-Assert ($srcSelI.Contains('Add-MenuImportant $tv $form')) 'Pas 3: clic dret per marcar com a important'
-Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioImportant $node $form)')) 'Pas 3: la finestra de la (i) porta la casella Important'
+AssertEq ([regex]::Matches($srcSelI, '_PintaFavorit \$').Count) 4 'Pas 3: pinta en vermell seccio, subseccio, punt i sub-punt'
+Assert ($srcSelI.Contains('_PintaFavorit $secNode (Test-ElementFavorit $sec)')) 'Pas 3: una seccio marcada pinta el SEU titol (i no els punts)'
+Assert ($srcSelI.Contains('Add-MenuFavorit $tv $form')) 'Pas 3: clic dret per afegir a favorits'
+Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node $form)')) 'Pas 3: la finestra de la (i) porta la casella Favorit'
 $srcLlP = _SenseComentaris (Join-Path $dirImp 'LlicenciaPantalles.ps1')
-AssertEq ([regex]::Matches($srcLlP, '_PintaImportant \$').Count) 3 'Documentacio de Llicencia: pinta seccio, subseccio i punt'
-Assert ($srcLlP.Contains('Add-MenuImportant $arbre $form')) 'Documentacio de Llicencia: clic dret per marcar com a important'
-AssertEq ([regex]::Matches($srcLlP, 'Show-Ajuda \(\[string\]\$pA\.Titol\) \$pA\.Ajuda \$form \(Get-OpcioImportant ').Count) 2 'Documentacio de Llicencia: la (i) (clic i F1) porta la casella Important'
+AssertEq ([regex]::Matches($srcLlP, '_PintaFavorit \$').Count) 3 'Documentacio de Llicencia: pinta seccio, subseccio i punt'
+Assert ($srcLlP.Contains('Add-MenuFavorit $arbre $form')) 'Documentacio de Llicencia: clic dret per afegir a favorits'
+AssertEq ([regex]::Matches($srcLlP, 'Show-Ajuda \(\[string\]\$pA\.Titol\) \$pA\.Ajuda \$form \(Get-OpcioFavorit ').Count) 2 'Documentacio de Llicencia: la (i) (clic i F1) porta la casella Favorit'
 # Cada punt de Llicencia que ve de REQ1 porta el seu element: sense ell, ni
 # vermell ni clic dret. Son TRES llocs que munten el punt (vegeu IntroDeSeccio a
 # CLAUDE.md: ja es va oblidar un camp en dos d'ells).
@@ -2126,7 +2126,29 @@ $modelToJson = @(Get-ChildItem -LiteralPath $dirImp -Filter *.ps1 | ForEach-Obje
     if ($n -gt 0) { $_.Name + ':' + $n }
 })
 AssertEq ($modelToJson -join ',') '' 'Cap fitxer serialitza el cataleg pel seu compte: tots per _Ed_JsonDeModel'
-$srcCI = _SenseComentaris (Join-Path $dirImp 'CatalegImportant.ps1')
-Assert ($srcCI.Contains('$json = _Ed_JsonDeModel $model') -and $srcCI.Contains('Write-JsonText $fitxer $json')) 'Set-CatalegImportant: escriu amb el serialitzador de l''editor'
+$srcCI = _SenseComentaris (Join-Path $dirImp 'CatalegFavorits.ps1')
+Assert ($srcCI.Contains('$json = _Ed_JsonDeModel $model') -and $srcCI.Contains('Write-JsonText $fitxer $json')) 'Set-CatalegFavorit: escriu amb el serialitzador de l''editor'
 $srcEdI = _SenseComentaris (Join-Path $dirImp 'EditorCatalegs.ps1')
 Assert ($srcEdI.Contains('$json = _Ed_JsonDeModel $state.Model')) 'Editor: desa amb _Ed_JsonDeModel'
+# I AL MOBIL: l'exportacio tria els camps un a un, i abans la marca no hi
+# arribava. Seccio, punt i sub-punt (la subseccio es un punt del cataleg pla).
+$srcExpF = _SenseComentaris (Join-Path $dirImp (Join-Path 'mobil' 'ExportaDades.ps1'))
+AssertEq ([regex]::Matches($srcExpF, '\(_AmbFavorit \(').Count) 3 'ExportaDades: la marca de favorit arriba al mobil (seccio, punt i sub-punt)'
+$appJsF = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $dirImp) (Join-Path 'docs' 'app.js')))
+AssertEq ([regex]::Matches($appJsF, '\.Favorit \?').Count) 3 'app.js: el mobil pinta en vermell la seccio, la subseccio i el punt favorits'
+
+Write-Host "`n--- L'avis d'actualitzacio: en obrir el programa i en tornar de la safata (guard) ---"
+# L'usuari: «cada vegada que s'obre el programa (si s'obre en segon pla, en
+# obrir la pantalla) que indiqui que hi ha una actualitzacio». Main ho DEMANA
+# (en arrencar i en sortir de la safata) i el menu ho FA (Add-AvisActualitzacio).
+$srcWiz = _SenseComentaris (Join-Path $dirImp 'Wizard.ps1')
+$posIni = $srcWiz.IndexOf('Initialize-Safata')
+$posBucle = $srcWiz.IndexOf('while ($true)')
+Assert ($posIni -ge 0 -and $posBucle -gt $posIni -and $srcWiz.Substring($posIni, $posBucle - $posIni).Contains('Request-ComprovacioActualitzacio')) 'Main: en arrencar demana mirar si hi ha actualitzacio'
+Assert ([regex]::IsMatch($srcWiz, "\(Wait-SafataRepos\) -eq 'sortir'\) \{ return \}\s*\`$repos = \`$false\s*Request-ComprovacioActualitzacio")) 'Main: en tornar de la safata (obrir la pantalla) torna a demanar-ho'
+$srcMenu = _SenseComentaris (Join-Path $dirImp 'Menu.ps1')
+$posAvis = $srcMenu.IndexOf('Add-AvisActualitzacio $form')
+Assert ($posAvis -ge 0 -and $posAvis -lt $srcMenu.IndexOf('$res = $form.ShowDialog()')) 'Menu: el menu porta l''avis d''actualitzacio (abans de mostrar-se)'
+$srcAct = _SenseComentaris (Join-Path $dirImp 'ComprovaActualitzacio.ps1')
+Assert ($srcAct.Contains('Invoke-ActualitzarPrograma -SenseConfirmar')) 'Avis d''actualitzacio: el Si actualitza amb el mateix Actualitzar.bat, sense tornar a preguntar'
+Assert ($srcAct.Contains('CreateNoWindow = $true') -and $srcAct.Contains("EnvironmentVariables['GIT_TERMINAL_PROMPT'] = '0'")) 'Avis d''actualitzacio: el fetch no obre cap finestra ni pregunta res'

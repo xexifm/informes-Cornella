@@ -60,6 +60,16 @@ try {
   await serveixLeaflet(ctx);
   await ctx.route('**/drive.js', (r) => r.fulfill({ status: 200, contentType: 'application/javascript', body: DRIVE_DOBLE }));
   await ctx.route(/accounts\.google\.com|emailjs|googleapis/, (r) => r.abort());
+  // Els FAVORITS (es marquen al PC i arriben dins del cataleg): la primera
+  // seccio i el seu primer punt, marcats, per veure que el mobil els pinta.
+  await ctx.route('**/dades/cataleg-REQ1.json', async (r) => {
+    const resp = await r.fetch();
+    const c = await resp.json();
+    c.Sections[0].Favorit = true;
+    const it = c.Sections[0].Items.find((x) => x.Kind === 'item');
+    it.Favorit = true;
+    await r.fulfill({ response: resp, body: JSON.stringify(c), contentType: 'application/json' });
+  });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(String(e)));
 
@@ -182,6 +192,25 @@ try {
   }));
   check(buida.includes('no porta cap adreça') && buida.includes('20/10/2026') && buida.includes('Desar'), 'si el fitxer del Drive és buit, diu de quan és i com tornar-lo a pujar');
   eq(new URL(p.url()).search, '', 'i l\'adreça ja no porta el ?gia (tornar a carregar no torna a cercar)');
+
+  seccio('Els requeriments FAVORITS surten en vermell (com al PC)');
+  await p.click('#btn-seguent');
+  await p.waitForSelector('#pas-deficiencies:not(.ocult)', { timeout: 5000 });
+  await p.waitForSelector('#arbre-def .seccio', { timeout: 5000 });
+  const fav = await p.evaluate(() => {
+    const secs = Array.from(document.querySelectorAll('#arbre-def .seccio'));
+    const items = Array.from(document.querySelectorAll('#arbre-def label.favorit'));
+    const color = (el) => (el ? getComputedStyle(el).color : '');
+    return { secFav: secs.filter((x) => x.classList.contains('favorit')).length, colSec: color(secs[0]), colAltra: color(secs[1]),
+      items: items.length, colItem: color(items[0] && items[0].querySelector('.etq')),
+      colNoFav: color(document.querySelector('#arbre-def label.item:not(.favorit) .etq')) };
+  });
+  eq(fav.secFav, 1, 'la secció marcada porta la marca (i només aquella)');
+  eq(fav.colSec, 'rgb(192, 0, 0)', 'el títol de la secció favorita, en vermell');
+  check(fav.colAltra !== 'rgb(192, 0, 0)', 'les altres seccions, del color de sempre');
+  eq(fav.items, 1, 'el punt marcat porta la marca, i els altres punts de la secció no (una secció favorita no els pinta)');
+  eq(fav.colItem, 'rgb(192, 0, 0)', 'el punt favorit, en vermell');
+  check(fav.colNoFav !== '' && fav.colNoFav !== 'rgb(192, 0, 0)', 'un punt que no ho és, del color de sempre');
 
   seccio('Al PC (fora de l\'app) no hi ha «Fer informe»');
   const pc = await ctx.newPage();

@@ -201,7 +201,8 @@ el resum:
 | `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada N hores / dies / setmanes + dia + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
 | `SegonPla.ps1` | `Start-ScriptSegonPla` |
 | `Safata.ps1` | el programa **RESIDENT** (desembre 2026): la icona de la safata, el repòs amb els automatismes i què vol dir «tancar» (vegeu més avall) |
-| `CatalegImportant.ps1` | les marques **IMPORTANT** dels requeriments (desembre 2026): el vermell i el clic dret a les pantalles de tria, i escriure-les al catàleg (vegeu «Les marques IMPORTANT») |
+| `CatalegFavorits.ps1` | els requeriments **FAVORITS** (desembre 2026): el vermell i el clic dret a les pantalles de tria, i escriure-ho al catàleg (vegeu «Els requeriments FAVORITS») |
+| `ComprovaActualitzacio.ps1` | en obrir el menú, mira a GitHub si hi ha una actualització i pregunta si es fa (vegeu «L'avís d'actualització») |
 
 **Llançar un script d'aquest mateix `suport/` en segon pla** es fa en un sol
 lloc: `Start-ScriptSegonPla` (`SegonPla.ps1`). El fan servir les **vistes en Word**
@@ -852,26 +853,30 @@ L'aire de 12 pt damunt la llista (`PrimerSubpuntSpaceBeforePt`) es posa com a
 **espai DESPRÉS del paràgraf d'abans**, no com a espai abans de la llista: en
 prémer Enter el Word copia el format del paràgraf i cada element en tindria.
 
-## Les marques IMPORTANT d'un requeriment (`CatalegImportant.ps1`)
+## Els requeriments FAVORITS (`CatalegFavorits.ps1`)
 
 L'usuari (desembre 2026): poder marcar un requeriment —o una secció sencera—
-com a important perquè **surti en vermell** a les pantalles de tria i veure a
-simple vista els que més demana. **Si la marca és d'una secció, només el títol**
+com a favorit perquè **surti en vermell** a les pantalles de tria i veure a
+simple vista els que més demana. (Primer es deien «importants»; l'usuari va
+demanar dir-ne **favorits**.) **Si la marca és d'una secció, només el títol**
 surt en vermell, no els punts de dins.
 
-- **On es desa: al node del catàleg** (`"important": true` a `REQ1.json`), mai
+- **On es desa: al node del catàleg** (`"favorit": true` a `REQ1.json`), mai
   als settings del PC. Viatja amb l'`Actualitzar.bat` als altres ordinadors i
   va enganxada al requeriment (si se'l reanomena, la marca el segueix). **No va
   dins d'`ajuda`**: aquells camps estan vigilats i la fitxa és una altra cosa.
   A cap informe no hi arriba: el motor no la llegeix.
+- **La clau vella `"important"` encara es llegeix** (`_NodeEsFavorit`, a
+  `CatalegJson.ps1`): un catàleg marcat abans del canvi de nom no perd res, i
+  l'editor (o la propera marca) la reescriu com a `"favorit"`. Prova.
 - **On es marca**: **clic dret** sobre qualsevol línia de l'arbre
-  (`Add-MenuImportant`; les seccions no tenen ⓘ i per això cal) i la casella
-  **«Important»** de la finestra de la ⓘ (`Show-Ajuda -important`,
-  `Get-OpcioImportant`). Hi és a **les dues** pantalles de tria de REQ: el Pas 3
+  (`Add-MenuFavorit`; les seccions no tenen ⓘ i per això cal) i la casella
+  **«Favorit»** de la finestra de la ⓘ (`Show-Ajuda -favorit`,
+  `Get-OpcioFavorit`). Hi és a **les dues** pantalles de tria de REQ: el Pas 3
   (`Select-Items`, que fan servir l'assistent, MNS/Transmissió i el pas Projecte
   de Llicència) i la documentació de Llicència (`Select-LlicDocumentacio`). Guard.
 - **Com s'escriu**: el lector (`Read-CatalegJson`) apunta a cada element
-  `Cami` (els índex de `fills` des de l'arrel) i `Fitxer`; `Set-CatalegImportant`
+  `Cami` (els índex de `fills` des de l'arrel) i `Fitxer`; `Set-CatalegFavorit`
   carrega el model de l'editor, **comprova que el títol del node encara és el
   mateix** (si el catàleg ha canviat, no marca res) i escriu amb
   **`_Ed_JsonDeModel`**, el mateix serialitzador de l'editor: el fitxer queda
@@ -882,8 +887,38 @@ surt en vermell, no els punts de dins.
   marques en silenci; la prova d'anada i tornada ho vigila (validada traient-ho).
 - Els punts de Llicència que venen de REQ1 porten l'element a **`Req1El`**, als
   **tres** llocs que munten un punt (guard que els compta).
-- Al **mòbil** encara no s'hi veu: `ExportaDades.ps1` tria els camps un a un i
-  la marca no hi va.
+- **Al mòbil també surten en vermell.** Abans no hi arribaven perquè
+  `ExportaDades.ps1` **tria els camps un a un** (Kind/Short/BodyLines/Children)
+  i la marca no hi era, i `docs/app.js` tampoc pintava res. Ara `_AmbFavorit`
+  afegeix `Favorit: true` a la secció, al punt i al sub-punt, i l'app hi posa la
+  classe `favorit` (`estil.css`, el mateix vermell). Arriba als mòbils quan
+  `Actualitzar.bat` regenera `docs/dades`. Guards (els comptadors) i
+  `prova-mobil.mjs` (validada traient el CSS).
+
+## L'avís d'actualització en obrir el programa (`ComprovaActualitzacio.ps1`)
+
+L'usuari (desembre 2026): «cada vegada que s'obre el programa (si s'obre en
+segon pla, en obrir la pantalla) que indiqui que hi ha una actualització i em
+doni l'opció d'actualitzar directament».
+
+- **Quan**: Main fa `Request-ComprovacioActualitzacio` en arrencar i cada cop
+  que surt de la safata (`Wait-SafataRepos`); el menú (`Add-AvisActualitzacio`,
+  al `Shown`) fa la comprovació si s'ha demanat. **No** a cada tornada al menú
+  després d'una eina: seria soroll. Guards (validats traient cada crida).
+- **Sense aturar res**: el `git fetch origin main` va a GitHub des de la unitat
+  de xarxa i pot trigar; es llança com a **procés a part sense finestra**
+  (`ProcessStartInfo`, `CreateNoWindow`) i un `Timer` del menú el consulta cada
+  segon. Quan acaba, `git log HEAD..origin/main` (local) dona els títols dels
+  canvis nous. Si el menú es tanca abans, la pregunta surt el proper cop.
+- **El fetch no pot preguntar res**: porta `-c maintenance.auto=false -c gc.auto=0`
+  i `GIT_TERMINAL_PROMPT=0` / `GIT_ASK_YESNO=false` (el `geometric-repack` de la
+  unitat de xarxa, vegeu més amunt). **Sense xarxa o sense git: silenci.**
+- **Sí** → `Invoke-ActualitzarPrograma -SenseConfirmar`: el mateix
+  `Actualitzar.bat` de sempre, sense la segona pregunta. **No** → no es torna a
+  dir fins que el programa s'obri de nou.
+- Proves (`02-eines`): els arguments, el text, i un **git de debò** (un remot
+  nu i dos clons): al dia no diu res, amb 2 commits nous els troba, el resultat
+  es dona un sol cop, i sense remot calla.
 
 ## La FITXA D'AJUDA d'un requeriment: l'interruptor va al costat segur
 

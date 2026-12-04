@@ -152,11 +152,19 @@ function _LoadEstructuralJson($json) {
 #   - item      -> Item Kind=item, amb els seus subitems com a Children.
 #
 # Cada element porta tambe ON VIU dins del fitxer, per poder-hi tornar a
-# escriure la marca IMPORTANT (CatalegImportant.ps1) sense buscar-lo pel nom:
+# escriure la marca de FAVORIT (CatalegFavorits.ps1) sense buscar-lo pel nom:
 #   Cami      = els index de 'fills' des de l'arrel (seccio, [subseccio], item, [fill])
 #   Fitxer    = la ruta del .json ('' si el cataleg ha arribat ja parsejat)
-#   Important = la marca "important" del node (vermell a les pantalles de tria)
+#   Favorit   = la marca "favorit" del node (vermell a les pantalles de tria)
 # Cap d'aquests tres no arriba a cap informe: el motor no els llegeix.
+# Es un node marcat com a FAVORIT? La clau es "favorit"; "important" es el nom
+# que va tenir el primer dia (desembre 2026) i es segueix llegint perque cap
+# marca feta llavors es perdi. L'editor ja nomes escriu "favorit". PURA.
+function _NodeEsFavorit($n) {
+    if ($null -eq $n) { return $false }
+    return ([bool]$n.favorit -or [bool]$n.important)
+}
+
 function _EmitCatalegItem($node, $items, [int[]]$cami = @(), [string]$fitxer = '') {
     $tipus = [string]$node.tipus
     $body = New-Object System.Collections.ArrayList
@@ -167,7 +175,7 @@ function _EmitCatalegItem($node, $items, [int[]]$cami = @(), [string]$fitxer = '
             Kind = 'subsection'; Short = [string]$node.titol
             BodyLines = $body; Children = (New-Object System.Collections.ArrayList)
             Ajuda = $null
-            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
+            Favorit = (_NodeEsFavorit $node); Cami = $cami; Fitxer = $fitxer
         })
         $fills = @($node.fills)
         for ($i = 0; $i -lt $fills.Count; $i++) { _EmitCatalegItem $fills[$i] $items ([int[]]($cami + $i)) $fitxer }
@@ -177,7 +185,7 @@ function _EmitCatalegItem($node, $items, [int[]]$cami = @(), [string]$fitxer = '
             Kind = 'intro'; Short = [string]$node.titol
             BodyLines = $body; Children = (New-Object System.Collections.ArrayList)
             Ajuda = $null
-            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
+            Favorit = (_NodeEsFavorit $node); Cami = $cami; Fitxer = $fitxer
         })
     }
     else {   # item
@@ -191,14 +199,14 @@ function _EmitCatalegItem($node, $items, [int[]]$cami = @(), [string]$fitxer = '
                 Kind = 'child'; Short = [string]$ch.titol
                 BodyLines = $cbody; Children = (New-Object System.Collections.ArrayList)
                 Ajuda = (Read-AjudaNode $ch)
-                Important = [bool]$ch.important; Cami = [int[]]($cami + $i); Fitxer = $fitxer
+                Favorit = (_NodeEsFavorit $ch); Cami = [int[]]($cami + $i); Fitxer = $fitxer
             })
         }
         [void]$items.Add([pscustomobject]@{
             Kind = 'item'; Short = [string]$node.titol
             BodyLines = $body; Children = $children
             Ajuda = (Read-AjudaNode $node)
-            Important = [bool]$node.important; Cami = $cami; Fitxer = $fitxer
+            Favorit = (_NodeEsFavorit $node); Cami = $cami; Fitxer = $fitxer
         })
     }
 }
@@ -216,7 +224,7 @@ function Read-CatalegJson($json) {
         for ($i = 0; $i -lt $fills.Count; $i++) { _EmitCatalegItem $fills[$i] $items ([int[]]@($s, $i)) $fitxer }
         [void]$sections.Add([pscustomobject]@{
             Title = [string]$sec.titol; Items = $items
-            Important = [bool]$sec.important; Cami = [int[]]@($s); Fitxer = $fitxer
+            Favorit = (_NodeEsFavorit $sec); Cami = [int[]]@($s); Fitxer = $fitxer
         })
     }
     $fixed = New-Object System.Collections.ArrayList

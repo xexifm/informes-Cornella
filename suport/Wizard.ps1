@@ -35,12 +35,16 @@ function Main([switch]$SegonPla) {
     # surt nomes des de la icona (clic dret, Sortir). -SegonPla (l'inici del
     # Windows, si s'ha triat aixi a Configuracio) arrenca directament alli.
     Initialize-Safata
+    # Cada cop que el menu s'obre DE NOU (ara, o en tornar-hi des de la safata)
+    # es mira si hi ha una actualitzacio a GitHub (ComprovaActualitzacio.ps1).
+    Request-ComprovacioActualitzacio
     $repos = [bool]$SegonPla
     try {
     while ($true) {
         if ($repos) {
             if ((Wait-SafataRepos) -eq 'sortir') { return }
             $repos = $false
+            Request-ComprovacioActualitzacio
         }
         $sel = Select-Mode
         if ([string]$sel.Action -eq 'repos') { $repos = $true; continue }

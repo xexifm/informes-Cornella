@@ -77,16 +77,20 @@ function _ConfigOrdreAutomatismes($autos, $correus) {
     return $out.ToArray()
 }
 
-function Invoke-ActualitzarPrograma {
+# -SenseConfirmar: l'avis d'en obrir el menu (ComprovaActualitzacio.ps1) ja ha
+# preguntat; no es torna a preguntar.
+function Invoke-ActualitzarPrograma([switch]$SenseConfirmar) {
     $batPath = Join-Path $RepoRoot 'Actualitzar.bat'
     if (-not (Test-Path -LiteralPath $batPath)) {
         [System.Windows.Forms.MessageBox]::Show("No s'ha trobat Actualitzar.bat a:`n$batPath", 'Actualitzar el programa', 'OK', 'Error') | Out-Null
         return
     }
-    $rr = [System.Windows.Forms.MessageBox]::Show(
-        "S'obrira una finestra per actualitzar el programa des de GitHub. El programa es tancara mentre s'actualitza i, en acabar (quan premis una tecla), es tornara a obrir ja actualitzat.`n`nVols continuar?",
-        'Actualitzar el programa', 'YesNo', 'Question')
-    if ($rr -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+    if (-not $SenseConfirmar) {
+        $rr = [System.Windows.Forms.MessageBox]::Show(
+            "S'obrira una finestra per actualitzar el programa des de GitHub. El programa es tancara mentre s'actualitza i, en acabar (quan premis una tecla), es tornara a obrir ja actualitzat.`n`nVols continuar?",
+            'Actualitzar el programa', 'YesNo', 'Question')
+        if ($rr -ne [System.Windows.Forms.DialogResult]::Yes) { return }
+    }
     try {
         Start-Process -FilePath $batPath -WorkingDirectory $RepoRoot
     } catch {

@@ -371,8 +371,8 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
                     # La FITXA D'AJUDA del requeriment de REQ1 (quan s'ha de
                     # demanar, la norma...): la (i) de la pantalla, com al Pas 3.
                     Ajuda     = $el.Ajuda
-                    # L'element de REQ1: la marca IMPORTANT (vermell i clic
-                    # dret a la pantalla, CatalegImportant.ps1).
+                    # L'element de REQ1: la marca de FAVORIT (vermell i clic
+                    # dret a la pantalla, CatalegFavorits.ps1).
                     Req1El    = $el
                 })
             }

@@ -74,19 +74,28 @@ function _ItemToJson($el) {
     $children = @()
     if ($el.Children) {
         foreach ($ch in $el.Children) {
-            $children += [pscustomobject]@{
+            $children += (_AmbFavorit ([pscustomobject]@{
                 Kind      = $ch.Kind
                 Short     = $ch.Short
                 BodyLines = @($ch.BodyLines)
-            }
+            }) $ch)
         }
     }
-    return [pscustomobject]@{
+    return (_AmbFavorit ([pscustomobject]@{
         Kind      = $el.Kind
         Short     = $el.Short
         BodyLines = @($el.BodyLines)
         Children  = $children
-    }
+    }) $el)
+}
+
+# ELS FAVORITS (CatalegFavorits.ps1) tambe al mobil, que els pinta en vermell
+# com el PC. Abans no hi arribaven perque aquesta exportacio tria els camps UN A
+# UN i la marca no hi era. Nomes s'escriu quan es certa: un "Favorit": false a
+# cada punt engreixaria el fitxer i el diff de cada Actualitzar.bat.
+function _AmbFavorit($o, $el) {
+    if (Test-ElementFavorit $el) { $o | Add-Member -NotePropertyName Favorit -NotePropertyValue $true }
+    return $o
 }
 
 # Els placeholders que ja hi ha publicats a docs/dades/capcalera.json. Es el
@@ -143,7 +152,7 @@ function Export-Plantilles {
             foreach ($sec in $parsed.Sections) {
                 $itemsJson = @()
                 foreach ($el in $sec.Items) { $itemsJson += (_ItemToJson $el) }
-                $sectionsJson += [pscustomobject]@{ Title = $sec.Title; Items = $itemsJson }
+                $sectionsJson += (_AmbFavorit ([pscustomobject]@{ Title = $sec.Title; Items = $itemsJson }) $sec)
             }
             $obj = [pscustomobject]@{
                 BaseName  = $cat.BaseName
