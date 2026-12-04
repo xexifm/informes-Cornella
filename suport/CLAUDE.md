@@ -201,6 +201,7 @@ el resum:
 | `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada N hores / dies / setmanes + dia + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
 | `SegonPla.ps1` | `Start-ScriptSegonPla` |
 | `Safata.ps1` | el programa **RESIDENT** (desembre 2026): la icona de la safata, el repòs amb els automatismes i què vol dir «tancar» (vegeu més avall) |
+| `CatalegImportant.ps1` | les marques **IMPORTANT** dels requeriments (desembre 2026): el vermell i el clic dret a les pantalles de tria, i escriure-les al catàleg (vegeu «Les marques IMPORTANT») |
 
 **Llançar un script d'aquest mateix `suport/` en segon pla** es fa en un sol
 lloc: `Start-ScriptSegonPla` (`SegonPla.ps1`). El fan servir les **vistes en Word**
@@ -850,6 +851,39 @@ Extracció de fums > **Potència cuina** (octubre 2026). Tests: `05-composicio`
 L'aire de 12 pt damunt la llista (`PrimerSubpuntSpaceBeforePt`) es posa com a
 **espai DESPRÉS del paràgraf d'abans**, no com a espai abans de la llista: en
 prémer Enter el Word copia el format del paràgraf i cada element en tindria.
+
+## Les marques IMPORTANT d'un requeriment (`CatalegImportant.ps1`)
+
+L'usuari (desembre 2026): poder marcar un requeriment —o una secció sencera—
+com a important perquè **surti en vermell** a les pantalles de tria i veure a
+simple vista els que més demana. **Si la marca és d'una secció, només el títol**
+surt en vermell, no els punts de dins.
+
+- **On es desa: al node del catàleg** (`"important": true` a `REQ1.json`), mai
+  als settings del PC. Viatja amb l'`Actualitzar.bat` als altres ordinadors i
+  va enganxada al requeriment (si se'l reanomena, la marca el segueix). **No va
+  dins d'`ajuda`**: aquells camps estan vigilats i la fitxa és una altra cosa.
+  A cap informe no hi arriba: el motor no la llegeix.
+- **On es marca**: **clic dret** sobre qualsevol línia de l'arbre
+  (`Add-MenuImportant`; les seccions no tenen ⓘ i per això cal) i la casella
+  **«Important»** de la finestra de la ⓘ (`Show-Ajuda -important`,
+  `Get-OpcioImportant`). Hi és a **les dues** pantalles de tria de REQ: el Pas 3
+  (`Select-Items`, que fan servir l'assistent, MNS/Transmissió i el pas Projecte
+  de Llicència) i la documentació de Llicència (`Select-LlicDocumentacio`). Guard.
+- **Com s'escriu**: el lector (`Read-CatalegJson`) apunta a cada element
+  `Cami` (els índex de `fills` des de l'arrel) i `Fitxer`; `Set-CatalegImportant`
+  carrega el model de l'editor, **comprova que el títol del node encara és el
+  mateix** (si el catàleg ha canviat, no marca res) i escriu amb
+  **`_Ed_JsonDeModel`**, el mateix serialitzador de l'editor: el fitxer queda
+  com si s'hagués desat des d'allà i el diff d'una marca és una línia. Guard:
+  ningú més serialitza el catàleg pel seu compte.
+- **L'editor l'ha de CONSERVAR** (`_Ed_NodesFromJson` / `_Ed_NodesToJson`, i
+  només s'escriu si és certa). Si no, desar el catàleg esborraria totes les
+  marques en silenci; la prova d'anada i tornada ho vigila (validada traient-ho).
+- Els punts de Llicència que venen de REQ1 porten l'element a **`Req1El`**, als
+  **tres** llocs que munten un punt (guard que els compta).
+- Al **mòbil** encara no s'hi veu: `ExportaDades.ps1` tria els camps un a un i
+  la marca no hi va.
 
 ## La FITXA D'AJUDA d'un requeriment: l'interruptor va al costat segur
 

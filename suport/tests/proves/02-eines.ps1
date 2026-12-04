@@ -996,8 +996,11 @@ foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_E
     [System.IO.File]::WriteAllText($tmp, $back, (New-Object System.Text.UTF8Encoding($false)))
     $fam = [string]$model.familia
     if ($fam -eq 'cataleg') {
-        $da = (Read-CatalegJson $src) | ConvertTo-Json -Depth 40
-        $db = (Read-CatalegJson $tmp) | ConvertTo-Json -Depth 40
+        # Des de l'OBJECTE i no de la ruta: el lector apunta a cada element de
+        # quin fitxer ve (Fitxer, per a la marca IMPORTANT), i el de la copia
+        # temporal es diferent sense que el contingut ho sigui.
+        $da = (Read-CatalegJson (Read-JsonFile $src)) | ConvertTo-Json -Depth 40
+        $db = (Read-CatalegJson (Read-JsonFile $tmp)) | ConvertTo-Json -Depth 40
     } elseif ($fam -eq 'conclusions') {
         $da = (Read-ConclusionsJson $src '') | ConvertTo-Json -Depth 40
         $db = (Read-ConclusionsJson $tmp '') | ConvertTo-Json -Depth 40
@@ -1018,6 +1021,87 @@ foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_E
     }
     Assert ($da -eq $db) "round-trip editor ${docKey}: el model del lector es identic (sense perdues)"
     Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+}
+
+Write-Host "`n--- CatalegImportant.ps1: la marca IMPORTANT (vermell a les pantalles de tria) ---"
+try {
+    $impSrc = Join-Path $EstructuralsDir 'REQ1.json'
+    $impDir = Join-Path ([System.IO.Path]::GetTempPath()) ('imp-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $impDir -Force | Out-Null
+    $impTmp = Join-Path $impDir 'REQ1.json'
+    Copy-Item -LiteralPath $impSrc -Destination $impTmp
+
+    $impCat = Read-CatalegJson $impTmp
+    $impSec = @($impCat.Sections)[0]
+    $impIt  = @(@($impCat.Sections) | ForEach-Object { @($_.Items) } | Where-Object { $_.Kind -eq 'item' -and @($_.Children).Count -gt 0 })[0]
+    $impCh  = @($impIt.Children)[0]
+    $impSub = @(@($impCat.Sections) | ForEach-Object { @($_.Items) } | Where-Object { $_.Kind -eq 'subsection' })[0]
+    AssertEq ([bool](Test-ElementImportant $impIt)) $false 'Important: cap punt del cataleg en porta de bon principi'
+    AssertEq $impSec.Fitxer $impTmp 'Important: la seccio sap de quin fitxer ve'
+    AssertEq (@($impSec.Cami) -join ',') '0' 'Important: el cami de la primera seccio es 0'
+    AssertEq ([bool](Test-ElementImportant $null)) $false 'Test-ElementImportant: $null no peta'
+    AssertEq ([bool](Test-ElementImportant ([pscustomobject]@{ Titol = 'propi' }))) $false 'Test-ElementImportant: un punt sense la propietat no peta'
+    AssertEq (_TitolElement $impSec) ([string]$impSec.Title) '_TitolElement: una seccio es diu pel Title'
+    AssertEq (_TitolElement $impIt) ([string]$impIt.Short) '_TitolElement: un punt es diu pel Short'
+
+    # El cami porta al MATEIX node del model de l'editor (que es el que s'escriu).
+    $impModel = _Ed_JsonToModel (Read-JsonFile $impTmp)
+    foreach ($e in @($impSec, $impSub, $impIt, $impCh)) {
+        AssertEq ([string](_CatalegNodeDeCami $impModel.nodes ([int[]]$e.Cami)).titol) (_TitolElement $e) ("_CatalegNodeDeCami troba '" + (_TitolElement $e) + "'")
+    }
+    AssertEq (_CatalegNodeDeCami $impModel.nodes ([int[]]@(999))) $null '_CatalegNodeDeCami: un cami que no hi cap torna $null'
+
+    foreach ($e in @($impSec, $impSub, $impIt, $impCh)) {
+        $r = Set-ElementImportant $e $true
+        AssertEq ([bool]$r.Ok) $true ("Set-ElementImportant desa '" + (_TitolElement $e) + "'")
+        AssertEq ([bool]$e.Important) $true 'Set-ElementImportant: l''element en memoria tambe queda marcat'
+    }
+    Assert (Test-Path -LiteralPath ($impTmp + '.bak')) 'Set-CatalegImportant: deixa la copia .bak, com l''editor'
+    $impDesp = Read-CatalegJson $impTmp
+    $imps = @(@($impDesp.Sections) | Where-Object { $_.Important }).Count
+    foreach ($s2 in @($impDesp.Sections)) { foreach ($e2 in @($s2.Items)) { if ($e2.Important) { $imps++ }; foreach ($c2 in @($e2.Children)) { if ($c2.Important) { $imps++ } } } }
+    AssertEq $imps 4 'Important: en tornar a llegir el cataleg hi ha EXACTAMENT les 4 marques (seccio, subseccio, punt i sub-punt)'
+    AssertEq ([bool](@($impDesp.Sections)[0].Important)) $true 'Important: la seccio surt marcada al lector'
+
+    # La resta del cataleg, identica: la marca no toca res mes.
+    $sense = { param($c) foreach ($s3 in @($c.Sections)) { $s3.Important = $false; foreach ($e3 in @($s3.Items)) { $e3.Important = $false; foreach ($c3 in @($e3.Children)) { $c3.Important = $false } } }; return $c }
+    $jA = (& $sense (Read-CatalegJson (Read-JsonFile $impSrc))) | ConvertTo-Json -Depth 40
+    $jB = (& $sense (Read-CatalegJson (Read-JsonFile $impTmp))) | ConvertTo-Json -Depth 40
+    Assert ($jA -eq $jB) 'Important: treient les marques, el cataleg es identic a l''original'
+
+    # L'EDITOR LES CONSERVA: desar des de l'editor no les pot esborrar.
+    $impTorna = Read-CatalegJson ((_Ed_JsonDeModel (_Ed_JsonToModel (Read-JsonFile $impTmp))) | ConvertFrom-Json)
+    AssertEq ([bool](@($impTorna.Sections)[0].Important)) $true 'Editor: desar el cataleg conserva la marca IMPORTANT'
+    $impJson = _Ed_JsonDeModel (_Ed_JsonToModel (Read-JsonFile $impTmp))
+    AssertEq ([regex]::Matches($impJson, '"important"').Count) 4 'Editor: nomes escriu "important" als nodes marcats (cap "false")'
+
+    # Desmarcar torna el fitxer a l'estat d'abans.
+    foreach ($e in @($impSec, $impSub, $impIt, $impCh)) { [void](Set-ElementImportant $e $false) }
+    $impJson2 = Get-Content -LiteralPath $impTmp -Raw -Encoding UTF8
+    AssertEq ([regex]::Matches($impJson2, '"important"').Count) 0 'Important: treure les marques no deixa cap "important" al fitxer'
+
+    # SI EL CATALEG HA CANVIAT, no es marca res: el cami podria apuntar a un altre.
+    $impMal = [pscustomobject]@{ Short = 'Un titol que no hi es'; Important = $false; Cami = $impIt.Cami; Fitxer = $impTmp }
+    $rMal = Set-ElementImportant $impMal $true
+    AssertEq ([bool]$rMal.Ok) $false 'Set-ElementImportant: si el titol no coincideix, no escriu'
+    AssertEq ([bool]$impMal.Important) $false 'Set-ElementImportant: i l''element no queda marcat en memoria'
+    $rSense = Set-ElementImportant ([pscustomobject]@{ Titol = 'propi' }) $true
+    AssertEq ([bool]$rSense.Ok) $false 'Set-ElementImportant: un punt propi (sense cataleg) no es pot marcar'
+
+    # La SECCIO i la SUBSECCIO per titol (la pantalla de documentacio de Llicencia).
+    AssertEq (_TitolElement (_ContenidorDeCataleg $impCat ([string]$impSec.Title))) ([string]$impSec.Title) '_ContenidorDeCataleg: troba la seccio pel titol'
+    $impSecDeSub = @(@($impCat.Sections) | Where-Object { @($_.Items) -contains $impSub })[0]
+    AssertEq ([string](_ContenidorDeCataleg $impCat ([string]$impSecDeSub.Title) ([string]$impSub.Short)).Short) ([string]$impSub.Short) '_ContenidorDeCataleg: troba la subseccio'
+    AssertEq (_ContenidorDeCataleg $impCat 'No hi es') $null '_ContenidorDeCataleg: una seccio que no hi es -> $null'
+    AssertEq (_ContenidorDeCataleg $null 'X') $null '_ContenidorDeCataleg: sense cataleg -> $null'
+
+    # Els punts de Llicencia que venen de REQ1 porten el seu element.
+    $impIdx = _LlicIndexReq1 $impCat
+    Assert ($null -ne $impIdx) 'Important: hi ha index de REQ1 per a Llicencia'
+} catch {
+    Assert $false ('CatalegImportant: el bloc de proves ha petat: ' + $_.Exception.Message)
+} finally {
+    if ($impDir -and (Test-Path -LiteralPath $impDir)) { Remove-Item -LiteralPath $impDir -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
 Write-Host "`n--- PdfSignar.ps1: funcions pures (rutes, decisió, arguments AutoFirma) ---"

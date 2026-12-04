@@ -89,6 +89,10 @@ function _Ed_NodesFromJson($nodes) {
             tipus = [string]$n.tipus
             titol = [string]$n.titol
             clau  = [string]$n.clau
+            # La marca IMPORTANT (vermell a les pantalles de tria). La posa el
+            # Pas 3 (CatalegImportant.ps1), no l'editor; aqui nomes s'ha de
+            # CONSERVAR: si no, desar el cataleg les esborraria totes.
+            important = [bool]$n.important
             ajuda = (_Ed_AjudaFromJson $n.ajuda)
             cos   = (_Ed_ParasFromJson $n.cos)
             fills = (_Ed_NodesFromJson $n.fills)
@@ -148,13 +152,15 @@ function _Ed_NodesToJson($nodes) {
     $arr = @()
     foreach ($n in @($nodes)) {
         # Ordre de claus identic al dels JSON generats: tipus, titol, [clau],
-        # [ajuda], cos, fills. 'clau' nomes s'escriu si te valor (ACT_EXTR) i
-        # 'ajuda' nomes si la fitxa te algun camp omplert.
+        # [important], [ajuda], cos, fills. 'clau' nomes s'escriu si te valor
+        # (ACT_EXTR), 'important' nomes si es cert (un "false" a cada node seria
+        # soroll) i 'ajuda' nomes si la fitxa te algun camp omplert.
         $no = [ordered]@{
             tipus = [string]$n.tipus
             titol = [string]$n.titol
         }
         if (-not [string]::IsNullOrEmpty([string]$n.clau)) { $no.clau = [string]$n.clau }
+        if ([bool]$n.important) { $no.important = $true }
         $aj = _Ed_AjudaToJson $n.ajuda
         if ($null -ne $aj) { $no.ajuda = $aj }
         $no.cos   = (_Ed_ParasToJson $n.cos)
@@ -172,6 +178,16 @@ function _Ed_ModelToJson($m) {
         nodes   = (_Ed_NodesToJson $m.nodes)
     }
     return ,$obj
+}
+
+# El TEXT del .json d'un model. Un sol lloc, perque l'escriuen DOS camins -desar
+# a l'editor i marcar un requeriment com a important al Pas 3
+# (CatalegImportant.ps1)- i tots dos han de deixar el fitxer amb el format del
+# ConvertTo-Json del PowerShell 5.1: si cadascun el fes a la seva manera, cada
+# marca reescriuria el cataleg sencer i el git diff deixaria de servir.
+function _Ed_JsonDeModel($m) {
+    $obj = _Ed_ModelToJson $m
+    return ($obj | ConvertTo-Json -Depth 40)
 }
 
 # ===========================================================================
@@ -881,8 +897,7 @@ function _Ed_SaveDoc($state) {
     _Ed_FlushEditor $state
     $doc = $state.CurrentDoc
     if ($null -eq $doc) { return }
-    $obj = _Ed_ModelToJson $state.Model
-    $json = $obj | ConvertTo-Json -Depth 40
+    $json = _Ed_JsonDeModel $state.Model
 
     # Validacio: passa el JSON pel lector corresponent i comprova que no peta.
     # Es parseja UN SOL COP i se li dona l'objecte: abans s'escrivia a un fitxer

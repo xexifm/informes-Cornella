@@ -1038,7 +1038,12 @@ $Script:AjudaImgInfo  = 1
 # SELECCIONAR I COPIAR -que es la meitat de la gracia, enganxar la referencia de
 # la norma al requeriment- i, si la fitxa es llarga, surt barra de desplacament
 # en lloc de desbordar la finestra.
-function Show-Ajuda([string]$titol, $ajuda, $owner = $null) {
+# $important: @{ Valor = [bool]; Canvia = { param([bool]$v) -> [bool] desat } }
+# (Get-OpcioImportant, CatalegImportant.ps1), o $null. Si hi es, la finestra
+# porta la casella «Important» al costat del titol: es el lloc "discret" que va
+# proposar l'usuari per marcar un requeriment. Si no s'ha pogut desar, la
+# casella torna on era.
+function Show-Ajuda([string]$titol, $ajuda, $owner = $null, $important = $null) {
     $linies = @(Format-AjudaLinies $ajuda)
     if ($linies.Count -eq 0) { return }
 
@@ -1054,6 +1059,28 @@ function Show-Ajuda([string]$titol, $ajuda, $owner = $null) {
     $lblTitol.Font = New-Object System.Drawing.Font('Segoe UI', 11, [System.Drawing.FontStyle]::Bold)
     $lblTitol.Anchor = 'Top, Left, Right'
     $form.Controls.Add($lblTitol)
+
+    if ($null -ne $important) {
+        $lblTitol.Width = 480
+        $chkImp = New-Object System.Windows.Forms.CheckBox
+        $chkImp.Text = 'Important'
+        $chkImp.AutoSize = $true
+        $chkImp.Location = New-Object System.Drawing.Point(530, 18)
+        $chkImp.Anchor = 'Top, Right'
+        $chkImp.Checked = [bool]$important.Valor
+        $chkImp.ForeColor = [System.Drawing.Color]::FromArgb(192, 0, 0)
+        $estatImp = @{ Busy = $false }
+        $canvia = $important.Canvia
+        $chkImp.add_CheckedChanged({
+            if ($estatImp.Busy) { return }
+            if (-not [bool](& $canvia $chkImp.Checked)) {
+                $estatImp.Busy = $true
+                $chkImp.Checked = -not $chkImp.Checked
+                $estatImp.Busy = $false
+            }
+        }.GetNewClosure())
+        $form.Controls.Add($chkImp)
+    }
 
     $tb = New-Object System.Windows.Forms.TextBox
     $tb.Multiline = $true
