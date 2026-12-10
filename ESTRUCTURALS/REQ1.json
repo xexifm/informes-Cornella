@@ -263,6 +263,7 @@
                   {
                       "tipus":  "seccio",
                       "titol":  "Autoritzacions / Informes preceptius",
+                      "favorit":  true,
                       "cos":  [
 
                               ],
@@ -1455,6 +1456,7 @@
                   {
                       "tipus":  "seccio",
                       "titol":  "Instal·lacions",
+                      "favorit":  true,
                       "cos":  [
 
                               ],
@@ -3259,6 +3261,7 @@
                                     {
                                         "tipus":  "subseccio",
                                         "titol":  "Registres sanitaris",
+                                        "favorit":  true,
                                         "cos":  [
 
                                                 ],
@@ -3573,6 +3576,7 @@
                                     {
                                         "tipus":  "item",
                                         "titol":  "Evacuació - portes practicables",
+                                        "favorit":  true,
                                         "ajuda":  {
                                                       "norma":  "Real Decreto 314/2006, de 17 de marzo, por el que se aprueba el Código Técnico de la Edificación, DB SI 3, ap. 6. En establiments industrials, annex II, secció 3 del RD 164/2025",
                                                       "enllac":  "https://www.boe.es/eli/es/rd/2006/03/17/314/con",
@@ -3961,6 +3965,7 @@
                                                                         {
                                                                             "tipus":  "subitem",
                                                                             "titol":  "SI 3.6 - Puertas en recorridos",
+                                                                            "favorit":  true,
                                                                             "ajuda":  {
                                                                                           "norma":  "Real Decreto 314/2006, de 17 de marzo, por el que se aprueba el Código Técnico de la Edificación, de 17 de març, pel qual s’aprova el Codi tècnic de l’edificació, document bàsic DB SI 3, ap. 6",
                                                                                           "enllac":  "https://www.boe.es/eli/es/rd/2006/03/17/314/con",
@@ -4671,6 +4676,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RSCIEI - Falsos sostres, terres elevats i cables (Annex II, Secció 1, ap. 3.2 i 3.3)",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 164/2025, de 4 de marzo, por el que se aprueba el Reglamento de seguridad contra incendios en los establecimientos industriales, annex II, secció 1, ap. 3.2 i 3.3",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2025/03/04/164/con",
@@ -4746,6 +4752,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RSCIEI - Cobertes i trobada coberta-façana (Taula 2.2.3)",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 164/2025, de 4 de marzo, por el que se aprueba el Reglamento de seguridad contra incendios en los establecimientos industriales, annex II, secció 2, taula 2.2.3",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2025/03/04/164/con",
@@ -4896,6 +4903,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RSCIEI - Resistència al foc de l’estructura portant (Taula 2.5.1)",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 164/2025, de 4 de marzo, por el que se aprueba el Reglamento de seguridad contra incendios en los establecimientos industriales, annex II, secció 5, taula 2.5.1",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2025/03/04/164/con",
@@ -4921,6 +4929,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RSCIEI - Cobertes lleugeres (Taules 2.5.2 i 2.5.3)",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 164/2025, de 4 de marzo, por el que se aprueba el Reglamento de seguridad contra incendios en los establecimientos industriales, annex II, secció 5, taules 2.5.2 i 2.5.3",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2025/03/04/164/con",
@@ -6278,6 +6287,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 136 Model A - limitació propagació",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Ordenança relativa a la intervenció administrativa municipal en les activitats de Cornellà de Llobregat, art. 3.1. Model SP 136 de la DGPEIS",
                                                                         "enllac":  "",
@@ -6372,6 +6382,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 136 Model C - protecció estructures",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Ordenança relativa a la intervenció administrativa municipal en les activitats de Cornellà de Llobregat, art. 3.1. Model SP 136 de la DGPEIS",
                                                                         "enllac":  "",
@@ -6469,6 +6480,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 138 - Escales especialment protegides: protecció del fum",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 138:2017, Protecció enfront el fum de les escales especialment protegides (DGPEIS). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -6693,6 +6705,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-7 - Trasters",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-7, Trasters (juliol 2006). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI i el RSCIEI",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6718,6 +6731,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-8 - Trasters en aparcaments",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-8, Trasters en aparcaments (març 2007, modificat gener 2017). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI 1, ap. 2",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6743,6 +6757,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-9 - Control de fums en aparcaments",
+                                                          "favorit":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-9, Control de fums en els aparcaments (gener 2012, actualitzat gener 2020 i febrer 2023). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI 3, ap. 8, i el DB HS 3",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -7531,6 +7546,7 @@
                   {
                       "tipus":  "seccio",
                       "titol":  "Extracció de fums",
+                      "favorit":  true,
                       "cos":  [
 
                               ],
