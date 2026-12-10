@@ -64,7 +64,14 @@
                                                     {
                                                         "runs":  [
                                                                      {
-                                                                         "t":  "Vist l’anterior, cal requerir l’esmena de les deficiències indicades aportant la documentació corresponent."
+                                                                         "t":  "Vist l’anterior, "
+                                                                     },
+                                                                     {
+                                                                         "t":  "cal requerir l’esmena de les deficiències indicades",
+                                                                         "b":  true
+                                                                     },
+                                                                     {
+                                                                         "t":  " aportant la documentació corresponent."
                                                                      }
                                                                  ]
                                                     }
@@ -80,7 +87,14 @@
                                                     {
                                                         "runs":  [
                                                                      {
-                                                                         "t":  "Vist l’anterior, la comunicació presenta mancances formals que s’hauran d’esmenar per tal de poder iniciar l’activitat amb legalitat."
+                                                                         "t":  "Vist l’anterior, "
+                                                                     },
+                                                                     {
+                                                                         "t":  "la comunicació presenta mancances formals",
+                                                                         "b":  true
+                                                                     },
+                                                                     {
+                                                                         "t":  " que s’hauran d’esmenar per tal de poder iniciar l’activitat amb legalitat."
                                                                      }
                                                                  ]
                                                     }
@@ -249,22 +263,6 @@
                                                                      },
                                                                      {
                                                                          "t":  "."
-                                                                     }
-                                                                 ]
-                                                    }
-                                                ],
-                                        "fills":  [
-
-                                                  ]
-                                    },
-                                    {
-                                        "tipus":  "item",
-                                        "titol":  "Tancament denúncia + inici procediment esmena",
-                                        "cos":  [
-                                                    {
-                                                        "runs":  [
-                                                                     {
-                                                                         "t":  "Vist l’anterior, es s’informa que es pot donar per tancada la denúncia."
                                                                      }
                                                                  ]
                                                     }

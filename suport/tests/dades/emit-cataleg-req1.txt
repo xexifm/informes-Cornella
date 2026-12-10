@@ -138,7 +138,7 @@ ITEM|33.|Accés. S’ha de justificar el compliment de l’apartat 2 de l’Anne
 AIRE|item
 AIRE|conclusions
 CONCLCAP|CONCLUSIONS
-CONCL|Vist l’anterior, cal requerir l’esmena de les deficiències indicades aportant la documentació corresponent.
+CONCL|Vist l’anterior, **cal requerir l’esmena de les deficiències indicades** aportant la documentació corresponent.
 SEPARA|
 CONCL|Ho poso al seu coneixement als efectes oportuns,
 CONCL|Cornellà de Llobregat,
