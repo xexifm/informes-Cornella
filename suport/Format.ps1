@@ -505,7 +505,11 @@ function Format-Append {
 # l'usuari, octubre 2026: nomes abans de la llista).
 function Format-ListItem {
     param($sel, [string]$text = '', [switch]$Pics)
-    if ($Pics) {
+    # L'aire de damunt la llista nomes si el paragraf d'abans te TEXT. Si es
+    # una linia en blanc (l'aire d'item de la MNS/MS, desembre 2026: "hi ha un
+    # espacio despues del parrafo que em sobra"), la separacio ja hi es i els
+    # 12 pt hi afegien mitja linia mes.
+    if ($Pics -and -not (_ParagrafActualBuit $sel)) {
         $aire = [double]$Script:ReportFormatConfig.PrimerSubpuntSpaceBeforePt
         try { if ([double]$sel.ParagraphFormat.SpaceAfter -lt $aire) { $sel.ParagraphFormat.SpaceAfter = $aire } } catch { }
     }
@@ -541,11 +545,17 @@ function _EsFraseTancament([string]$text) {
     return $t.StartsWith('ho poso al seu coneixement')
 }
 
+# El paragraf on es el cursor (l'ultim escrit) es una linia en blanc? Si no es
+# pot llegir, es diu que NO: es el costat que deixa les coses com eren.
+function _ParagrafActualBuit($sel) {
+    $t = ''
+    try { $t = [string]$sel.Paragraphs.Item(1).Range.Text } catch { return $false }
+    return [string]::IsNullOrWhiteSpace($t.Trim([char]13, [char]10, [char]7, [char]11, [char]12, ' ', [char]9))
+}
+
 function Format-SeparaAnterior {
     param($sel)
-    $t = ''
-    try { $t = [string]$sel.Paragraphs.Item(1).Range.Text } catch { $t = 'x' }
-    if ([string]::IsNullOrWhiteSpace($t.Trim([char]13, [char]10, [char]7, [char]11, [char]12, ' ', [char]9))) { return }
+    if (_ParagrafActualBuit $sel) { return }
     Format-Spacer $sel
 }
 
