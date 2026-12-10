@@ -331,7 +331,8 @@
 
                                                         ]
                                        }
-                                   ]
+                                   ],
+                         "Favorit":  true
                      },
                      {
                          "Title":  "Pla d\u0027Autoprotecció",
@@ -921,7 +922,8 @@
 
                                                         ]
                                        }
-                                   ]
+                                   ],
+                         "Favorit":  true
                      },
                      {
                          "Title":  "Registres",
@@ -1105,7 +1107,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1210,7 +1213,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "subsection",
@@ -1337,7 +1341,8 @@
                                                                                   "//5 Las puertas peatonales automáticas dispondrán de un sistema que en caso de fallo en el suministro eléctrico o en caso de señal de emergencia, cumplirá las siguientes condiciones, excepto en posición de cerrado seguro://",
                                                                                   "//a) Que, cuando se trate de una puerta corredera o plegable, abra y mantenga la puerta abierta o bien permita su apertura abatible en el sentido de la evacuación mediante simple empuje con una fuerza total que no exceda de 220 N. La opción de apertura abatible no se admite cuando la puerta esté situada en un itinerario accesible según DB SUA.//",
                                                                                   "//b) Que, cuando se trate de una puerta abatible o giro-batiente (oscilo-batiente), abra y mantenga la puerta abierta o bien permita su abatimiento en el sentido de la evacuación mediante simple empuje con una fuerza total que no exceda de 150 N. Cuando la puerta esté situada en un itinerario accesible según DB SUA, dicha fuerza no excederá de 25 N, en general, y de 65 N cuando sea resistente al fuego.//"
-                                                                              ]
+                                                                              ],
+                                                                "Favorit":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
@@ -1555,7 +1560,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1585,7 +1591,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1645,7 +1652,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1655,7 +1663,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2222,7 +2231,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2248,7 +2258,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "subsection",
@@ -2288,7 +2299,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2378,7 +2390,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2388,7 +2401,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2418,7 +2432,8 @@
                                                                                   "Activació i quadre per a bombers. Activació automàtica per la detecció (o pel flux d’un ruixador si només n’hi ha), zonificada per planta com a mínim, i quadre de comandament manual per a bombers, senyalitzat, amb la part superior a 1,70 m com a màxim i interruptors independents de marxa i aturada de l’extracció i de l’admissió: sobre rasant, a un accés de vehicles; sota rasant, dins d’una escala especialment protegida d’accés, amb la seva ubicació indicada a la resta d’accessos. L’alimentació dels ventiladors ha de ser directa des del quadre general, senyalitzada i protegida de manera que un incendi no la inutilitzi (REBT, ITC-BT-20, 21 i 28), i els aparcaments públics subterranis de més de 100 places han de tenir subministrament complementari."
                                                                               ]
                                                             }
-                                                        ]
+                                                        ],
+                                           "Favorit":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2833,7 +2848,8 @@
 
                                                         ]
                                        }
-                                   ]
+                                   ],
+                         "Favorit":  true
                      },
                      {
                          "Title":  "Denúncia",
