@@ -270,6 +270,29 @@
                                         "fills":  [
 
                                                   ]
+                                    },
+                                    {
+                                        "tipus":  "item",
+                                        "titol":  "Tancament denúncia + inici procediment esmena",
+                                        "cos":  [
+                                                    {
+                                                        "runs":  [
+                                                                     {
+                                                                         "t":  "Vist l’anterior s’informa que "
+                                                                     },
+                                                                     {
+                                                                         "t":  "es pot donar per tancada la denúncia",
+                                                                         "b":  true
+                                                                     },
+                                                                     {
+                                                                         "t":  "."
+                                                                     }
+                                                                 ]
+                                                    }
+                                                ],
+                                        "fills":  [
+
+                                                  ]
                                     }
                                 ]
                   },

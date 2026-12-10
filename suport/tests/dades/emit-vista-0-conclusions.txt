@@ -11,6 +11,7 @@ ITEM|1.|Vist l’anterior s’informa que **es pot donar per finalitzat el proce
 ITEM|2.|Vist l’anterior s’informa que **NO es pot donar per finalitzat el procediment d’esmena**.
 ITEM|3.|Vist l’anterior s’informa que **NO es pot donar per finalitzat el procediment d’esmena però** tenint en compte les actuacions que s’han dut a terme, **es valora ampliar el termini [OPCIO: Mesos ampliació | un mes | dos mesos] i aixecar el cessament de l’activitat**.
 ITEM|4.|Vist l’anterior s’informa que **es pot donar per tancada la denúncia**.
+ITEM|5.|Vist l’anterior s’informa que **es pot donar per tancada la denúncia**.
 SECT|Conclusions de TERMINI
 ITEM|1.|Vist l’anterior, i tenint en compte les actuacions que s’han de dur a terme, es valora **ampliar el termini [OPCIO: Mesos ampliació | un mes | dos mesos]**.
 ITEM|2.|Vist l’anterior, i tenint en compte les actuacions que s’han de dur a terme, es valora **NO ampliar el termini**.
