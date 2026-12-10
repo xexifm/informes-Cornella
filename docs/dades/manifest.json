@@ -1,5 +1,5 @@
 {
-    "GeneratedAt":  "2026-12-10T14:01:24.5226032+01:00",
+    "GeneratedAt":  "2026-12-10T14:49:31.1128513+01:00",
     "Catalegs":  [
                      "REQ1"
                  ],
@@ -8,9 +8,9 @@
                          "EXP_NUM",
                          "ADRECA",
                          "ACTIVITAT",
+                         "CLASSIFICACIO",
                          "TITULAR",
                          "ORIGEN",
-                         "DATES",
-                         "CLASSIFICACIO"
+                         "DATES"
                      ]
 }

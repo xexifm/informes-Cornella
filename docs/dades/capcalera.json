@@ -4,10 +4,10 @@
                          "EXP_NUM",
                          "ADRECA",
                          "ACTIVITAT",
+                         "CLASSIFICACIO",
                          "TITULAR",
                          "ORIGEN",
-                         "DATES",
-                         "CLASSIFICACIO"
+                         "DATES"
                      ],
     "Correu":  [
                    {
