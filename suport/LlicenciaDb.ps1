@@ -197,6 +197,9 @@ function ConvertTo-LlicenciaRecord($st, $historial = @()) {
         Adreca        = [string]$header['ADRECA']
         Activitat     = [string]$header['ACTIVITAT']
         Fase          = [string]$h['Fase']
+        # Es una Modificacio Substancial de la Llei 20/2009 (desembre 2026): el
+        # boto "Generar" ha d'obrir l'assistent de les modificacions.
+        ModSubst      = [bool]$h['ModSubst']
         EsProvisional = [bool]$h['Prov']
         Classificacio = [string]$header['CLASSIFICACIO']
         Header        = (ConvertTo-Mapa $h['Header'])
@@ -320,18 +323,29 @@ function Get-LlicenciaResum($record) {
     return [pscustomobject]@{
         IdGia     = [string]$r['IdGia']
         Titular   = [string]$r['Titular']
-        Fase      = [string]$r['Fase']
+        Fase      = (_LlicFaseText ([string]$r['Fase']) ([bool]$r['ModSubst']))
         Data      = (Get-LlicenciaDataText $record)
         Punts     = ($nAb + $nDe)
         Informes  = @($r['Historial']).Count
     }
 }
 
+# La fase d'una fitxa tal com es llegeix a la llista: la d'una Modificacio
+# Substancial L20/2009 porta "MS" davant (si no, es confon amb una llicencia).
+# PURA.
+function _LlicFaseText([string]$fase, [bool]$modSubst) {
+    if ($modSubst -and -not [string]::IsNullOrWhiteSpace($fase)) { return ('MS ' + $fase) }
+    return $fase
+}
+
 # EL BOTO "Generar" D'UNA FILA: amb que s'obre l'assistent. Funcio PURA.
 #
-# Retorna @{ Mns; Fase; Prov; Header } o $null:
-#   Mns    = la fitxa es d'una Modificacio NO Substancial / Transmissio: s'obre
-#            AQUELL assistent, no el de Llicencia.
+# Retorna @{ Mns; ModSubst; Fase; Prov; Header } o $null:
+#   Mns    = la fitxa es d'un informe curt (una modificacio o la Transmissio):
+#            s'obre l'assistent de "Modificacio / Transmissio", no el de
+#            Llicencia.
+#   ModSubst = es una Modificacio Substancial L20/2009: tambe aquell
+#            assistent, amb aquella opcio i la fase de llicencia ja triades.
 #   Fase   = la de l'ultim informe, ja triada al Pas 1 (l'usuari la canvia alla
 #            si toca la seguent: no es pot endevinar si ara va un altre
 #            requeriment o el favorable).
@@ -357,6 +371,7 @@ function Get-LlicenciaGenerarDades($record) {
     if ($fase -eq 'traspas') { $fase = 'trans' }   # el nom d'abans (octubre 2026)
     return @{
         Mns    = [bool](_MnsEsFase $fase)
+        ModSubst = [bool]$r['ModSubst']
         Fase   = $fase
         Prov   = [bool]$r['EsProvisional']
         Header = $pre
@@ -572,7 +587,7 @@ function Show-LlicenciaDb {
         $lb2.AutoSize = $true
         $lb2.ForeColor = [System.Drawing.Color]::DimGray
         $lb2.Text = ([string]$rec.Activitat + '  ' + [char]0x00B7 + '  ' + [string]$rec.Adreca +
-                     "`n" + 'Fase: ' + [string]$rec.Fase + '   Actualitzat: ' + (Get-LlicenciaDataText $rec) +
+                     "`n" + 'Fase: ' + (_LlicFaseText ([string]$rec.Fase) ([bool]$rec.ModSubst)) + '   Actualitzat: ' + (Get-LlicenciaDataText $rec) +
                      '   Informes: ' + @($rec.Historial).Count)
         [void]$panDret.Controls.Add($lb2)
         $y += [Math]::Max(24, $lb2.PreferredHeight + 12)

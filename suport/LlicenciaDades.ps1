@@ -663,6 +663,32 @@ function _LlicFasePerDefecte($fases, [string]$preFase) {
     return [string]$llista[0].Clau
 }
 
+# Porta alguna fase de l'informe LLARG (requeriment / favorables)? Funcio PURA.
+# La casella "Llicencia provisional" del pas 1 nomes hi te sentit, i el menu de
+# les modificacions no en porta cap (la Modificacio Substancial L20/2009 la tria
+# a la pantalla seguent).
+function _LlicLlistaTeFasesLlarga($fases) {
+    foreach ($f in @($fases)) { if (_LlicEsFaseLlarga ([string]$f.Clau)) { return $true } }
+    return $false
+}
+
+# Es una de les tres fases de l'informe llarg? Funcio PURA.
+function _LlicEsFaseLlarga([string]$fase) {
+    foreach ($f in @(_LlicFases)) { if ([string]$f.Clau -eq $fase) { return $true } }
+    return $false
+}
+
+# EL QUE ES RECUPERA d'un "Recuperar dades ultim informe" (lastreport, del JSON
+# o en memoria) per a l'assistent: els punts de REQ1 triats i els seus camps.
+# Torna @{ Keys; Vals } o $null si no en porta. PURA.
+function _LlicRecuperatPunts($rep) {
+    if ($null -eq $rep) { return $null }
+    $m = ConvertTo-Mapa $rep
+    if ($null -eq $m['SelectedKeys']) { return $null }
+    $keys = @(@($m['SelectedKeys']) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | ForEach-Object { [string]$_ })
+    return @{ Keys = $keys; Vals = (ConvertTo-Mapa $m['FieldValues']) }
+}
+
 function _LlicTotesLesFases {
     $out = New-Object System.Collections.ArrayList
     foreach ($f in @(_LlicFases)) { [void]$out.Add($f) }
@@ -818,7 +844,13 @@ function _LlicActorsPerDefecte($actors, $abans) {
 # ("...sota les condicions que es determinen en els seguents informes (adjunts a
 # continuacio):") i a sota hi van els actors que les posen. Hi ha condicions
 # quan s'ha marcat com a minim un actor al pas de les condicions.
-function _LlicConclusioText([string]$fase, [bool]$ambCondicions) {
+#
+# LA MODIFICACIO SUBSTANCIAL DE LA LLEI 20/2009 ($modSubst, desembre 2026) es
+# una llicencia sencera, pero el favorable no informa "l'activitat" sino "la
+# modificacio substancial de l'activitat": les seves entrades son les de la
+# fase amb 'ms-' davant (ms-favorable-pre, ms-favorable-post-condicions...). Si
+# el cataleg no les porta, les de la llicencia. El requeriment es el mateix.
+function _LlicConclusioText([string]$fase, [bool]$ambCondicions, [bool]$modSubst = $false) {
     # EL TEXT VE DEL CATALEG, del grup 'LLIC' de '0 CONCLUSIONS.json', i el titol
     # de cada entrada es la CLAU DE LA FASE. Abans era al codi (_LlicFases), o
     # sigui que canviar una conclusio de llicencia volia dir tocar el programa
@@ -832,6 +864,7 @@ function _LlicConclusioText([string]$fase, [bool]$ambCondicions) {
     if ($null -eq $c) { return '' }
     $titols = @([string]$fase)
     if ($ambCondicions -and (_LlicAdmetCondicions $fase)) { $titols = @(([string]$fase + '-condicions'), [string]$fase) }
+    if ($modSubst) { $titols = @(@($titols | ForEach-Object { 'ms-' + $_ }) + $titols) }
     foreach ($t in $titols) {
         foreach ($x in @($c.Selectable)) {
             if ([string]$x.Title -eq $t) { return [string]$x.Body }
@@ -857,13 +890,17 @@ function _LlicTextDocumentacio([string]$tecnic, [string]$numCol, [string]$colleg
 # data al principi (aixi "Actualitzar base d'informes" el reconeix).
 # El nom NO porta el titular (l'usuari no el vol): data_fase_GIA. El titular ja
 # surt a la capcalera del document.
-function _LlicNomFitxer([datetime]$data, [string]$fase, [string]$idGia) {
+#
+# La Modificacio Substancial de la Llei 20/2009 ($modSubst) es una llicencia,
+# pero el fitxer no es diu "Llic": MS_Req1, MS_FavPre, MS_FavPost.
+function _LlicNomFitxer([datetime]$data, [string]$fase, [string]$idGia, [bool]$modSubst = $false) {
     $curt = switch ($fase) {
-        'favorable-pre'  { 'Llic_FavPre' }
-        'favorable-post' { 'Llic_FavPost' }
-        default          { 'Llic_Req1' }
+        'favorable-pre'  { 'FavPre' }
+        'favorable-post' { 'FavPost' }
+        default          { 'Req1' }
     }
-    return (_NomInformeFitxer $data $curt $idGia)
+    $prefix = if ($modSubst) { 'MS' } else { 'Llic' }
+    return (_NomInformeFitxer $data ($prefix + '_' + $curt) $idGia)
 }
 
 # Pas de la DOCUMENTACIO del tecnic redactor.

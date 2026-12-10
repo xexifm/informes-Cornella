@@ -73,9 +73,11 @@ function Main([switch]$SegonPla) {
             'emailtextos'    { Invoke-TextosCorreu }   # els textos de tots els correus (tria l'eina)
             'enviarcorreu'   { Invoke-EnviarCorreu }   # tria un informe qualsevol i n'envia el correu
             'llicencia'  { Invoke-LlicenciaWizard (_LlicFases) (_LlicTitolAssistent $false) }
-            # MNS / Transmissio: el MATEIX assistent, nomes que amb les seves fases.
-            # Comparteixen capcalera, tramit i base de dades amb Llicencia.
-            'mnstrans' { Invoke-LlicenciaWizard (_MnsFases) (_LlicTitolAssistent $true) }
+            # Modificacio / Transmissio: el MATEIX assistent, nomes que amb les
+            # seves fases (_ModFases). Comparteixen capcalera, tramit i base de
+            # dades amb Llicencia; la Modificacio Substancial L20/2009 hi passa
+            # a les fases de Llicencia.
+            'mnstrans' { Invoke-LlicenciaWizard (_ModFases) (_LlicTitolAssistent $true) }
             # El que es recorda de cada llicencia. El boto "Generar" d'una fila
             # tanca la base i obre l'assistent d'aquella activitat.
             'llicdb'     { $gen = Show-LlicenciaDb; if ($null -ne $gen) { Invoke-LlicenciaDesDeFitxa $gen } }
@@ -147,7 +149,8 @@ function Invoke-NouWizard {
             switch ($step) {
 
                 2 {
-                    $r = Get-HeaderData -preload $pre.Header
+                    # "Recuperar dades ultim informe": l'ultim d'AQUEST cataleg.
+                    $r = Get-HeaderData -preload $pre.Header -tipus ([string]$st.Cataleg.BaseName)
                     if ($r.Nav -eq 'back') { return 'menu' }   # enrere Pas 2 = tornar al menu
                     else {
                         $st.Header  = $r.Data
@@ -270,7 +273,7 @@ function Invoke-NouWizard {
                         SelectedKeys    = (Get-SelectedKeysFromResult $st.Selected)
                         FieldValues     = (Get-FieldValuesForSession $st.Fields)
                         ConclusionTexts = @($st.Conclusions | ForEach-Object { $_.Title })
-                    })
+                    }) ([string]$st.Cataleg.BaseName)
 
                     # L'informe, al Word de l'USUARI (Show-InformeAlUsuari, Motor.ps1).
                     Show-InformeAlUsuari $word $outPath

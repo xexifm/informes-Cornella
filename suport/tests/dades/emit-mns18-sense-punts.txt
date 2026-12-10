@@ -1,0 +1,11 @@
+BODY|En relació a la sol·licitud de Modificació NO Substancial presentada a l’Ajuntament de Cornellà de Llobregat on es justifiquen les següents modificacions:
+AIRE|item
+LLISTAPICS|
+AIRE|item
+BODY|i un cop avaluades seguint els criteris de l’article 53 del DECRET 131/2022, de 5 de juliol, del Reglament de la Llei de facilitació de l’activitat econòmica:
+AIRE|item
+BODY|**S’informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions en relació a aquest tràmit.**
+AIRE|item
+SEPARA|
+CONCL|Ho poso al seu coneixement als efectes oportuns,
+CONCL|Cornellà de Llobregat,

@@ -5,7 +5,7 @@
  "nodes": [
   {
    "tipus": "seccio",
-   "titol": "Modificació NO Substancial",
+   "titol": "Modificació NO Substancial L20/2009",
    "clau": "mns",
    "cos": [],
    "fills": [
@@ -87,6 +87,224 @@
        "runs": [
         {
          "t": "S’informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions en relació a aquest tràmit i sota les condicions que es determinen en els següents informes (adjunts a continuació):",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "condicions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "i sota les condicions que es determinen en els següents informes (adjunts a continuació):",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    }
+   ]
+  },
+  {
+   "tipus": "seccio",
+   "titol": "Modificació NO Substancial L18/2020",
+   "clau": "mns18",
+   "cos": [],
+   "fills": [
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "En relació a la sol·licitud de Modificació NO Substancial presentada a l’Ajuntament de Cornellà de Llobregat on es justifiquen les següents modificacions:"
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "item",
+     "titol": "",
+     "clau": "llista",
+     "cos": [],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "i un cop avaluades seguint els criteris de l’article 53 del DECRET 131/2022, de 5 de juliol, del Reglament de la Llei de facilitació de l’activitat econòmica:"
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "amb-observacions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació NO substancial presentada amb les següents observacions:",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "sense-observacions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions en relació a aquest tràmit.",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "sense-observacions-condicions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions en relació a aquest tràmit i sota les condicions que es determinen en els següents informes (adjunts a continuació):",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "condicions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "i sota les condicions que es determinen en els següents informes (adjunts a continuació):",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    }
+   ]
+  },
+  {
+   "tipus": "seccio",
+   "titol": "Modificació Substancial L18/2020",
+   "clau": "ms18",
+   "cos": [],
+   "fills": [
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "En relació a la sol·licitud de Modificació Substancial presentada a l’Ajuntament de Cornellà de Llobregat on es justifiquen les següents modificacions:"
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "item",
+     "titol": "",
+     "clau": "llista",
+     "cos": [],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "i un cop avaluades seguint els criteris de l’article 53 del DECRET 131/2022, de 5 de juliol, del Reglament de la Llei de facilitació de l’activitat econòmica:"
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "amb-observacions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació Substancial presentada amb les següents observacions:",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "sense-observacions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació Substancial presentada sense més observacions en relació a aquest tràmit.",
+         "b": true
+        }
+       ]
+      }
+     ],
+     "fills": []
+    },
+    {
+     "tipus": "text",
+     "titol": "",
+     "clau": "sense-observacions-condicions",
+     "cos": [
+      {
+       "runs": [
+        {
+         "t": "S’informa FAVORABLEMENT de la Modificació Substancial presentada sense més observacions en relació a aquest tràmit i sota les condicions que es determinen en els següents informes (adjunts a continuació):",
          "b": true
         }
        ]

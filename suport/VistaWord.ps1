@@ -151,7 +151,7 @@ function _VistaActExtrTitol([string]$h2) {
 #
 # Els punts surten de _LlicPuntsPerBloc, o sigui de la MATEIXA funcio que munta
 # l'informe: la vista no pot dir una cosa i el document una altra.
-# La vista dels dos informes CURTS de llicencia (MNSTRANS.json). Ensenya cada un
+# La vista dels informes CURTS de "Modificacio / Transmissio" (MNSTRANS.json). Ensenya cada un
 # amb les DUES variants -amb observacions i sense-, que es l'unica cosa que hi
 # canvia, i marca on va la llista que l'usuari omple al Word.
 function Build-MnsVistaBlocs($cat) {
@@ -159,9 +159,10 @@ function Build-MnsVistaBlocs($cat) {
     foreach ($f in @(_MnsFases)) {
         [void]$b.Add(@{ T = 'seccio'; Text = [string]$f.Nom })
         [void]$b.Add(@{ T = 'aire'; Clau = 'seccio' })
-        # Les variants amb CONDICIONS nomes son de la MNS (octubre 2026).
+        # Les variants amb CONDICIONS nomes son de les modificacions (octubre
+        # 2026; les de la Llei 18/2020, desembre 2026), no de la Transmissio.
         $variants = @(@{ Amb = $false; Cond = $false; Nom = 'sense observacions' }, @{ Amb = $true; Cond = $false; Nom = 'amb observacions' })
-        if ([string]$f.Clau -eq 'mns') {
+        if (_MnsAdmetCondicions ([string]$f.Clau)) {
             $variants += @(@{ Amb = $false; Cond = $true; Nom = 'sense observacions, amb condicions' },
                            @{ Amb = $true; Cond = $true; Nom = 'amb observacions, amb condicions' })
         }
@@ -172,7 +173,7 @@ function Build-MnsVistaBlocs($cat) {
             if ([bool]$v.Amb -and [bool]$v.Cond) {
                 # La linia que va darrere dels punts de REQ1.
                 $lin = _MnsLiniesNode $cat ([string]$f.Clau) 'condicions'
-                if ($null -eq $lin) { $lin = @((_MnsTextCondicions 'condicions')) }
+                if ($null -eq $lin) { $lin = @((_MnsTextCondicions 'condicions' ([string]$f.Clau))) }
                 $pars += @(@{ Tipus = 'text'; Linies = @('//(els punts de REQ1 triats)//') }, @{ Tipus = 'text'; Linies = @($lin) })
             }
             foreach ($p in $pars) {

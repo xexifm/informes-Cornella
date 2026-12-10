@@ -291,7 +291,9 @@ function Select-Mode {
     $icoExt = [System.Char]::ConvertFromUtf32(0x1F3AA)   # 🎪
     $icoLlic = [System.Char]::ConvertFromUtf32(0x1F4DC)  # rotlle: llicencia
     $icoMns  = [System.Char]::ConvertFromUtf32(0x1F504)  # fletxes: modificacio / transmissio
-    $mnsNom  = ('Modificaci' + $oG + ' No Substancial / Transmissi' + $oG)
+    # Des del desembre de 2026, "Modificacio / Transmissio": no substancials i
+    # substancials, de la Llei 20/2009 i de la 18/2020 (_ModFases).
+    $mnsNom  = (_MnsNomMenu)
 
     # Menu ORDENAT. Cada entrada: Action, Label (nom amic), Sub (descripcio
     # curta en gris), Icon (emoji del xip), Doc (xip del document a la dreta) i,
@@ -315,7 +317,7 @@ function Select-Mode {
     # Llicencia (el pas 1 oferia les cinc fases juntes) i no es veia des del
     # menu. Comparteixen capcalera, tramit i base de dades amb Llicencia -per
     # aixo passen pel mateix assistent-, pero son informes a part.
-    [void]$menu.Add(@{ Action='mnstrans'; Label=$mnsNom; Sub='Informes curts'; Icon=$icoMns; Doc='MNSTRANS'; Cataleg=$null })
+    [void]$menu.Add(@{ Action='mnstrans'; Label=$mnsNom; Sub=('No substancial, substancial i transmissi' + $oG); Icon=$icoMns; Doc='MNSTRANS'; Cataleg=$null })
     if ($byName.ContainsKey('TERMINI')) { [void]$menu.Add(@{ Action='nou'; Label=$ampliacio; Sub='Informe de cos fix'; Icon=$icoTer; Doc='TERMINI'; Cataleg=$byName['TERMINI'] }) }
     # Qualsevol altre cataleg no llistat (p.ex. un REQ2 nou) s'afegeix al final.
     foreach ($c in $catalegs) {

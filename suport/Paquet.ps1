@@ -168,7 +168,7 @@ function Invoke-GenerateFromPaquet($paquetPath) {
             SelectedKeys    = (Get-SelectedKeysFromResult $selected)
             FieldValues     = (Get-FieldValuesForSession $fields)
             ConclusionTexts = $conclusionTitles
-        })
+        }) ([string]$catName)
 
         Write-Host "Informe generat: $outPath"
         return $outPath

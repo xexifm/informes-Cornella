@@ -191,6 +191,9 @@ AssertEq $k.Breu 'Requeriment' 'nomes el NO (triat) -> Requeriment, no plantilla
 Write-Host "`n--- InformesClassificacio.ps1: _TipusInforme ---"
 AssertEq (_TipusInforme "S${ap}informa favorablement a l${ap}espera de rebre la citada documentació en els terminis de temps especificats." 'x.docx' '') 'llicfav' 'favorable-pre de llicencia -> llicfav'
 AssertEq (_TipusInforme "S${ap}informa favorablement l${ap}activitat i es dóna per tancat l${ap}expedient." 'x.docx' '') 'llicfav' 'favorable-post de llicencia -> llicfav'
+# La Modificacio Substancial de la Llei 20/2009 es una llicencia (desembre 2026).
+AssertEq (_TipusInforme "S${ap}informa favorablement la modificació substancial de l${ap}activitat i es dóna per tancat l${ap}expedient." 'x.docx' '') 'llicfav' 'favorable-post de modificacio substancial L20/2009 -> llicfav'
+AssertEq (_TipusInforme "S${ap}informa favorablement la modificació substancial de l${ap}activitat a l${ap}espera de rebre la citada documentació." 'x.docx' '') 'llicfav' 'favorable-pre de modificacio substancial L20/2009 -> llicfav'
 AssertEq (_TipusInforme "Vist l${ap}anterior i d${ap}haver realitzat la posterior visita d${ap}inspecció a l${ap}activitat s${ap}informa favorablement." 'x.docx' '') 'llicfav' 'favorable de llicencia antic (posterior visita d''inspeccio) -> llicfav'
 AssertEq (_TipusInforme "S${ap}informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions." 'x.docx' '') 'mns' 'MNS favorable -> mns'
 AssertEq (_TipusInforme "S${ap}informa FAVORABLEMENT de la Modificació substancial presentada." 'x.docx' '') 'mns' 'modificacio substancial favorable -> mns'
@@ -330,6 +333,10 @@ $k = _ClassificaInforme (@('CONCLUSIONS', "S${ap}informa favorablement a l${ap}e
 AssertEq "$($k.Breu)|$($k.Tipus)" ($Script:EstatFavorablePre + '|llicfav') 'favorable "a l''espera de rebre la documentacio" -> pre-llicencia'
 $k = _ClassificaInforme (@('CONCLUSIONS', "S${ap}informa favorablement l${ap}activitat i es dóna per tancat l${ap}expedient.") + $tail) 'x.docx' ''
 AssertEq $k.Breu $Script:EstatFavorablePost 'favorable "l''activitat i es dona per tancat" -> post-llicencia'
+$k = _ClassificaInforme (@('CONCLUSIONS', "S${ap}informa favorablement la modificació substancial de l${ap}activitat a l${ap}espera de rebre la citada documentació en els terminis especificats.") + $tail) 'x.docx' ''
+AssertEq "$($k.Breu)|$($k.Tipus)" ($Script:EstatFavorablePre + '|llicfav') 'modificacio substancial L20/2009 "a l''espera de rebre" -> pre-llicencia'
+$k = _ClassificaInforme (@('CONCLUSIONS', "S${ap}informa favorablement la modificació substancial de l${ap}activitat i es dóna per tancat l${ap}expedient.") + $tail) 'x.docx' ''
+AssertEq "$($k.Breu)|$($k.Tipus)" ($Script:EstatFavorablePost + '|llicfav') 'modificacio substancial L20/2009 "i es dona per tancat" -> post-llicencia'
 $k = _ClassificaInforme (@('CONCLUSIONS', "Vist l${ap}anterior i d${ap}haver realitzat la posterior visita d${ap}inspecció a l${ap}activitat s${ap}informa favorablement.") + $tail) 'x.docx' ''
 AssertEq $k.Breu $Script:EstatFavorablePost 'favorable antic "posterior visita d''inspeccio" -> post-llicencia'
 $k = _ClassificaInforme (@('CONCLUSIONS', "S${ap}informa FAVORABLEMENT de la Modificació NO substancial presentada sense més observacions.") + $tail) 'x.docx' ''

@@ -55,31 +55,49 @@ function _LlicObreIAvisa($word, [string]$out) {
 }
 
 # EL TITOL DE CADA ASSISTENT (el menu i la base de llicencies hi entren tots dos).
+# Des del desembre de 2026 el de les modificacions es diu "Modificacio /
+# Transmissio": ja no son nomes les no substancials.
 function _LlicTitolAssistent([bool]$mns) {
-    if ($mns) { return ('Modificaci' + [char]0x00F3 + ' NO Substancial / Transmissi' + [char]0x00F3 + ' - Pas 1') }
+    if ($mns) { return ((_MnsNomMenu) + ' - Pas 1') }
     return ('Llic' + [char]0x00E8 + 'ncia - Pas 1')
+}
+
+# El nom del menu i de l'assistent de les modificacions. Un sol lloc.
+function _MnsNomMenu {
+    return ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3)
 }
 
 # DES D'UNA FITXA DE LA BASE (boto "Generar" de Show-LlicenciaDb): l'assistent
 # que toca segons la fitxa, amb $gen de Get-LlicenciaGenerarDades.
+# Una fitxa d'una Modificacio Substancial L20/2009 (ModSubst) obre l'assistent
+# de les modificacions amb aquella opcio i la fase de llicencia ja triades.
 function Invoke-LlicenciaDesDeFitxa($gen) {
     if ($null -eq $gen) { return }
-    $fases = if ([bool]$gen.Mns) { _MnsFases } else { _LlicFases }
-    Invoke-LlicenciaWizard $fases (_LlicTitolAssistent ([bool]$gen.Mns)) $gen.Header ([string]$gen.Fase) ([bool]$gen.Prov)
+    $mod = ([bool]$gen.Mns -or [bool]$gen.ModSubst)
+    $fases = if ($mod) { _ModFases } else { _LlicFases }
+    Invoke-LlicenciaWizard $fases (_LlicTitolAssistent $mod) $gen.Header ([string]$gen.Fase) ([bool]$gen.Prov) ([bool]$gen.ModSubst)
 }
 
 # ----------------------------------------------------------------------------
 # PUNT D'ENTRADA (des del menu)
 # ----------------------------------------------------------------------------
 # $fases: quines fases ofereix aquest assistent. El menu principal en te DUES
-# entrades -Llicencia (_LlicFases) i Modificacio NO Substancial / Transmissio
-# (_MnsFases)- i totes dues passen per aqui: comparteixen capcalera, tramit i
+# entrades -Llicencia (_LlicFases) i Modificacio / Transmissio (_ModFases)- i
+# totes dues passen per aqui: comparteixen capcalera, tramit i
 # base de dades, i el que canvia es nomes el document que en surt.
-# $preHeader / $preFase / $preProv: l'assistent obert des d'una fitxa de la
-# base de llicencies (boto "Generar"): l'activitat, la fase i el tipus ja
-# triats. La capcalera es busca a l'Excel NOMES el primer cop que s'hi passa:
-# si l'usuari hi torna Enrere, el que hi hagi escrit mana.
-function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader = $null, [string]$preFase = '', $preProv = $null) {
+# $preHeader / $preFase / $preProv / $preModSubst: l'assistent obert des d'una
+# fitxa de la base de llicencies (boto "Generar"): l'activitat, la fase i el
+# tipus ja triats.
+#
+# LA MODIFICACIO SUBSTANCIAL L20/2009 (desembre 2026) es una opcio del menu de
+# les modificacions ('ms20', _MnsFaseLlicencia) que porta a la tria de fase de
+# LLICENCIA (pas 11) i a partir d'alla es l'informe llarg de sempre, amb
+# $st.ModSubst: el document en canvia el nom del fitxer i les conclusions
+# favorables. $st.Fase es SEMPRE una fase de llicencia; 'ms20' no s'hi desa mai.
+#
+# La capcalera es busca a l'Excel NOMES el primer cop que s'hi passa: si
+# l'usuari hi torna Enrere, el que hi hagi escrit mana.
+function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader = $null, [string]$preFase = '', $preProv = $null, [bool]$preModSubst = $false) {
     $llic = Read-LlicCataleg
     if ($null -eq $llic) {
         [System.Windows.Forms.MessageBox]::Show(
@@ -96,7 +114,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
     # La fase inicial surt de la llista d'AQUEST assistent, no d'un literal: la
     # de MNS/Transmissio no te cap 'requeriment'.
     $faseIni = if ($preFase) { $preFase } else { 'requeriment' }
-    $st = @{ Fase = (_LlicFasePerDefecte $(if ($null -ne $fases) { $fases } else { _LlicTotesLesFases }) $faseIni)
+    $llistaFases = if ($null -ne $fases) { $fases } else { _LlicTotesLesFases }
+    $faseSt = if ($preModSubst) { _LlicFasePerDefecte (_LlicFases) $faseIni } else { _LlicFasePerDefecte $llistaFases $faseIni }
+    $st = @{ Fase = $faseSt; ModSubst = [bool]$preModSubst
              Prov = [bool]$preProv; Tecnic = @{}
              HeaderPre = $preHeader; CercaHeader = ($null -ne $preHeader)
              # Els actors marcats al pas de les condicions. $null = encara no
@@ -117,16 +137,36 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
         while ($true) {
             switch ($step) {
                 1 {
-                    $r = Select-LlicFase $st.Fase $st.Prov $fases $titol
+                    $marca = if ($null -ne $fases -and -not (_LlicLlistaTeFasesLlarga $fases)) { _MnsNomMenu } else { '' }
+                    $selPas1 = if ($st.ModSubst) { [string](_MnsFaseLlicencia).Clau } else { $st.Fase }
+                    $r = Select-LlicFase $selPas1 $st.Prov $fases $titol $marca
                     if ($r.Nav -ne 'fwd') { return }
+                    # La Modificacio Substancial L20/2009: a triar la fase de
+                    # llicencia (pas 11). $st.Fase no es toca: si l'usuari torna
+                    # Enrere, hi trobara el que havia triat.
+                    if ([string]$r.Fase -eq [string](_MnsFaseLlicencia).Clau) { $st.ModSubst = $true; $step = 11; break }
+                    $st.ModSubst = $false
+                    $st.Fase = [string]$r.Fase
+                    $st.Prov = [bool]$r.Prov
+                    $step = 2
+                }
+                11 {
+                    # La MATEIXA pantalla del pas 1 de Llicencia, amb les tres
+                    # fases i la casella de la llicencia provisional.
+                    $mod = _MnsFaseLlicencia
+                    $r = Select-LlicFase (_LlicFasePerDefecte (_LlicFases) ([string]$st.Fase)) $st.Prov (_LlicFases) ([string]$mod.Nom + ' - Pas 1') ([string]$mod.Nom)
+                    if ($r.Nav -ne 'fwd') { $step = 1; break }
                     $st.Fase = [string]$r.Fase
                     $st.Prov = [bool]$r.Prov
                     $step = 2
                 }
                 2 {
-                    $r = Get-HeaderData -preload $st.HeaderPre -Cerca:([bool]$st.CercaHeader)
+                    # "Recuperar dades ultim informe" porta l'ultim informe
+                    # d'AQUEST tipus (_LlicTipusRecupera): abans portava l'ultim
+                    # de qualsevol, i des d'una MNS sortia un "Requeriment - Nou".
+                    $r = Get-HeaderData -preload $st.HeaderPre -Cerca:([bool]$st.CercaHeader) -tipus (_LlicTipusRecupera ([string]$st.Fase) ([bool]$st.ModSubst))
                     $st.CercaHeader = $false
-                    if ($r.Nav -eq 'back') { $step = 1; break }
+                    if ($r.Nav -eq 'back') { $step = $(if ($st.ModSubst) { 11 } else { 1 }); break }
                     $st.Header = $r.Data
                     $st.HeaderPre = $r.Data
                     # LA CLASSIFICACIO. La capcalera generica no en te camp (es
@@ -151,9 +191,16 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                                 'Llicencia', 'OK', 'Information') | Out-Null
                         }
                     }
-                    # ELS DOS INFORMES CURTS (Modificacio NO Substancial i
-                    # Transmissio) no tenen ni blocs de documentacio ni deficiencies
-                    # de projecte: nomes cal saber si hi ha observacions.
+                    # EL QUE ES VA RECUPERAR al pas 2 (l'ultim informe d'aquest
+                    # tipus): els punts de REQ1 i els seus camps. Despres de la
+                    # base de llicencies: l'usuari ho ha demanat expressament.
+                    if ($null -ne $r.Recovered) {
+                        $rec = _LlicRecuperatPunts $r.Recovered
+                        if ($null -ne $rec) { $st.ProjKeys = $rec.Keys; $st.ProjVals = $rec.Vals }
+                    }
+                    # ELS INFORMES CURTS (les modificacions i la Transmissio)
+                    # no tenen ni blocs de documentacio ni deficiencies de
+                    # projecte: nomes cal saber si hi ha observacions.
                     $step = if (_MnsEsFase ([string]$st.Fase)) { 20 } else { 3 }
                 }
                 20 {
@@ -164,6 +211,17 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                              "Sense el text no es pot fer aquest informe."),
                             'Llicencia', 'OK', 'Error') | Out-Null
                         return
+                    }
+                    # Un MNSTRANS.json d'abans de les modificacions de la Llei
+                    # 18/2020 no en porta el text: l'informe sortiria buit.
+                    if ($null -eq (_MnsSeccio $st.MnsCataleg ([string]$st.Fase))) {
+                        $nomF = [string]$st.Fase
+                        foreach ($f in @(_MnsFases)) { if ([string]$f.Clau -eq [string]$st.Fase) { $nomF = [string]$f.Nom } }
+                        [System.Windows.Forms.MessageBox]::Show(
+                            ("El cataleg MNSTRANS.json no porta el text de '" + $nomF + "'.`n`n" +
+                             "Fes 'Actualitzar.bat' per baixar-lo (o afegeix-hi la seccio des de l'editor de catalegs)."),
+                            (_MnsNomMenu), 'OK', 'Error') | Out-Null
+                        $step = 1; break
                     }
                     # QUINS PUNTS DE REQ1 S'HI ADJUNTEN. Amb la pantalla de
                     # sempre (Select-Items) i el cataleg SENCER de REQ1: aqui no
@@ -181,10 +239,11 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $st.ProjSel = $r.Data
                     $st.ProjKeys = Get-SelectedKeysFromResult $st.ProjSel
                     $st.ProjVals = Get-FieldValuesForSession $st.Fields
-                    # La MNS passa per les CONDICIONS (com els favorables de
-                    # llicencia); la Transmissio, no (l'usuari, octubre 2026).
+                    # Les modificacions passen per les CONDICIONS (com els
+                    # favorables de llicencia); la Transmissio, no (l'usuari,
+                    # octubre 2026).
                     $st.MnsAdjunts = @()
-                    if ([string]$st.Fase -eq 'mns') { $step = 21; break }
+                    if (_MnsAdmetCondicions ([string]$st.Fase)) { $step = 21; break }
                     $step = 22
                 }
                 21 {
@@ -209,7 +268,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $step = 22
                 }
                 22 {
-                    $actorsMns = if ([string]$st.Fase -eq 'mns' -and $null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
+                    $actorsMns = if ((_MnsAdmetCondicions ([string]$st.Fase)) -and $null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
                     if ($null -eq $word) { $word = New-WordApp }
                     $out = Build-MnsDocument $word @{
                         Fase = [string]$st.Fase
@@ -219,6 +278,19 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         Cataleg = $st.MnsCataleg
                         CondicionsActors = $actorsMns
                     }
+                    # Per al "Recuperar dades ultim informe" del pas 2, amb el
+                    # seu tipus (MNS, MNS18, MS18, TRANS). Abans aquests
+                    # informes no es desaven, i el boto portava el darrer
+                    # "Requeriment - Nou".
+                    Save-LastReport ([ordered]@{
+                        Version         = 1
+                        Timestamp       = (Get-Date).ToString('o')
+                        CatalegBaseName = 'MNSTRANS'
+                        Header          = $st.Header
+                        SelectedKeys    = @($st.ProjKeys)
+                        FieldValues     = (Get-FieldValuesForSession $st.Fields)
+                        ConclusionTexts = @()
+                    }) (_LlicTipusRecupera ([string]$st.Fase))
                     # Amb condicions, els ADJUNTS s'apunten a l'historial de la
                     # llicencia: es on "Word a PDF" els busca (pel nom del
                     # .docx) per ajuntar-los darrere. Nomes l'historial: la MNS
@@ -374,12 +446,13 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         Doc = $(if ($null -ne $st.Doc) { $st.Doc } else { @{ Text = ''; Items = @() } })
                         CondicionsActors = $actorsModel
                         Cataleg = $llic
+                        ModSubst = [bool]$st.ModSubst
                     }
                     $out = Build-LlicenciaDocument $word $model
                     # Es desa igual que a "Requeriment - Nou" perque el boto
-                    # "Recuperar dades ultim informe" del Pas 2 hi arribi. Les
-                    # claus desades son les de REQ1 (el bloc Projecte es el
-                    # mateix cataleg), o sigui que serveixen als dos fluxos.
+                    # "Recuperar dades ultim informe" del Pas 2 hi arribi, PERO
+                    # amb el seu tipus (LLIC o MS20): el boto d'una llicencia
+                    # ha de portar l'ultima llicencia, no l'ultim informe.
                     Save-LastReport ([ordered]@{
                         Version         = 1
                         Timestamp       = (Get-Date).ToString('o')
@@ -388,7 +461,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         SelectedKeys    = @($st.ProjKeys)
                         FieldValues     = (Get-FieldValuesForSession $st.Fields)
                         ConclusionTexts = @()
-                    })
+                    }) (_LlicTipusRecupera ([string]$st.Fase) ([bool]$st.ModSubst))
                     # ...i a la BASE DE DADES DE LLICENCIES, que es el que fa que
                     # el proper informe d'aquesta activitat surti ja omplert.
                     # Un error aqui no pot fer perdre l'informe, que ja esta fet.

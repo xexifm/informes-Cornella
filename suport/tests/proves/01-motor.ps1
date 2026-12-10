@@ -662,6 +662,17 @@ AssertEq (_SeguimentOutputName '2026-04-01_Req_JOSE PEREZ' ([datetime]'2026-11-2
 AssertEq (_FamiliaSeguiment $ptVella 6) 'MNS' '_FamiliaSeguiment: MNS'
 AssertEq (_FamiliaSeguiment @('INFORME', ('En relaci' + [char]0x00F3 + ' a la sol' + [char]0x00B7 + 'licitud de transmissi' + [char]0x00F3 + ' de la titularitat...'), '1. Neteja') 3) 'Trans' '_FamiliaSeguiment: Transmissio'
 AssertEq (_FamiliaSeguiment @('INFORME', 'S''han observat les seguents deficiencies:', '1. Neteja') 3) '' '_FamiliaSeguiment: un requeriment normal, sense prefix'
+# LES MODIFICACIONS DE LA LLEI 18/2020 (desembre 2026): es reconeixen pels
+# criteris de l'article 53 del Decret 131/2022, i NO porten el 59.1.d (que es de
+# la Llei 20/2009): el seguiment no l'hi ha de posar.
+$crit18 = ('i un cop avaluades seguint els criteris de l' + [char]0x2019 + 'article 53 del DECRET 131/2022, de 5 de juliol, del Reglament...:')
+$ptMns18 = @('INFORME', ('En relaci' + [char]0x00F3 + ' a la sol' + [char]0x00B7 + 'licitud de Modificaci' + [char]0x00F3 + ' NO Substancial presentada...'), 'Canvis', $crit18, '1. Neteja')
+$ptMs18 = @('INFORME', ('En relaci' + [char]0x00F3 + ' a la sol' + [char]0x00B7 + 'licitud de Modificaci' + [char]0x00F3 + ' Substancial presentada...'), 'Canvis', $crit18, '1. Neteja')
+AssertEq "$(_ModalitatModificacio $ptVella 6)|$(_ModalitatModificacio $ptMns18 5)|$(_ModalitatModificacio $ptMs18 5)" 'MNS|MNS18|MS18' '_ModalitatModificacio: MNS L20/2009, MNS L18/2020 i MS L18/2020'
+AssertEq (_EsInformeMns $ptMns18 5) $false 'Seguiment: la MNS de la Llei 18/2020 no es "una MNS" per al 59.1.d'
+AssertEq (_EsInformeMns $ptMs18 5) $false 'Seguiment: ...ni la substancial'
+AssertEq "$(_FamiliaSeguiment $ptMns18 5)|$(_FamiliaSeguiment $ptMs18 5)" 'MNS18|MS18' '_FamiliaSeguiment: el prefix de cada modificacio de la Llei 18/2020 (el de _MnsNomFitxer)'
+AssertEq (_ModalitatModificacio @('INFORME', 'S''han observat les seguents deficiencies:', ('1. Cal presentar una sol' + [char]0x00B7 + 'licitud de Modificaci' + [char]0x00F3 + ' Substancial'), $crit18) 3) '' '_ModalitatModificacio: un requeriment que en parla, no ho es'
 AssertEq (_SeguimentOutputName 'a/b:c' $d) '2026-06-05_Seguiment_a_b_c.docx' '_SeguimentOutputName saneja caracters il-legals'
 
 Write-Host "`n--- Seguiment: _BuildSeguimentModel ---"

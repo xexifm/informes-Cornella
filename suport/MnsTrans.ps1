@@ -1,7 +1,11 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  Dos informes curts de Llicencia: MODIFICACIO NO SUBSTANCIAL i TRANSMISSIO.
+  Els informes curts del menu "Modificacio / Transmissio": MODIFICACIO NO
+  SUBSTANCIAL (Llei 20/2009 i Llei 18/2020), MODIFICACIO SUBSTANCIAL (Llei
+  18/2020) i TRANSMISSIO. La Modificacio Substancial de la Llei 20/2009 tambe
+  surt en aquell menu, pero es una llicencia: la fa l'assistent de Llicencia
+  (_MnsFaseLlicencia).
 
 .DESCRIPTION
   Van dins de "Llicencia (Annex II / LL Prov)" perque comparteixen capcalera
@@ -64,28 +68,92 @@ function Read-MnsCataleg([string]$path = '') {
     return (Read-JsonFile $path)
 }
 
-# Les dues fases que aporta aquest modul, amb el mateix esquema que _LlicFases.
+# ELS INFORMES CURTS que aporta aquest modul, amb el mateix esquema que
+# _LlicFases. Cada un es una SECCIO de MNSTRANS.json amb la mateixa clau.
+#
+# LES DUES LLEIS (l'usuari, desembre 2026): la modificacio pot anar per la Llei
+# 20/2009 (els criteris de substancialitat de l'article 59.2) o per la Llei
+# 18/2020 (els criteris de l'article 53 del Decret 131/2022). El document es el
+# mateix -nomes canvia la frase dels criteris i, a la substancial, el nom del
+# tramit-, i per aixo cada combinacio es una seccio del cataleg i no un
+# interruptor al codi: l'usuari pot retocar cada text des de l'editor.
+#
+# 'mns' ES LA MNS DE LA LLEI 20/2009 i conserva la clau d'abans: hi ha fitxes a
+# la base de llicencies i historials que la porten.
 function _MnsFases {
+    $o = [char]0x00F3
     return @(
         [pscustomobject]@{
             Clau = 'mns'
-            Nom  = 'Modificaci' + [char]0x00F3 + ' NO Substancial'
-            Sub  = 'S' + [char]0x2019 + 'informa favorablement una modificaci' + [char]0x00F3 + ' que no es substancial'
+            Nom  = 'Modificaci' + $o + ' No Substancial L20/2009'
+            Sub  = 'Criteris de substancialitat de la Llei 20/2009 (article 59.2)'
             Curt = 'MNS'
         }
         [pscustomobject]@{
+            Clau = 'mns18'
+            Nom  = 'Modificaci' + $o + ' No Substancial L18/2020'
+            Sub  = 'Criteris de l' + [char]0x2019 + 'article 53 del Decret 131/2022'
+            Curt = 'MNS18'
+        }
+        [pscustomobject]@{
+            Clau = 'ms18'
+            Nom  = 'Modificaci' + $o + ' Substancial L18/2020'
+            Sub  = 'Criteris de l' + [char]0x2019 + 'article 53 del Decret 131/2022'
+            Curt = 'MS18'
+        }
+        [pscustomobject]@{
             Clau = 'trans'
-            Nom  = 'Transmissi' + [char]0x00F3
-            Sub  = 'Transmissi' + [char]0x00F3 + ' de la titularitat de l' + [char]0x2019 + 'activitat'
+            Nom  = 'Transmissi' + $o
+            Sub  = 'Transmissi' + $o + ' de la titularitat de l' + [char]0x2019 + 'activitat'
             Curt = 'Trans'
         }
     )
 }
 
-# Es una fase d'aquest modul? Funcio PURA.
+# LA MODIFICACIO SUBSTANCIAL DE LA LLEI 20/2009 NO ES UN INFORME CURT: es una
+# llicencia (Annex II / LL Prov) sencera -requeriment, favorable pre i post-,
+# i la fa l'assistent de Llicencia (l'usuari, desembre 2026). Al menu
+# "Modificacio / Transmissio" hi surt com una opcio mes; triar-la porta a la
+# tria de fase de Llicencia, i el document nomes en canvia el nom del fitxer
+# (MS_...) i les conclusions favorables (_LlicConclusioText).
+function _MnsFaseLlicencia {
+    return [pscustomobject]@{
+        Clau = 'ms20'
+        Nom  = 'Modificaci' + [char]0x00F3 + ' Substancial L20/2009'
+        Sub  = 'Com una llic' + [char]0x00E8 + 'ncia: requeriment, favorable pre i post'
+        Curt = 'MS'
+    }
+}
+
+# EL QUE OFEREIX EL MENU "Modificacio / Transmissio", en l'ordre que va donar
+# l'usuari. Funcio PURA.
+function _ModFases {
+    $curts = @(_MnsFases)
+    return @($curts[0], (_MnsFaseLlicencia), $curts[1], $curts[2], $curts[3])
+}
+
+# Es un informe CURT d'aquest modul? Funcio PURA. 'ms20' NO ho es: es una
+# llicencia.
 function _MnsEsFase([string]$fase) {
     foreach ($f in @(_MnsFases)) { if ([string]$f.Clau -eq [string]$fase) { return $true } }
     return $false
+}
+
+# Quins passen per les CONDICIONS (el pas de Select-LlicCondicions -Mns): les
+# tres modificacions curtes. La Transmissio, no (l'usuari, octubre 2026). PURA.
+function _MnsAdmetCondicions([string]$fase) {
+    return (@('mns', 'mns18', 'ms18') -contains [string]$fase)
+}
+
+# El TIPUS d'informe de "Recuperar dades ultim informe" (Save-LastReport /
+# Load-LastReport, Motor.ps1) de tot el que fa l'assistent de Llicencia. PURA.
+# Cada modificacio i la Transmissio son un tipus a part; les tres fases de la
+# llicencia, un de sol (requeriment -> pre -> post son el mateix expedient), i
+# la Modificacio Substancial L20/2009, un altre.
+function _LlicTipusRecupera([string]$fase, [bool]$modSubst = $false) {
+    if (_MnsEsFase $fase) { return ([string]$fase).ToUpper() }
+    if ($modSubst) { return 'MS20' }
+    return 'LLIC'
 }
 
 # La seccio del cataleg d'una fase (la clau del node = la clau de la fase).
@@ -123,10 +191,14 @@ function _MnsNodeEntra([string]$clau, [bool]$ambObservacions, [bool]$ambCondicio
 # Els textos de les condicions si el cataleg de l'usuari encara no els porta
 # (un MNSTRANS.json d'abans): val mes la frase d'aqui que un informe que anuncia
 # condicions sense dir-ho. Es el mateix text que hi ha al cataleg del repositori.
-function _MnsTextCondicions([string]$clau) {
+#
+# $fase: la Modificacio Substancial L18/2020 diu "Substancial", no "NO
+# substancial" (era l'unic text del tramit escrit aqui).
+function _MnsTextCondicions([string]$clau, [string]$fase = 'mns') {
     $c = 'sota les condicions que es determinen en els seg' + [char]0x00FC + 'ents informes (adjunts a continuaci' + [char]0x00F3 + '):'
     if ($clau -eq 'condicions') { return ('**i ' + $c + '**') }
-    return ('**S' + [char]0x2019 + 'informa FAVORABLEMENT de la Modificaci' + [char]0x00F3 + ' NO substancial presentada sense m' + [char]0x00E9 +
+    $tramit = if ([string]$fase -eq 'ms18') { 'Substancial' } else { 'NO substancial' }
+    return ('**S' + [char]0x2019 + 'informa FAVORABLEMENT de la Modificaci' + [char]0x00F3 + ' ' + $tramit + ' presentada sense m' + [char]0x00E9 +
             's observacions en relaci' + [char]0x00F3 + ' a aquest tr' + [char]0x00E0 + 'mit i ' + $c + '**')
 }
 
@@ -163,7 +235,7 @@ function _MnsParagrafs($cat, [string]$fase, [bool]$ambObservacions, [bool]$ambCo
     }
     # Un cataleg d'abans sense la frase de les condicions: la d'aqui.
     if ($ambCondicions -and -not $ambObservacions -and -not $teFraseCond) {
-        [void]$out.Add(@{ Tipus = 'text'; Linies = @((_MnsTextCondicions 'sense-observacions-condicions')); Condicions = $true })
+        [void]$out.Add(@{ Tipus = 'text'; Linies = @((_MnsTextCondicions 'sense-observacions-condicions' $fase)); Condicions = $true })
     }
     return $out.ToArray()
 }
@@ -172,11 +244,16 @@ function _MnsParagrafs($cat, [string]$fase, [bool]$ambObservacions, [bool]$ambCo
 # conclusions ja llegides del cataleg).
 #
 #   MNS       -> SEMPRE l'avis de l'article 59.1.d: val per a qualsevol
-#                modificacio no substancial, hi hagi observacions o no.
+#                modificacio no substancial, hi hagi observacions o no. NOMES
+#                la de la Llei 20/2009 ('mns'): l'article 59.1.d es d'aquella
+#                llei, i a les de la Llei 18/2020 (no substancial i
+#                substancial) l'usuari no hi vol cap conclusio propia
+#                (desembre 2026).
 #   amb punts -> i la conclusio de REQUERIMENT de REQ1, la mateixa que fan
 #                servir els requeriments normals (no se'n fa cap copia).
 #
-# Si no en queda cap -Transmissio sense punts-, l'informe no porta bloc de
+# Si no en queda cap -Transmissio o modificacio L18/2020 sense punts-,
+# l'informe no porta bloc de
 # CONCLUSIONS: la conclusio ja es dins del text fix.
 function _MnsTriaConclusions($selMns, $selReq1, [string]$fase, [bool]$ambObservacions) {
     $out = New-Object System.Collections.ArrayList
@@ -236,7 +313,7 @@ function Build-MnsBlocs($model) {
     $seccions = @(@($model.Punts) | Where-Object { $null -ne $_ })
     $amb = ($seccions.Count -gt 0)
     $actorsCond = @(@($model.CondicionsActors) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-    $ambCond = ($actorsCond.Count -gt 0 -and [string]$model.Fase -eq 'mns')
+    $ambCond = ($actorsCond.Count -gt 0 -and (_MnsAdmetCondicions ([string]$model.Fase)))
 
     # CADA PARAGRAF DEL CATALEG ES UN ITEM, sigui text o llista, i despres de
     # cada un hi va l'aire d'un item (Format-Aire 'item': la bandera
@@ -268,7 +345,7 @@ function Build-MnsBlocs($model) {
     # Amb observacions, les condicions van DARRERE dels punts, en una linia nova.
     if ($amb -and $ambCond) {
         $lin = _MnsLiniesNode $model.Cataleg ([string]$model.Fase) 'condicions'
-        if ($null -eq $lin) { $lin = @((_MnsTextCondicions 'condicions')) }
+        if ($null -eq $lin) { $lin = @((_MnsTextCondicions 'condicions' ([string]$model.Fase))) }
         foreach ($l in @(Apply-FieldsToLines $lin $fields)) {
             foreach ($x in @(_BlocsDeLinia ([string]$l) $false)) { [void]$b.Add($x) }
         }
