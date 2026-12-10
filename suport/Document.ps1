@@ -116,9 +116,8 @@ function Build-Document($word, $header, $selectedSections, $fields, $conclusions
     $baseName = _GetOutputFileName $catalegName $header['ID_GIA']
     $cfg = $Script:ReportFormatConfig
 
-    # 0 CAPCALERA.docx pot portar tambe els blocs d'ACT_EXTR i de LLIC a sota;
-    # ens quedem nomes amb el generic ('' = el primer), que es el de REQ1,
-    # TERMINI i qualsevol cataleg nou.
+    # 0 CAPCALERA.docx porta tambe el bloc d'ACT_EXTR a sota; ens quedem nomes
+    # amb el generic ('' = el primer), el de tots els altres informes.
     return Write-InformeDocx $word $baseName '' $header {
         param($sel)
         _WriteCatalegBody $sel $cfg $selectedSections $fields $introText $isFixedBody $fixedBodyLines

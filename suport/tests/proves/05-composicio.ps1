@@ -739,7 +739,8 @@ if ((Test-Path -LiteralPath $mnsPath) -and (Test-Path -LiteralPath (Join-Path $G
             } catch { $petaM = $true; Write-Host ("    EXCEPCIO ($fM/$ambM): " + $_.Exception.Message) -ForegroundColor Red }
             AssertEq $petaM $false ($fM + '/' + $ambM + ': genera sense petar')
             $emM = @($global:emitCalls)
-            Assert ([bool]($emM -contains 'CAPCALERA|LLIC')) ($fM + ': fa servir la capcalera de Llicencia')
+            # La capcalera GENERAL: la de llicencia s'hi va fondre (desembre 2026).
+            Assert ([bool]($emM -contains 'CAPCALERA|')) ($fM + ': fa servir la capcalera general')
             # El tancament, SEMPRE, i del cataleg (va com a conclusio, com a REQ1).
             Assert ([bool]($emM | Where-Object { $_ -like 'CONCL|Ho poso al seu coneixement*' })) ($fM + '/' + $ambM + ': porta el tancament')
             Assert ([bool]($emM | Where-Object { $_ -like 'CONCL|Cornell* de Llobregat,' })) ($fM + '/' + $ambM + ': ...i la linia de Cornella')
@@ -976,10 +977,10 @@ if (Test-Path -LiteralPath $capDocx) {
     $capXml = _CapLlegeixDocumentXml $capDocx
     Assert (-not [string]::IsNullOrWhiteSpace($capXml)) 'capcalera: es llegeix el document.xml'
     $capBlocs = @(_CapBlocsDelXml $capXml)
-    AssertEq $capBlocs.Count 3 'capcalera: els tres blocs (generic, ACT_EXTR, LLIC)'
+    # Dos blocs: el de llicencia es va fondre amb el generic (desembre 2026).
+    AssertEq $capBlocs.Count 2 'capcalera: els dos blocs (generic, ACT_EXTR)'
     AssertEq ([string]$capBlocs[0].Clau) ''         'capcalera: el primer bloc es el generic'
     AssertEq ([string]$capBlocs[1].Clau) 'ACT_EXTR' 'capcalera: el segon, activitats extraordinaries'
-    AssertEq ([string]$capBlocs[2].Clau) 'LLIC'     'capcalera: el tercer, llicencia'
     # Cada bloc ha de portar els seus <<PLACEHOLDER>>: si un dia en desapareix
     # un, l'informe surt amb una linia BUIDA i ningu se n'assabenta.
     foreach ($bC in $capBlocs) {
@@ -1002,9 +1003,9 @@ if (Test-Path -LiteralPath $capDocx) {
         Assert (-not ($totN -like '*Nota:*'))     ('capcalera [' + [string]$bN.Clau + ']: cap "Nota:"')
         Assert (-not ($totN -like '*Ordenan*a relativa*')) ('capcalera [' + [string]$bN.Clau + ']: ...ni el text de l''Ordenanca')
     }
-    # LES TRES CAPCALERES SON LA MATEIXA amb desviacions: totes porten el
-    # departament, les linies de camp i l'INFORME, i les uniques diferencies
-    # son ASSUMPTE/Dates (act. extraordinaries) i Classificacio (llicencia).
+    # LES DUES CAPCALERES SON LA MATEIXA amb desviacions: totes dues porten el
+    # departament, les linies de camp i l'INFORME, i l'unica diferencia es
+    # ASSUMPTE/Dates (act. extraordinaries).
     foreach ($bN in $capBlocs) {
         $texts = @(@($bN.Linies) | Where-Object { [string]$_.Tipus -eq 'text' } | ForEach-Object { [string]$_.Valor })
         Assert ([bool]($texts -contains 'INFORME')) ('capcalera [' + [string]$bN.Clau + ']: hi ha l''INFORME')
@@ -1022,10 +1023,11 @@ if (Test-Path -LiteralPath $capDocx) {
     }
     # A quin informe s'aplica cada bloc (el que l'usuari no podia saber).
     AssertEq (@(_CapAplicaDe 'ACT_EXTR').Count) 1 '_CapAplicaDe: act. extraordinaries, un tipus'
-    AssertEq (@(_CapAplicaDe 'LLIC').Count) 2 '_CapAplicaDe: llicencia i el menu de Modificacio / Transmissio'
     Assert ([bool]((_CapAplicaDe '') -contains 'Requeriment - Nou (REQ1)')) '_CapAplicaDe: el generic, el requeriment'
+    Assert ([bool]((_CapAplicaDe '') -contains ('Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)'))) '_CapAplicaDe: el generic, tambe la llicencia'
+    Assert ([bool]((_CapAplicaDe '') -contains ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3))) '_CapAplicaDe: ...i Modificacio / Transmissio'
     # ...i sense la trampa de la coma dins d'un @(): cap element esmicolat.
-    foreach ($aC in @(@(_CapAplicaDe '') + @(_CapAplicaDe 'LLIC') + @(_CapAplicaDe 'ACT_EXTR'))) {
+    foreach ($aC in @(@(_CapAplicaDe '') + @(_CapAplicaDe 'ACT_EXTR'))) {
         Assert (([string]$aC).Length -gt 3) ('_CapAplicaDe: "' + $aC + '" no esta esmicolat')
     }
 
@@ -1070,7 +1072,7 @@ if (Test-Path -LiteralPath $capDocx) {
         $capDelDisc = Get-Content -LiteralPath $capJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json
         AssertEq (_CapAplicaAlXml $capXml $capDelDisc) $capXml 'capcalera: el JSON del repositori quadra amb el .docx'
         AssertEq ([string]$capDelDisc.familia) 'capcalera' 'capcalera: la familia del JSON'
-        AssertEq (@($capDelDisc.nodes).Count) 3 'capcalera: el JSON porta els tres blocs'
+        AssertEq (@($capDelDisc.nodes).Count) 2 'capcalera: el JSON porta els dos blocs'
     }
 }
 # EL JSON MANA I EL .docx ES DERIVA: afegir una linia al JSON l'ha de fer
@@ -1110,7 +1112,7 @@ if (Test-Path -LiteralPath $capDocx) {
 }
 
 # L'editor ensenya a quin informe s'aplica cada seccio (capcalera i conclusions).
-AssertEq (_Ed_AplicaText 'capcalera' @{ tipus='seccio'; clau='LLIC'; titol='x' }) ((_CapAplicaDe 'LLIC') -join ', ') '_Ed_AplicaText: capcalera de llicencia'
+AssertEq (_Ed_AplicaText 'capcalera' @{ tipus='seccio'; clau='ACT_EXTR'; titol='x' }) ((_CapAplicaDe 'ACT_EXTR') -join ', ') '_Ed_AplicaText: capcalera d''act. extraordinaries'
 AssertEq (_Ed_AplicaText 'conclusions' @{ tipus='seccio'; clau=''; titol='REQ1' }) 'Requeriment - Nou (REQ1)' '_Ed_AplicaText: conclusions de REQ1'
 AssertEq (_Ed_AplicaText 'cataleg' @{ tipus='seccio'; clau=''; titol='X' }) '' '_Ed_AplicaText: als catalegs normals, res'
 AssertEq (_Ed_AplicaText 'capcalera' @{ tipus='etiqueta'; clau='p1'; titol='ID GIA:' }) '' '_Ed_AplicaText: nomes a les seccions'
@@ -1396,12 +1398,12 @@ Write-Host "`n--- Write-InformeDocx (la seqüencia compartida) ---"
 
     # Cami bo: el cos rep la Selection i el document es desa i es tanca un cop.
     $vist = $null
-    $ruta = Write-InformeDocx $wordW 'prova-motor.docx' 'LLIC' @{ ID_GIA = '1' } {
+    $ruta = Write-InformeDocx $wordW 'prova-motor.docx' 'ACT_EXTR' @{ ID_GIA = '1' } {
         param($sel)
         $script:_widSel = $sel
     }
     $vist = $script:_widSel
-    AssertEq $script:_widBloc 'LLIC' 'Write-InformeDocx: demana el bloc de capcalera que se li diu'
+    AssertEq $script:_widBloc 'ACT_EXTR' 'Write-InformeDocx: demana el bloc de capcalera que se li diu'
     Assert ($null -ne $vist) 'Write-InformeDocx: el cos rep la Selection'
     AssertEq $script:_widDesat 1 'Write-InformeDocx: desa el document un sol cop'
     AssertEq $script:_widTancat 1 'Write-InformeDocx: ...i el tanca un sol cop'
@@ -1751,7 +1753,7 @@ if (Test-Path -LiteralPath $capBlancPath) {
         $fi = if ($k -lt ($tallsB.Count - 1)) { $tallsB[$k + 1] - 1 } else { $parasB.Count }
         $blocsB += ,@($parasB[$ini..($fi - 1)])
     }
-    AssertEq $blocsB.Count 3 'Capcalera: la plantilla te tres blocs (generic, ACT_EXTR, LLIC)'
+    AssertEq $blocsB.Count 2 'Capcalera: la plantilla te dos blocs (generic, ACT_EXTR)'
     foreach ($b in $blocsB) {
         $q = @($b | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
         $darrer = if ($q.Count) { [string]$q[$q.Count - 1] } else { '' }

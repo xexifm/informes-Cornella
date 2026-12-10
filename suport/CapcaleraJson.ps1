@@ -24,11 +24,13 @@
   'word/document.xml' -es busquen els trossos i s'hi empalma- i el ZIP es
   reescriu conservant l'ordre i la compressio de cada entrada.
 
-  ELS BLOCS. El document en porta tres, un darrere l'altre, separats per un
+  ELS BLOCS. El document en porta dos, un darrere l'altre, separats per un
   paragraf amb el marcador [[CAP:X]]:
-    (cap marcador) -> el generic  : Requeriment - Nou, Ampliacio de termini...
+    (cap marcador) -> el generic  : Requeriment - Nou, Ampliacio de termini,
+                                    Llicencia, Modificacio / Transmissio...
     [[CAP:ACT_EXTR]]              : activitats extraordinaries
-    [[CAP:LLIC]]                  : llicencia (i els seus informes curts)
+  Hi havia un tercer, [[CAP:LLIC]], identic al generic: es va treure el
+  desembre de 2026 (una sola capcalera, que porta la classificacio).
   Select-CapcaleraBlock (Document.ps1) es queda amb el que toca i esborra els
   altres.
 
@@ -49,18 +51,17 @@ function _CapAplicaDe([string]$clau) {
         # '+' (vegeu CLAUDE.md). Sense ells, "Ampliaci' + [char]0xF3 + ' de..."
         # son TRES elements de la llista i el text surt esmicolat.
         'ACT_EXTR' { return @(('Activitats extraordin' + [char]0x00E0 + 'ries')) }
-        'LLIC'     { return @(('Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)'),
-                              ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3)) }
     }
     return @('Requeriment - Nou (REQ1)',
              ('Ampliaci' + [char]0x00F3 + ' de termini (TERMINI)'),
-             ('Controls peri' + [char]0x00F2 + 'dics'))
+             ('Controls peri' + [char]0x00F2 + 'dics'),
+             ('Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)'),
+             ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3))
 }
 
 function _CapTitolDe([string]$clau) {
     switch (([string]$clau).Trim().ToUpper()) {
         'ACT_EXTR' { return 'Capcalera - activitats extraordinaries' }
-        'LLIC'     { return 'Capcalera - llicencia' }
     }
     return 'Capcalera - general'
 }
