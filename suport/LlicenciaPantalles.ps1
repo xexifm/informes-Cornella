@@ -14,9 +14,11 @@
 # Pas 1: la FASE i si es llicencia provisional. Retorna @{ Nav; Fase; Prov }.
 # $fases: quines fases s'ofereixen. Des que la Modificacio NO Substancial i el
 # Transmissio tenen entrada propia al menu, cada familia ensenya NOMES les seves:
-# _LlicFases per a Llicencia i _MnsFases per a MNS/Transmissio. Amb $null les
-# ensenya totes (compatibilitat).
-function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = '') {
+# _LlicFases per a Llicencia i _ModFases per a Modificacio / Transmissio. Amb
+# $null les ensenya totes (compatibilitat).
+# $marca: el text de la banda granat (per defecte, el de Llicencia). Abans el
+# menu de les modificacions tambe hi deia "Llicencia (Annex II / LL Prov)".
+function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = '', [string]$marca = '') {
     $llista = if ($null -ne $fases) { @($fases) } else { @(_LlicTotesLesFases) }
     $form = _NewForm
     $form.Text = if ($titol) { $titol } else { 'Llic' + [char]0x00E8 + 'ncia - Pas 1' }
@@ -71,18 +73,23 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
     [void]$form.Controls.Add($lbl2)
 
     # La casella "Llicencia provisional" nomes te sentit a l'informe llarg: als
-    # dos curts no canvia res del document, i deixar-la activa nomes despista.
+    # curts no canvia res del document, i deixar-la activa nomes despista. Si
+    # la llista no porta CAP fase de l'informe llarg (el menu de les
+    # modificacions: la Modificacio Substancial L20/2009 la tria a la pantalla
+    # seguent), ni tan sols es veu.
     #
     # VA AQUI I NO MES AMUNT: .GetNewClosure() copia els VALORS del moment, o
     # sigui que una closure creada abans de $cbProv i $lbl2 se'ls quedaria a
     # $null (vegeu CLAUDE.md). I un clic en un radio dispara DOS esdeveniments
     # -el que es marca i el germa que es desmarca-, pero aqui es idempotent.
     $fnFase = @{}
+    $ambLlarga = [bool](_LlicLlistaTeFasesLlarga $llista)
     $fnFase.Refresca = {
-        $curta = $false
-        foreach ($k in @($radios.Keys)) { if ($radios[$k].Checked -and (_MnsEsFase $k)) { $curta = $true } }
+        $curta = $true
+        foreach ($k in @($radios.Keys)) { if ($radios[$k].Checked -and (_LlicEsFaseLlarga $k)) { $curta = $false } }
+        $cbProv.Visible = $ambLlarga
         $cbProv.Enabled = (-not $curta)
-        $lbl2.Visible = (-not $curta)
+        $lbl2.Visible = ($ambLlarga -and -not $curta)
     }.GetNewClosure()
     foreach ($k in @($radios.Keys)) {
         $radios[$k].add_CheckedChanged({ & $fnFase.Refresca }.GetNewClosure())
@@ -93,7 +100,7 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
     # la llicencia provisional (y=264, alt 32) els trepitjava. Ara surten del
     # peu real de $lbl2, o sigui que si hi afegim una fase o una linia de text
     # baixen sols i la finestra creix amb ells.
-    $yBotons = $lbl2.Bottom + 14
+    $yBotons = if ($ambLlarga) { $lbl2.Bottom + 14 } else { $y + 14 }
     $form.ClientSize = New-Object System.Drawing.Size(520, ($yBotons + 32 + 16))
 
     $res = @{ Nav = 'back' }
@@ -109,7 +116,8 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
 
     $btnBack.add_Click({ $form.Close() }.GetNewClosure())
 
-    [void](_AddBrandHeader $form ('Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)') 'Tria quin informe vols fer' 56)
+    $textMarca = if ($marca) { $marca } else { 'Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)' }
+    [void](_AddBrandHeader $form $textMarca 'Tria quin informe vols fer' 56)
     [void]$form.ShowDialog()
     $form.Dispose()
     return $res

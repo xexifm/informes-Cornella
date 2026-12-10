@@ -7,7 +7,8 @@
   Munta la pantalla amb les dades de l'activitat (ID GIA, expedient, adreca,
   titular, activitat, dates...), l'omple sola amb la cache de l'Excel
   (Activitats.ps1) quan escrius un ID GIA conegut, i en retorna els valors.
-  Tambe hi ha el boto "Recuperar dades ultim informe".
+  Tambe hi ha el boto "Recuperar dades ultim informe", que porta l'ultim
+  informe del MATEIX TIPUS (-tipus; Load-LastReport, Motor.ps1).
 
   Ve de Motor.ps1 (Step 2). Es dot-sourceja des d'alli: mateix ambit, mateix
   comportament.
@@ -235,8 +236,12 @@ function _PreloadHeaderControls($controls, $preload) {
 # s'hagues premut "Cercar"). Ho fa servir el boto "Generar" de la base de
 # llicencies: arriba NOMES amb l'activitat, i la resta de la capcalera ha de
 # sortir de l'Excel. Si l'Excel no la porta, es queda el que venia precarregat.
+#
+# -tipus: de quin tipus es l'informe que es fa (REQ1, TERMINI, LLIC, MNS...):
+# "Recuperar dades ultim informe" porta l'ultim d'AQUEST tipus. Abans portava
+# l'ultim de tots, i des d'una MNS sortia el darrer "Requeriment - Nou".
 function Get-HeaderData {
-    param($preload = $null, [switch]$Cerca)
+    param($preload = $null, [switch]$Cerca, [string]$tipus = '')
 
     # La base, UNA sola vegada per sessio i per fitxer (Get-ActivitatsCacheSessio,
     # Activitats.ps1): tornar al Pas 2 no reobre l'Excel. La fa servir tambe la
@@ -282,9 +287,9 @@ function Get-HeaderData {
     # conclusions) es precarreguen via $script:_recoveredReport, que Main llegeix.
     $script:_recoveredReport = $null
     $btnRecover.add_Click({
-        $rep = Load-LastReport
+        $rep = Load-LastReport $tipus
         if ($null -eq $rep) {
-            [System.Windows.Forms.MessageBox]::Show("No hi ha cap informe anterior desat.",'Sense dades','OK','Information') | Out-Null
+            [System.Windows.Forms.MessageBox]::Show("No hi ha cap informe anterior d'aquest tipus desat.",'Sense dades','OK','Information') | Out-Null
             return
         }
         if ($rep.Header) { _PreloadHeaderControls $controls $rep.Header }

@@ -104,8 +104,9 @@
   settings.json d'aquest ordinador (pantalla Configuracio).
 
   Estat a %LOCALAPPDATA%\InformesCornella\ (mai al repositori):
-    lastreport.json  dades de l'ULTIM informe generat amb exit, per poder-lo
-                     replicar des del Pas 2.
+    lastreport.json  dades de l'ULTIM informe generat amb exit (Enviar correu).
+    lastreport-tipus.json  l'ultim de CADA TIPUS d'informe, per poder-lo
+                     replicar des del Pas 2 ("Recuperar dades ultim informe").
     running.pid      PID de la instancia viva (instancia unica + perque
                      Actualitzar.bat pugui tancar el programa abans d'actualitzar).
     settings.json    rutes d'AQUEST ordinador (Settings.ps1).
@@ -636,6 +637,7 @@ $DriveDadesDir      = Join-Path $DriveBaseDir 'Dades'
 # informe generat amb exit, per poder-lo replicar des del Pas 2.
 $AppDataDir     = Join-Path $env:LOCALAPPDATA 'InformesCornella'
 $LastReportPath = Join-Path $AppDataDir 'lastreport.json'
+$LastReportTipusPath = Join-Path $AppDataDir 'lastreport-tipus.json'
 
 function Ensure-AppDataDir {
     if (-not (Test-Path -LiteralPath $AppDataDir)) {
@@ -801,22 +803,69 @@ function Close-WordApp($word) {
 #     "Header": { "ID_GIA": "...", ... },
 #     "SelectedKeys": [ "SectionTitle::ItemShort", ... ],
 #     "FieldValues":  { "nom": "valor", ... },
-#     "ConclusionTexts": [ "text1", ... ]
+#     "ConclusionTexts": [ "text1", ... ],
+#     "Tipus": "REQ1"      (el tipus de "Recuperar dades ultim informe")
 #   }
-
-function Save-LastReport($state) {
+# lastreport-tipus.json: { "<tipus>": <el mateix objecte>, ... }
+#
+# UN PER TIPUS D'INFORME (desembre 2026). L'usuari: "quan marco 'Recuperar
+# dades ultim informe' em marca l'ultim informe que he fet un 'Requeriment -
+# Nou'". Era UN sol fitxer per a tot, i nomes hi escrivien el Requeriment - Nou
+# i la Llicencia: des d'una MNS el boto portava el darrer requeriment. Ara
+# $tipus diu de quin es (el BaseName del cataleg -REQ1, TERMINI...- o el de
+# _LlicTipusRecupera: LLIC, MS20, MNS, MNS18, MS18, TRANS) i cada tipus te el
+# seu a lastreport-tipus.json.
+#
+# lastreport.json es queda com era -l'ultim de tots, sigui del tipus que sigui-
+# perque "Enviar correu" n'aprofita la capcalera (EnviarCorreu.ps1).
+function Save-LastReport($state, [string]$tipus = '') {
     try {
         Ensure-AppDataDir
         $state.Version   = 1
         $state.Timestamp = (Get-Date).ToString('o')
+        if ($tipus) { $state.Tipus = $tipus }
         Write-JsonFile $LastReportPath $state 10
+        if ($tipus) {
+            $map = Set-LastReportTipus (Read-JsonFile $LastReportTipusPath) $tipus $state
+            Write-JsonFile $LastReportTipusPath $map 12
+        }
     } catch {
         # Si no podem desar, no es un error fatal. Continuem en silenci.
     }
 }
 
-function Load-LastReport {
-    return (Read-JsonFile $LastReportPath)
+# Sense $tipus, l'ultim de tots (el d'"Enviar correu"); amb $tipus, l'ultim
+# d'AQUELL tipus o $null.
+function Load-LastReport([string]$tipus = '') {
+    $ultim = Read-JsonFile $LastReportPath
+    if (-not $tipus) { return $ultim }
+    return (Get-LastReportTipus (Read-JsonFile $LastReportTipusPath) $tipus $ultim)
+}
+
+# El mapa tipus -> informe amb el d'aquest tipus posat. PURA (en fa una copia:
+# el que arriba pot ser el PSCustomObject del JSON).
+function Set-LastReportTipus($map, [string]$tipus, $state) {
+    $out = [ordered]@{}
+    $m = ConvertTo-Mapa $map
+    foreach ($k in @($m.Keys | Sort-Object)) { $out[[string]$k] = $m[$k] }
+    $out[$tipus] = $state
+    return $out
+}
+
+# L'ultim informe d'un tipus. PURA.
+#
+# Si el mapa encara no el porta (la primera vegada despres d'aquest canvi), val
+# lastreport.json NOMES si es d'aquest tipus: el seu 'Tipus' o, en un de vell,
+# el cataleg (REQ1, TERMINI, LLIC... que eren els unics que s'hi desaven, i
+# per als dos assistents que ho feien coincideix amb el tipus d'ara).
+function Get-LastReportTipus($map, [string]$tipus, $ultim = $null) {
+    $m = ConvertTo-Mapa $map
+    if ($m.ContainsKey($tipus) -and $null -ne $m[$tipus]) { return $m[$tipus] }
+    if ($null -eq $ultim) { return $null }
+    $u = ConvertTo-Mapa $ultim
+    $deQui = if (-not [string]::IsNullOrWhiteSpace([string]$u['Tipus'])) { [string]$u['Tipus'] } else { [string]$u['CatalegBaseName'] }
+    if ($deQui -eq $tipus) { return $ultim }
+    return $null
 }
 
 # Construeix la clau "Seccio::Item" o "Seccio::Item::Fill" usada per

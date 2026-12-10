@@ -388,7 +388,7 @@ function _Ed_DocList {
         'ACT_EXTR_REQ' = 'ACT_EXTR_REQ ' + [char]0x2014 + ' Requeriment act. extraordin' + [char]0x00E0 + 'ria'
         'ACT_EXTR_FAV' = 'ACT_EXTR_FAV ' + [char]0x2014 + ' Informe favorable act. extraordin' + [char]0x00E0 + 'ria'
         '0 CAPCALERA'  = '0 CAPCALERA ' + [char]0x2014 + ' Cap' + [char]0x00E7 + 'alera dels informes'
-        'MNSTRANS'      = 'MNSTRANS ' + [char]0x2014 + ' Modificaci' + [char]0x00F3 + ' NO Substancial i Transmissi' + [char]0x00F3
+        'MNSTRANS'      = 'MNSTRANS ' + [char]0x2014 + ' Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3
     }
     $out = New-Object System.Collections.ArrayList
     if (-not (Test-Path -LiteralPath $EstructuralsDir)) { return $out }

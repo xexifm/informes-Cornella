@@ -106,7 +106,13 @@ FOTOGRÀFIC** amb les fotos en l'ordre de la llista, cadascuna amb «Foto 1»,
 «Foto 2»… a sota. Dues verticals seguides van de costat (6 cm cadascuna) i les
 horitzontals fan 12 cm d'ample. Les fotos es redueixen (1.600 px, JPEG) perquè
 el `.docx` no pesi; els originals no es toquen.
-Al Pas 2 hi ha **Recuperar dades últim informe** per clonar l'anterior.
+Al Pas 2 hi ha **Recuperar dades últim informe** per clonar l'anterior **del
+mateix tipus**: des d'un Requeriment - Nou porta l'últim Requeriment - Nou; des
+d'una Ampliació de termini, l'última ampliació; des de Llicència, l'última
+llicència, i cada modificació i la Transmissió, la seva. (Abans portava l'últim
+informe fos del tipus que fos.) El Seguiment i les Activitats extraordinàries no
+tenen aquest botó: el Seguiment parteix d'un informe que ja tries, i les
+extraordinàries tenen el seu propi registre.
 
 **Si hi ha un requeriment anterior sense resposta**, marca *Requeriment pendent →
 Anterior requeriment*. L'informe surt en dos blocs ben separats:
@@ -139,15 +145,16 @@ regeneren amb les del grup **SEGUIMENT**.
 
 Botó **📜 Llicència (Annex II / LL Prov)**. És el tràmit de llicència d'activitat
 de l'Annex II de la Llei 20/2009 i el de llicència provisional. **No és un
-informe, són cinc**, i tries quin fas al primer pas:
+informe, són tres**, i tries quin fas al primer pas:
 
 | Informe | Com acaba |
 |------|-----------|
 | **Requeriment** | «Cal requerir l'esmena de les deficiències indicades…» |
 | **Favorable pre-llicència** | «S'informa favorablement a l'espera de rebre la citada documentació…» |
 | **Favorable post-llicència** | «S'informa favorablement l'activitat i es dóna per tancat l'expedient.» |
-| **Modificació NO Substancial** | informe curt, a part (vegeu més avall) |
-| **Transmissió** | informe curt, a part (vegeu més avall) |
+
+Les modificacions i la Transmissió tenen el seu botó, **Modificació /
+Transmissió** (vegeu més avall).
 
 Al mateix pas hi ha la casella **«Llicència provisional»**, que canvia el punt
 condicional del principi (compatibilitat urbanística) i afegeix l'**ANNEX 1** al
@@ -231,7 +238,7 @@ es perd la memòria per al següent.
 
 Cada fila de la llista té un botó **Generar**: fa l'informe següent d'aquella
 activitat sense haver de buscar-la. S'obre l'assistent de sempre (el de
-Llicència o el de Modificació No Substancial / Transmissió, segons la fitxa) amb la
+Llicència o el de Modificació / Transmissió, segons la fitxa) amb la
 fase de l'últim informe ja triada (canvia-la al Pas 1 si ara toca una altra) i,
 al Pas 2, l'ID GIA posat i la capçalera omplerta de l'Excel. La resta surt de
 la fitxa, com sempre. Si havies canviat alguna dada de la fitxa sense desar-la,
@@ -263,11 +270,21 @@ La **documentació del projecte** (el tècnic redactor i els documents signats) 
 **dalt de tot**, sota el títol `DOCUMENTACIÓ PROJECTE` i **fora de la
 numeració**; la numeració dels punts va seguida de cap a peus.
 
-#### Modificació NO Substancial i Transmissió
+#### Modificació / Transmissió
 
-Són dos informes **curts**, amb el seu botó al menú. Tenen la capçalera de
-Llicència i **només et pregunten una cosa: quins punts de REQ1 hi vols
-adjuntar** (la pantalla de sempre). Pots no marcar-ne cap.
+Botó **Modificació / Transmissió**. Al primer pas tries quin informe fas:
+
+| Informe | Què és |
+|---|---|
+| **Modificació No Substancial L20/2009** | informe curt, amb els criteris de substancialitat de la Llei 20/2009 (article 59.2) |
+| **Modificació Substancial L20/2009** | **una llicència sencera** (vegeu a sota) |
+| **Modificació No Substancial L18/2020** | informe curt, amb els criteris de l'article 53 del Decret 131/2022 |
+| **Modificació Substancial L18/2020** | el mateix que l'anterior, però «sol·licitud de Modificació Substancial» |
+| **Transmissió** | informe curt |
+
+Els quatre curts tenen la capçalera de Llicència i **només et pregunten una
+cosa: quins punts de REQ1 hi vols adjuntar** (la pantalla de sempre). Pots no
+marcar-ne cap.
 
 - **Amb algun punt** → l'informe diu «…amb les següents observacions:», hi posa
   els punts (amb el mateix format que un requeriment) i, a CONCLUSIONS, el text
@@ -275,13 +292,31 @@ adjuntar** (la pantalla de sempre). Pots no marcar-ne cap.
 - **Sense cap** → diu «…sense més observacions en relació a aquest tràmit.», sense
   cap número i sense el «Vist l'anterior, cal requerir l'esmena…».
 
-El fitxer es diu `AAAA-MM-DD_MNS_GIA n.docx` o `AAAA-MM-DD_TRANS_GIA n.docx`.
+El fitxer es diu `AAAA-MM-DD_MNS_…`, `MNS18_…`, `MS18_…` o `Trans_…` (`Req1` amb
+punts, `Fav` sense), seguit de `_GIA n.docx`.
 
-A la *Modificació NO Substancial* hi ha, a més, la llista de les modificacions
-justificades, que hi surt **sempre**.
+A les tres **modificacions curtes** hi ha, a més, la llista de les modificacions
+justificades, que hi surt **sempre**, i el pas de les **condicions** (com els
+favorables de llicència). La Transmissió no en porta.
 
-El text el pots canviar des de l'editor de catàlegs: hi ha un sol document per
-als dos, **`MNSTRANS.json`**.
+**Conclusions.** La *Modificació No Substancial L20/2009* porta sempre l'avís de
+l'article 59.1.d («…han de figurar a les posteriors actes dels controls
+periòdics»). Les de la **Llei 18/2020** no: només hi va la de requeriment si
+has marcat algun punt de REQ1. En fer el **Seguiment** d'una modificació de la
+Llei 18/2020 tampoc s'hi afegeix el 59.1.d.
+
+**La Modificació Substancial L20/2009** és com una *Llicència (Annex II / LL
+Prov)*: en triar-la, et pregunta si és el requeriment, el favorable pre o el
+post (i si és provisional), i a partir d'aquí és l'assistent de Llicència de
+sempre, amb la mateixa base de dades per activitat. Només canvien dues coses:
+
+- el fitxer es diu `MS_Req1`, `MS_FavPre` o `MS_FavPost` en lloc de `Llic_…`;
+- les conclusions favorables diuen «S'informa favorablement **la modificació
+  substancial de l'activitat**…» en lloc de «…l'activitat…» (les pots canviar a
+  `0 CONCLUSIONS.json`, grup LLIC, les que comencen per `ms-`).
+
+El text dels informes curts el pots canviar des de l'editor de catàlegs: hi ha
+un sol document per a tots, **`MNSTRANS.json`**, amb una secció per informe.
 
 > **D'on surt el text:** de **REQ1**, en viu. `LLIC.json` només hi afegeix el que
 > és propi de Llicència (els dos comentaris i el «Quan:»); si canvies un
@@ -1186,7 +1221,7 @@ Hi ha **tres blocs**, i l'editor et diu a quin informe va cadascun:
 |---|---|
 | Capçalera general | Requeriment - Nou, Ampliació de termini, Controls periòdics |
 | Capçalera d'activitats extraordinàries | Activitats extraordinàries |
-| Capçalera de llicència | Llicència, Modificació NO Substancial, Transmissió |
+| Capçalera de llicència | Llicència, Modificació / Transmissió |
 
 > Els `<<ID_GIA>>`, `<<TITULAR>>`, `<<ADRECA>>`… són els forats que omple el
 > programa: **no els esborris**. Una línia «Camp:» sense cap forat surt buida a

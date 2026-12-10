@@ -50,21 +50,43 @@ function _ConclusionsQueEsMantenen($paraTexts, [int]$startIndex, $frases) {
 # el seguiment l'ha de posar igualment (l'usuari, novembre 2026, amb la MNS del
 # GIA 341 de juliol). $primerReq: index 1-based del primer requeriment (0 =
 # cap). PURA.
+#
+# NOMES LA DE LA LLEI 20/2009 (desembre 2026): el 59.1.d es d'aquella llei, i
+# la MNS de la Llei 18/2020 -que es reconeix pels criteris de l'article 53 del
+# Decret 131/2022- no el porta ni l'ha de portar en fer-ne el seguiment.
 function _EsInformeMns($paraTexts, [int]$primerReq) {
-    if ($null -eq $paraTexts) { return $false }
+    return ((_ModalitatModificacio $paraTexts $primerReq) -eq 'MNS')
+}
+
+# QUINA MODIFICACIO es, pel text d'abans del primer requeriment: 'MNS' (no
+# substancial, Llei 20/2009), 'MNS18' (no substancial, Llei 18/2020), 'MS18'
+# (substancial, Llei 18/2020) o '' (no ho es). La substancial de la Llei
+# 20/2009 es una llicencia i no porta aquest text. PURA.
+function _ModalitatModificacio($paraTexts, [int]$primerReq) {
+    if ($null -eq $paraTexts) { return '' }
     $l = @($paraTexts)
     $fins = if ($primerReq -ge 1) { [math]::Min($primerReq - 1, $l.Count) } else { $l.Count }
+    $tram = ''; $l18 = $false
     for ($i = 0; $i -lt $fins; $i++) {
-        if ((_NormalitzaText ([string]$l[$i])) -match 'modificacio no substancial') { return $true }
+        $n = _NormalitzaText ([string]$l[$i])
+        if ($n -match 'decret 131/2022') { $l18 = $true }
+        if ($tram -eq '') {
+            if ($n -match 'modificacio no substancial') { $tram = 'MNS' }
+            elseif ($n -match 'sol.licitud de modificacio substancial') { $tram = 'MS' }
+        }
     }
-    return $false
+    if ($tram -eq 'MNS') { return $(if ($l18) { 'MNS18' } else { 'MNS' }) }
+    if ($tram -eq 'MS' -and $l18) { return 'MS18' }
+    return ''
 }
 
 # De quina familia es l'informe, per al nom del seguiment quan l'original no
-# porta "Req" (vegeu _SeguimentOutputName): 'MNS', 'Trans' o '' (un requeriment
-# normal). Pel text d'abans del primer requeriment, com _EsInformeMns. PURA.
+# porta "Req" (vegeu _SeguimentOutputName): 'MNS', 'MNS18', 'MS18', 'Trans' o
+# '' (un requeriment normal). Son els mateixos prefixos que posa _MnsNomFitxer.
+# Pel text d'abans del primer requeriment, com _EsInformeMns. PURA.
 function _FamiliaSeguiment($paraTexts, [int]$primerReq) {
-    if (_EsInformeMns $paraTexts $primerReq) { return 'MNS' }
+    $mod = _ModalitatModificacio $paraTexts $primerReq
+    if ($mod -ne '') { return $mod }
     $l = @($paraTexts)
     $fins = if ($primerReq -ge 1) { [math]::Min($primerReq - 1, $l.Count) } else { $l.Count }
     for ($i = 0; $i -lt $fins; $i++) {

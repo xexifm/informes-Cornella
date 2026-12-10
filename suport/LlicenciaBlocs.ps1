@@ -228,7 +228,9 @@ function _LlicBlocsPunts($punts, [ref]$n, $fields, [string]$estil, [scriptblock]
 #
 # $model porta tot el que ha triat l'usuari a l'assistent:
 #   Fase, EsProvisional, Header, Fields, Abans, Projecte, Despres, Doc,
-#   CondicionsActors (noms dels actors marcats), Cataleg.
+#   CondicionsActors (noms dels actors marcats), Cataleg i ModSubst (es una
+#   Modificacio Substancial de la Llei 20/2009: el mateix document, amb les
+#   conclusions favorables 'ms-' i el fitxer MS_...).
 function Build-LlicenciaBlocs($model) {
     $b = New-Object System.Collections.ArrayList
     $fields = $model.Fields
@@ -292,7 +294,7 @@ function Build-LlicenciaBlocs($model) {
     $ambCond = ($actorsCond.Count -gt 0 -and (_LlicAdmetCondicions $fase))
     [void]$b.Add(@{ T = 'aire'; Clau = 'conclusions' })
     [void]$b.Add(@{ T = 'conclusiocap'; Text = 'CONCLUSIONS' })
-    [void]$b.Add(@{ T = 'conclusio'; Text = (_LlicConclusioText $fase $ambCond) })
+    [void]$b.Add(@{ T = 'conclusio'; Text = (_LlicConclusioText $fase $ambCond ([bool]$model.ModSubst)) })
     if ($ambCond) { foreach ($x in @(_LlicBlocsActorsCondicions $actorsCond)) { [void]$b.Add($x) } }
     # El tancament: del cataleg, com tots els altres informes.
     foreach ($x in @(_BlocsTancament $fields)) { [void]$b.Add($x) }
@@ -307,7 +309,7 @@ function Build-LlicenciaBlocs($model) {
 # Composa l'informe sencer i el desa. Retorna la ruta.
 function Build-LlicenciaDocument($word, $model) {
     $header = $model.Header
-    $baseName = _LlicNomFitxer (Get-Date) ([string]$model.Fase) ([string]$header['ID_GIA'])
+    $baseName = _LlicNomFitxer (Get-Date) ([string]$model.Fase) ([string]$header['ID_GIA']) ([bool]$model.ModSubst)
     $blocs = Build-LlicenciaBlocs $model
     # La capcalera de LLICENCIA (porta la linia "Classificacio:"). Si el bloc no
     # hi es (0 CAPCALERA.docx encara sense actualitzar), Select-CapcaleraBlock es

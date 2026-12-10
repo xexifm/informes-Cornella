@@ -390,6 +390,18 @@ AssertEq "$($genV.Mns)|$($genV.Fase)" 'True|trans' 'Generar: una fitxa amb el no
 Assert ($null -eq (Get-LlicenciaGenerarDades $null)) 'Generar: sense fitxa -> $null'
 Assert ($null -eq (Get-LlicenciaGenerarDades ([pscustomobject]@{ IdGia = ' ' }))) 'Generar: sense ID GIA -> $null'
 Assert ((_LlicTitolAssistent $true).Contains('Transmissi') -and (_LlicTitolAssistent $false).StartsWith('Llic')) '_LlicTitolAssistent: el titol de cada assistent'
+AssertEq (_LlicTitolAssistent $true) ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3 + ' - Pas 1') '_LlicTitolAssistent: el menu es diu "Modificacio / Transmissio" (desembre 2026)'
+# LA MODIFICACIO SUBSTANCIAL L20/2009 a la base: la fitxa ho recorda, i "Generar"
+# obre l'assistent de les modificacions amb aquella opcio.
+$stMs = @{ Header = @{ ID_GIA = '90' }; Fase = 'favorable-pre'; ModSubst = $true; Prov = $false }
+$recMs = (ConvertTo-LlicenciaRecord $stMs @() | ConvertTo-Json -Depth 20) | ConvertFrom-Json
+$genMs = Get-LlicenciaGenerarDades $recMs
+AssertEq "$($genMs.Mns)|$($genMs.ModSubst)|$($genMs.Fase)" 'False|True|favorable-pre' 'Generar: una Modificacio Substancial L20/2009 (es una llicencia, pero ho recorda)'
+AssertEq "$((Get-LlicenciaGenerarDades $recJ).ModSubst)" 'False' 'Generar: una llicencia de sempre, no'
+AssertEq ([string](Get-LlicenciaResum $recMs).Fase) 'MS favorable-pre' 'la llista de la base: la fase d''una modificacio substancial porta "MS" davant'
+AssertEq ([string](Get-LlicenciaResum $recJ).Fase) 'favorable-pre' '...i la d''una llicencia, no'
+$genM18 = Get-LlicenciaGenerarDades ([pscustomobject]@{ IdGia = '79'; Fase = 'mns18'; Titular = 'X SL'; Header = $null })
+AssertEq "$($genM18.Mns)|$($genM18.Fase)" 'True|mns18' 'Generar: una fitxa de MNS L18/2020 obre l''assistent de les modificacions'
 # La cadena sencera: la pantalla torna el que diu el boto i Main obre l'assistent.
 $srcWizLl = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'Wizard.ps1') -Raw
 Assert ($srcWizLl -match "'llicdb'\s*\{\s*\`$gen = Show-LlicenciaDb;\s*if \(\`$null -ne \`$gen\) \{ Invoke-LlicenciaDesDeFitxa \`$gen \}") 'Generar: Main obre l''assistent amb el que torna la base'
@@ -515,11 +527,11 @@ AssertEq ([string](ConvertTo-Mapa $stD2['TecnicDocs'])['Projecte']['Id']) '97417
 # MODIFICACIO NO SUBSTANCIAL i TRANSMISSIO (MnsTrans.ps1 + MNSTRANS.json)
 # ---------------------------------------------------------------------------
 $fasesM = @(_MnsFases)
-AssertEq $fasesM.Count 2 '_MnsFases: els dos informes curts'
+AssertEq $fasesM.Count 4 '_MnsFases: els quatre informes curts (MNS L20, MNS L18, MS L18, Transmissio)'
 Assert ([bool](_MnsEsFase 'mns'))     '_MnsEsFase: la modificacio no substancial'
 Assert ([bool](_MnsEsFase 'trans'))   '_MnsEsFase: la transmissio'
 Assert (-not (_MnsEsFase 'requeriment')) '_MnsEsFase: el requeriment NO hi es'
-AssertEq (@(_LlicTotesLesFases).Count) 5 '_LlicTotesLesFases: 3 informes llargs + 2 curts'
+AssertEq (@(_LlicTotesLesFases).Count) 7 '_LlicTotesLesFases: 3 informes llargs + 4 curts'
 $clausF = @(@(_LlicTotesLesFases) | ForEach-Object { [string]$_.Clau })
 AssertEq (@($clausF | Select-Object -Unique).Count) $clausF.Count '_LlicTotesLesFases: cap clau repetida'
 
@@ -535,6 +547,23 @@ AssertEq (_MnsNomFitxer ([datetime]'2026-08-21') 'mns' '1457') '2026-08-21_MNS_F
 AssertEq (_MnsNomFitxer ([datetime]'2026-07-01') 'mns' '341' $true) '2026-07-01_MNS_Req1_GIA 341.docx' '_MnsNomFitxer: MNS amb observacions -> MNS_Req1 (el seguiment en fa el Req2)'
 AssertEq (_MnsNomFitxer ([datetime]'2026-08-21') 'trans' '1') '2026-08-21_Trans_Fav_GIA 1.docx' '_MnsNomFitxer: transmissio (Trans, sense "Llic": no es cap llicencia)'
 AssertEq (_MnsNomFitxer ([datetime]'2026-08-21') 'trans' '1' $true) '2026-08-21_Trans_Req1_GIA 1.docx' '_MnsNomFitxer: transmissio amb observacions -> Trans_Req1'
+AssertEq (_MnsNomFitxer ([datetime]'2026-12-10') 'mns18' '5') '2026-12-10_MNS18_Fav_GIA 5.docx' '_MnsNomFitxer: MNS L18/2020 -> MNS18_Fav'
+AssertEq (_MnsNomFitxer ([datetime]'2026-12-10') 'ms18' '5' $true) '2026-12-10_MS18_Req1_GIA 5.docx' '_MnsNomFitxer: MS L18/2020 amb observacions -> MS18_Req1'
+AssertEq (_LlicNomFitxer ([datetime]'2026-12-10') 'favorable-pre' '5' $true) '2026-12-10_MS_FavPre_GIA 5.docx' '_LlicNomFitxer: la Modificacio Substancial L20/2009 -> MS_FavPre'
+AssertEq (_LlicNomFitxer ([datetime]'2026-12-10') 'requeriment' '5' $true) '2026-12-10_MS_Req1_GIA 5.docx' '_LlicNomFitxer: ...i MS_Req1'
+AssertEq (_LlicNomFitxer ([datetime]'2026-12-10') 'favorable-post' '5') '2026-12-10_Llic_FavPost_GIA 5.docx' '_LlicNomFitxer: una llicencia, com sempre'
+
+# EL MENU "MODIFICACIO / TRANSMISSIO" (desembre 2026): l'ordre que va donar
+# l'usuari, i la Modificacio Substancial L20/2009 NO es un informe curt.
+AssertEq (@(_ModFases | ForEach-Object { [string]$_.Clau }) -join ',') 'mns,ms20,mns18,ms18,trans' '_ModFases: MNS L20, MS L20, MNS L18, MS L18, Transmissio'
+Assert (-not (_MnsEsFase 'ms20')) '_MnsEsFase: la Modificacio Substancial L20/2009 no (es una llicencia)'
+Assert (-not (_LlicLlistaTeFasesLlarga (_ModFases)) -and (_LlicLlistaTeFasesLlarga (_LlicFases))) '_LlicLlistaTeFasesLlarga: el menu de les modificacions no en porta cap (la casella de provisional no hi surt)'
+AssertEq ((@('mns', 'mns18', 'ms18', 'trans', 'ms20', 'requeriment') | ForEach-Object { [string][bool](_MnsAdmetCondicions $_) }) -join ',') 'True,True,True,False,False,False' '_MnsAdmetCondicions: les tres modificacions curtes, la Transmissio no'
+# EL TIPUS de "Recuperar dades ultim informe": un per a cada modificacio i la
+# Transmissio, un per a la llicencia (les tres fases) i un per a la MS L20/2009.
+$tipusR = @((_LlicTipusRecupera 'mns'), (_LlicTipusRecupera 'mns18'), (_LlicTipusRecupera 'ms18'), (_LlicTipusRecupera 'trans'),
+            (_LlicTipusRecupera 'requeriment'), (_LlicTipusRecupera 'favorable-post'), (_LlicTipusRecupera 'requeriment' $true), (_LlicTipusRecupera 'favorable-pre' $true))
+AssertEq ($tipusR -join ',') 'MNS,MNS18,MS18,TRANS,LLIC,LLIC,MS20,MS20' '_LlicTipusRecupera: cada tipus el seu'
 
 # QUINES CONCLUSIONS. Funcio PURA: es prova sense cataleg ni Word.
 $cMns  = @([pscustomobject]@{ Title = 'Actes dels controls periodics'; Body = '59.1.d...' })
@@ -566,7 +595,7 @@ Assert ($null -ne $catM) 'MNSTRANS.json: es valid'
 AssertEq ([string]$catM.familia) 'mnstrans' 'MNSTRANS.json: la familia'
 Assert ($null -eq (_MnsSeccio $catM 'no-existeix')) '_MnsSeccio: una clau desconeguda -> $null'
 
-foreach ($fM in @('mns', 'trans')) {
+foreach ($fM in @('mns', 'mns18', 'ms18', 'trans')) {
     $ambM   = @(_MnsParagrafs $catM $fM $true)
     $senseM = @(_MnsParagrafs $catM $fM $false)
     Assert ($ambM.Count -gt 0)   ($fM + ': amb punts, hi ha paragrafs')
@@ -606,6 +635,29 @@ foreach ($ambObsM in @($true, $false)) {
 # Al TRANSMISSIO no hi va: es una regla de la modificacio no substancial.
 Assert (-not ((@(@(_MnsParagrafs $catM 'trans' $true) | ForEach-Object { @($_.Linies) }) -join ' ') -like '*CRITERIS DE SUBSTANCIALITAT*')) 'trans: cap paragraf de criteris de substancialitat'
 AssertEq (@(_MnsParagrafs $null 'mns' $true).Count) 0 '_MnsParagrafs: sense cataleg, cap paragraf'
+# LES DE LA LLEI 18/2020 (desembre 2026): el mateix document que la MNS, amb
+# els criteris de l'article 53 del Decret 131/2022 en lloc dels de la Llei
+# 20/2009; la substancial, a mes, diu "Modificacio Substancial".
+$txM = { param($f, $amb) (@(_MnsParagrafs $catM $f $amb) | ForEach-Object { @($_.Linies) -join ' ' }) -join ' | ' }
+foreach ($f18 in @('mns18', 'ms18')) {
+    foreach ($amb18 in @($true, $false)) {
+        $t18 = & $txM $f18 $amb18
+        Assert ($t18 -like '*criteris de l*article 53 del DECRET 131/2022, de 5 de juliol, del Reglament de la Llei de facilitaci* de l*activitat econ*mica:*') ($f18 + ': els criteris de l''article 53 del Decret 131/2022')
+        Assert (-not ($t18 -like '*CRITERIS DE SUBSTANCIALITAT*') -and -not ($t18 -like '*20/2009*')) ($f18 + ': ...i res de la Llei 20/2009')
+        AssertEq (@(@(_MnsParagrafs $catM $f18 $amb18) | Where-Object { [string]$_.Tipus -eq 'llista' }).Count) 1 ($f18 + ': la llista de modificacions, com a la MNS')
+    }
+}
+Assert ((& $txM 'mns18' $true) -like 'En relaci* a la sol*licitud de Modificaci* NO Substancial presentada*') 'mns18: "sol.licitud de Modificacio NO Substancial"'
+Assert ((& $txM 'ms18' $true) -like 'En relaci* a la sol*licitud de Modificaci* Substancial presentada a l*Ajuntament*') 'ms18: "sol.licitud de Modificacio Substancial"'
+Assert (-not ((& $txM 'ms18' $true) -like '*no substancial*') -and -not ((& $txM 'ms18' $false) -like '*no substancial*')) 'ms18: enlloc diu "NO substancial" (tampoc a la frase favorable)'
+Assert ((& $txM 'ms18' $true) -like '*FAVORABLEMENT de la Modificaci* Substancial presentada amb les seg*ents observacions:*') 'ms18: la frase favorable amb observacions'
+Assert ((_MnsTextCondicions 'sense-observacions-condicions' 'ms18') -like '*Modificaci* Substancial presentada sense*' -and -not ((_MnsTextCondicions 'sense-observacions-condicions' 'ms18') -like '*NO substancial*')) '_MnsTextCondicions: la substancial no diu "NO substancial"'
+Assert ((_MnsTextCondicions 'sense-observacions-condicions') -like '*NO substancial*') '_MnsTextCondicions: la MNS, com sempre'
+# LES CONCLUSIONS: el 59.1.d nomes a la de la Llei 20/2009 (l'usuari, desembre 2026).
+AssertEq (@(_MnsTriaConclusions $cMns $cReq1 'mns18' $false).Count) 0 'MNS L18/2020 sense punts: cap conclusio propia'
+AssertEq (@(_MnsTriaConclusions $cMns $cReq1 'ms18' $false).Count) 0 'MS L18/2020 sense punts: cap conclusio propia'
+AssertEq (@(@(_MnsTriaConclusions $cMns $cReq1 'ms18' $true) | ForEach-Object { [string]$_.Title }) -join ',') 'Requeriment' 'MS L18/2020 amb punts: nomes la de REQUERIMENT'
+AssertEq (@(@(_MnsTriaConclusions $cMns $cReq1 'mns18' $true) | ForEach-Object { [string]$_.Title }) -join ',') 'Requeriment' 'MNS L18/2020 amb punts: nomes la de REQUERIMENT'
 
 # L'INFORME QUE VA ENVIAR L'USUARI (octubre 2026): cap punt marcat i deia "amb
 # les seguents observacions", amb un "1." buit i la conclusio de requeriment.
@@ -674,7 +726,7 @@ if ((Test-Path -LiteralPath $mnsPath) -and (Test-Path -LiteralPath (Join-Path $G
                ForEach-Object { _ItemKey $sec0M.Title $_.Short } | Select-Object -First 2)
     $secM = @(Build-SelectionFromKeys @($req1M.Sections) $clauM)
     Assert ($clauM.Count -ge 1) 'proves MNS: hi ha punts de REQ1 per triar'
-    foreach ($fM in @('mns', 'trans')) {
+    foreach ($fM in @('mns', 'mns18', 'ms18', 'trans')) {
         foreach ($ambM in @($true, $false)) {
             $global:emitCalls.Clear()
             $petaM = $false
@@ -706,6 +758,10 @@ if ((Test-Path -LiteralPath $mnsPath) -and (Test-Path -LiteralPath (Join-Path $G
             AssertEq ($capM.Count -gt 0) $volCap ($fM + '/' + $ambM + ': el bloc CONCLUSIONS surt nomes si te linies')
             if ($fM -eq 'mns') {
                 Assert ([bool]($emM | Where-Object { $_ -like 'CONCL|*59.1.d*' })) ($fM + '/' + $ambM + ': la MNS porta sempre l''avis del 59.1.d')
+            } else {
+                # El 59.1.d es de la Llei 20/2009: les modificacions de la Llei
+                # 18/2020 no el porten (l'usuari, desembre 2026).
+                Assert (-not ($emM | Where-Object { $_ -like 'CONCL|*59.1.d*' })) ($fM + '/' + $ambM + ': cap avis del 59.1.d')
             }
             if ($ambM) {
                 Assert ([bool]($emM | Where-Object { $_ -like 'CONCL|*cal requerir l*esmena*' })) ($fM + ': amb punts, la conclusio de REQUERIMENT')
@@ -845,6 +901,13 @@ Assert ($iObs -ge 0 -and $iUltPunt -gt $iObs -and $iCond -gt $iUltPunt -and $iCa
 AssertEq ((@($blA[$iCond + 2].Blocs))[0].Num + (@($blA[$iCond + 3].Blocs))[0].Num) 'a.b.' 'MNS amb observacions: la llista va sota "i sota les condicions"'
 $blN = @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = @() })
 Assert (-not ((& $txtDe $blN) -like '*sota les condicions*')) 'MNS sense cap condicio marcada: com abans (ni la frase ni la llista)'
+# Les de la Llei 18/2020 tambe porten condicions (son "el mateix que la MNS").
+foreach ($fC18 in @('mns18', 'ms18')) {
+    $tC18 = & $txtDe @(Build-MnsBlocs @{ Fase = $fC18; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catM; CondicionsActors = $actC })
+    Assert ($tC18 -like '*aquest tr*mit i sota les condicions*a.*OGAU*') ($fC18 + ' sense observacions amb condicions: la frase i la llista')
+    $tC18b = & $txtDe @(Build-MnsBlocs @{ Fase = $fC18; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = $actC })
+    Assert ($tC18b -like '*amb les seg*ents observacions:*i sota les condicions*') ($fC18 + ' amb observacions i condicions')
+}
 $blT = @(Build-MnsBlocs @{ Fase = 'trans'; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catM; CondicionsActors = $actC })
 Assert (-not ((& $txtDe $blT) -like '*sota les condicions*')) 'la Transmissio no porta condicions (nomes la MNS)'
 # Un MNSTRANS.json d'abans, sense els dos nodes: el text d'aqui (_MnsTextCondicions).
@@ -863,7 +926,7 @@ AssertEq (@(Get-LlicenciaAdjuntsDeInforme $dbH 'D:\altra\2026-10-09_MNS_GIA 77.d
 $dbH2 = Add-LlicenciaHistorial ([pscustomobject]@{ Llicencies = @() }) @{ Header = @{ ID_GIA = '88' }; Fase = 'mns' } (New-LlicenciaHistorial 'mns' 'x_MNS_GIA 88.docx' @('a.pdf'))
 AssertEq "$((Get-LlicenciaRecord $dbH2 '88').IdGia)|$(@((Get-LlicenciaRecord $dbH2 '88').Historial).Count)" '88|1' 'Add-LlicenciaHistorial: sense fitxa, en fa una amb aquell historial'
 
-foreach ($fC in @('mns', 'trans')) {
+foreach ($fC in @('mns', 'mns18', 'ms18', 'trans')) {
     foreach ($ambC in @($false, $true)) {
         $puntsC = if ($ambC) { $secM } else { @() }
         $etqC = $fC + '/' + $(if ($ambC) { 'amb' } else { 'sense' }) + ' punts'
@@ -871,7 +934,7 @@ foreach ($fC in @('mns', 'trans')) {
         $rC = & $contracte "$fC/$ambC" $blC
         AssertEq ($rC.Mal -join ' | ') '' ($etqC + ': cada paragraf, amb la lletra i l''alineat de Format.ps1 (cap Calibri, cap cursiva)')
         $llistes = @($rC.Doc.Paras | Where-Object { $_.Llista })
-        if ($fC -eq 'mns') {
+        if ($fC -ne 'trans') {
             AssertEq $llistes.Count 1 ($etqC + ': UN sol paragraf de llista (el de les modificacions), i el seguent ja no ho es')
             $pl = $llistes[0]
             AssertNear $pl.LeftIndent (_CmToPoints $cfgF.BulletIndentCm) 0.01 ($etqC + ': la llista, amb la sagnia de les llistes de Format.ps1 (no la del Word)')
@@ -958,7 +1021,7 @@ if (Test-Path -LiteralPath $capDocx) {
     }
     # A quin informe s'aplica cada bloc (el que l'usuari no podia saber).
     AssertEq (@(_CapAplicaDe 'ACT_EXTR').Count) 1 '_CapAplicaDe: act. extraordinaries, un tipus'
-    AssertEq (@(_CapAplicaDe 'LLIC').Count) 3 '_CapAplicaDe: llicencia, els seus tres informes'
+    AssertEq (@(_CapAplicaDe 'LLIC').Count) 2 '_CapAplicaDe: llicencia i el menu de Modificacio / Transmissio'
     Assert ([bool]((_CapAplicaDe '') -contains 'Requeriment - Nou (REQ1)')) '_CapAplicaDe: el generic, el requeriment'
     # ...i sense la trampa de la coma dins d'un @(): cap element esmicolat.
     foreach ($aC in @(@(_CapAplicaDe '') + @(_CapAplicaDe 'LLIC') + @(_CapAplicaDe 'ACT_EXTR'))) {
@@ -1853,7 +1916,7 @@ if ($null -ne $req1TF -and $null -ne $llicTF) {
     $mnsTF = $null
     try { $mnsTF = _LoadEstructuralJson (Join-Path $EstructuralsDir 'MNSTRANS.json') } catch { }
     if ($null -ne $mnsTF) {
-        foreach ($f in @('mns', 'trans')) {
+        foreach ($f in @('mns', 'mns18', 'ms18', 'trans')) {
             $global:emitCalls.Clear()
             [void](Build-MnsDocument $wdTF @{ Fase = $f; Header = $hdrTF; Fields = [ordered]@{}; Cataleg = $mnsTF; Punts = $selTF })
             & $comprova ('MNS/' + $f) $global:emitCalls

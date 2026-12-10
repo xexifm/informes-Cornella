@@ -192,7 +192,7 @@ if ((Test-Path -LiteralPath $llicJson) -and (Test-Path -LiteralPath $req1Json)) 
     if (Test-Path -LiteralPath $mnsJson) {
         $mnsCat = _LoadEstructuralJson $mnsJson
         $puntsReq1 = Build-SelectionFromKeys $req1.Sections (@(_GdTriaPrimers $req1 1) | Select-Object -First 2)
-        foreach ($fase in @('mns', 'trans')) {
+        foreach ($fase in @('mns', 'mns18', 'ms18', 'trans')) {
             foreach ($amb in @($true, $false)) {
                 $model = @{
                     Fase = $fase; Header = $capcal; Fields = [ordered]@{}

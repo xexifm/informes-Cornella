@@ -50,8 +50,7 @@ function _CapAplicaDe([string]$clau) {
         # son TRES elements de la llista i el text surt esmicolat.
         'ACT_EXTR' { return @(('Activitats extraordin' + [char]0x00E0 + 'ries')) }
         'LLIC'     { return @(('Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)'),
-                              ('Modificaci' + [char]0x00F3 + ' NO Substancial'),
-                              ('Transmissi' + [char]0x00F3)) }
+                              ('Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3)) }
     }
     return @('Requeriment - Nou (REQ1)',
              ('Ampliaci' + [char]0x00F3 + ' de termini (TERMINI)'),

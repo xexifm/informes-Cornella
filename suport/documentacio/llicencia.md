@@ -786,3 +786,89 @@ MNS** (`_EsInformeMns`, pura: «Modificació NO Substancial» al text d'abans de
 primer requeriment, o sigui l'ASSUMPTE o l'«En relació a la sol·licitud de…»;
 una observació que parli d'una MNS no compta), es posa el del catàleg.
 Comprovat amb el `.docx` real de l'usuari.
+
+## «Modificació / Transmissió»: les dues lleis i la substancial (desembre 2026)
+
+Petició de l'usuari: el menú «Modificació No Substancial / Transmissió» passa a
+dir-se **«Modificació / Transmissió»** (`_MnsNomMenu`, `Llicencia.ps1`) i ofereix,
+en aquest ordre (`_ModFases`, `MnsTrans.ps1`):
+
+| Clau | Informe | Què és |
+|---|---|---|
+| `mns` | Modificació No Substancial L20/2009 | la MNS de sempre (la clau no canvia: hi ha fitxes i historials que la porten) |
+| `ms20` | Modificació Substancial L20/2009 | **una llicència** (vegeu a sota) |
+| `mns18` | Modificació No Substancial L18/2020 | la MNS amb «criteris de l'article 53 del DECRET 131/2022…» en lloc dels criteris de substancialitat de la Llei 20/2009 |
+| `ms18` | Modificació Substancial L18/2020 | la `mns18` amb «sol·licitud de Modificació Substancial» i «…FAVORABLEMENT de la Modificació Substancial presentada…» |
+| `trans` | Transmissió | la de sempre |
+
+- **`_MnsFases` són els quatre CURTS** (`mns`, `mns18`, `ms18`, `trans`): cada un
+  és una **secció de `MNSTRANS.json`** amb la mateixa clau. Les dues de la Llei
+  18/2020 són seccions senceres i no un interruptor al codi: així l'usuari en
+  retoca cada text des de l'editor. `_MnsEsFase('ms20')` és **fals**.
+- **Les condicions** (pas 21) són de les tres modificacions curtes
+  (`_MnsAdmetCondicions`); la Transmissió segueix sense. `_MnsTextCondicions`
+  (el text quan el catàleg és d'abans) rep la fase: la `ms18` no diu «NO
+  substancial».
+- **Les conclusions** (`_MnsTriaConclusions`): el **59.1.d només a `mns`**. És un
+  article de la Llei 20/2009, i l'usuari no vol cap conclusió pròpia a les de la
+  Llei 18/2020 (només la de requeriment si hi ha punts). El Seguiment tampoc no
+  l'hi posa: `_EsInformeMns` ara és `_ModalitatModificacio = 'MNS'`, i
+  `_ModalitatModificacio` (`SeguimentRegles.ps1`, pura) reconeix la Llei 18/2020
+  pel «Decret 131/2022» del text d'abans del primer requeriment. `_FamiliaSeguiment`
+  torna `MNS18` / `MS18`, els mateixos prefixos que `_MnsNomFitxer`.
+- **Fitxers:** `MNS18_Req1` / `MNS18_Fav`, `MS18_Req1` / `MS18_Fav`.
+- Si el `MNSTRANS.json` de l'usuari no porta la secció triada, el pas 20 ho diu
+  i torna al pas 1 (abans hauria sortit un informe buit).
+
+### La Modificació Substancial L20/2009 és una llicència
+
+Decisió de l'usuari (entre «fer-la com una llicència nova» i diferenciar-la):
+**l'assistent de Llicència sencer, amb dues diferències**.
+
+- Al pas 1 de «Modificació / Transmissió», triar-la (`ms20`, `_MnsFaseLlicencia`)
+  porta al **pas 11**: la mateixa `Select-LlicFase` amb `_LlicFases` (requeriment
+  / favorable pre / post i la casella de provisional). A partir d'aquí, els
+  passos 2-9 de sempre amb **`$st.ModSubst = $true`**. `$st.Fase` és **sempre una
+  fase de llicència**: `ms20` no es desa enlloc. Enrere al pas 2 torna al 11.
+- El document (`Build-LlicenciaBlocs`, `$model.ModSubst`) només canvia:
+  - el **fitxer**: `MS_Req1`, `MS_FavPre`, `MS_FavPost` (`_LlicNomFitxer`);
+  - les **conclusions favorables**: «S'informa favorablement **la modificació
+    substancial de l'activitat**…». Són entrades `ms-<fase>` del grup LLIC de
+    `0 CONCLUSIONS.json` (`ms-favorable-pre`, `…-condicions`, `ms-favorable-post`,
+    `…-condicions`); `_LlicConclusioText` les mira primer i, si el catàleg no les
+    porta, fa servir les de la llicència. El requeriment és el mateix.
+- La **fitxa de la base** porta `ModSubst`: «Generar» obre el menú de les
+  modificacions amb aquella opció i la fase de llicència ja triades
+  (`Invoke-LlicenciaDesDeFitxa`), i a la llista la fase surt amb «MS» davant
+  (`_LlicFaseText`).
+- `_TipusInforme` (`InformesClassificacio.ps1`) la reconeix com a `llicfav`
+  («favorablement la modificació substancial de l'activitat»), amb el pre i el
+  post com els de la llicència.
+- `Select-LlicFase` amaga la casella de provisional quan la llista no porta cap
+  fase de l'informe llarg (`_LlicLlistaTeFasesLlarga`), i la banda granat diu el
+  nom del menú (`-marca`): abans el pas 1 de les modificacions deia «Llicència
+  (Annex II / LL Prov)».
+
+## «Recuperar dades últim informe», un per tipus (desembre 2026)
+
+L'usuari: «quan marco "Recuperar dades últim informe" em marca l'últim informe
+que he fet un "Requeriment - Nou"». **Era un sol `lastreport.json` per a tot** i
+només hi escrivien el Requeriment - Nou (i el mòbil) i la Llicència; les MNS i
+la Transmissió no hi escrivien mai, o sigui que des d'una MNS el botó portava el
+darrer requeriment.
+
+- `Save-LastReport $state $tipus` / `Load-LastReport $tipus` (`Motor.ps1`): a més
+  de `lastreport.json` (l'últim de tots, que «Enviar correu» encara fa servir),
+  `lastreport-tipus.json` guarda **l'últim de cada tipus** (`Set-LastReportTipus`
+  / `Get-LastReportTipus`, pures). Si el mapa encara no té el tipus, val
+  `lastreport.json` **només** si és d'aquell tipus (el `Tipus` o, en un de vell,
+  el `CatalegBaseName`).
+- **Els tipus:** el `BaseName` del catàleg al Requeriment - Nou, l'Ampliació de
+  termini i el mòbil (`REQ1`, `TERMINI`…); `_LlicTipusRecupera` a l'assistent de
+  Llicència: `LLIC` (les tres fases), `MS20`, `MNS`, `MNS18`, `MS18`, `TRANS`.
+- `Get-HeaderData -tipus` (`Capcalera.ps1`) és qui ho demana. L'assistent de
+  Llicència, que abans només en feia servir la capçalera, ara també en
+  precarrega els punts de REQ1 i els seus camps (`_LlicRecuperatPunts`), després
+  de la base de llicències: és el que l'usuari ha demanat.
+- El **Seguiment** i les **Activitats extraordinàries** no tenen aquest botó (no
+  passen per `Get-HeaderData`).

@@ -487,7 +487,10 @@ function _TipusInforme([string]$conclusio, [string]$fitxer, [string]$expedient) 
     if ($fitxer -match '(?i)(^|[^a-z])act[\s_-]?extr' -or
         $n.Contains('responsable dexecutar') -or
         $n.Contains('favorablement tenint en compte les seguents consideracions')) { return 'actextr' }
-    if ($n -match 'sinforma favorablement (a lespera de rebre|lactivitat)' -or
+    # La Modificacio Substancial de la Llei 20/2009 es una llicencia (desembre
+    # 2026): "S'informa favorablement la modificacio substancial de l'activitat
+    # (a l'espera de rebre... / i es dona per tancat...)".
+    if ($n -match 'sinforma favorablement (a lespera de rebre|lactivitat|la modificacio substancial de lactivitat)' -or
         $n.Contains('posterior visita dinspeccio')) { return 'llicfav' }
     if ($n -match 'favorablement (de la|del|al|a la) (modificacio|canvi de nom|canvi de titularitat|transmissio)' -or
         $n.Contains('favorablement una modificacio')) { return 'mns' }

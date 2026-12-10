@@ -165,11 +165,60 @@ Assert (-not ($srcMnsC.Contains('Ho poso al seu coneixement'))) 'MnsTrans: ni el
 # ...i el cataleg les te totes, una per fase (i els dos favorables, amb i sense
 # condicions).
 $grLlic = Read-Conclusions $Global:ConclusionsPath 'LLIC'
-AssertEq (@($grLlic.Selectable).Count) 5 'cataleg: el grup LLIC porta les cinc conclusions'
-foreach ($fLl in @('requeriment', 'favorable-pre', 'favorable-pre-condicions', 'favorable-post', 'favorable-post-condicions')) {
+# ...i les quatre favorables de la Modificacio Substancial L20/2009 (desembre 2026).
+AssertEq (@($grLlic.Selectable).Count) 9 'cataleg: el grup LLIC porta les cinc conclusions de llicencia i les quatre de la modificacio substancial'
+foreach ($fLl in @('requeriment', 'favorable-pre', 'favorable-pre-condicions', 'favorable-post', 'favorable-post-condicions',
+                   'ms-favorable-pre', 'ms-favorable-pre-condicions', 'ms-favorable-post', 'ms-favorable-post-condicions')) {
     Assert ([bool](@($grLlic.Selectable) | Where-Object { [string]$_.Title -eq $fLl })) ('cataleg: hi ha la conclusio "' + $fLl + '"')
 }
 AssertEq (_LlicConclusioText 'no-existeix' $false) '' '_LlicConclusioText: fase desconeguda -> buit'
+# LA MODIFICACIO SUBSTANCIAL L20/2009 (desembre 2026): els favorables informen
+# "la modificacio substancial de l'activitat"; el requeriment es el mateix.
+Assert ((_LlicConclusioText 'favorable-post' $false $true) -like '*favorablement la modificaci* substancial de l*activitat i es d*na per tancat l*expedient.*') '_LlicConclusioText: MS favorable post'
+Assert ((_LlicConclusioText 'favorable-pre' $false $true) -like '*favorablement la modificaci* substancial de l*activitat a l*espera de rebre*') '_LlicConclusioText: MS favorable pre'
+Assert ((_LlicConclusioText 'favorable-post' $true $true) -like '*modificaci* substancial*sota les condicions*') '_LlicConclusioText: MS favorable post amb condicions'
+Assert ((_LlicConclusioText 'favorable-pre' $true $true) -like '*modificaci* substancial*sota les condicions*') '_LlicConclusioText: MS favorable pre amb condicions'
+AssertEq (_LlicConclusioText 'requeriment' $false $true) (_LlicConclusioText 'requeriment' $false) '_LlicConclusioText: el requeriment de la MS, el de la llicencia'
+Assert (-not ((_LlicConclusioText 'favorable-post' $false) -like '*modificaci*')) '_LlicConclusioText: la llicencia de sempre no en parla'
+
+# "RECUPERAR DADES ULTIM INFORME", UN PER TIPUS (desembre 2026). L'usuari: des
+# d'una MNS el boto portava l'ultim "Requeriment - Nou".
+$repReq = [ordered]@{ CatalegBaseName = 'REQ1'; Tipus = 'REQ1'; Header = @{ ID_GIA = '1' }; SelectedKeys = @('A::b') }
+$repMns = [ordered]@{ CatalegBaseName = 'MNSTRANS'; Tipus = 'MNS'; Header = @{ ID_GIA = '2' }; SelectedKeys = @() }
+$mapR = Set-LastReportTipus $null 'REQ1' $repReq
+$mapR = Set-LastReportTipus (($mapR | ConvertTo-Json -Depth 10) | ConvertFrom-Json) 'MNS' $repMns
+$mapJ = ($mapR | ConvertTo-Json -Depth 10) | ConvertFrom-Json
+AssertEq ([string](ConvertTo-Mapa (ConvertTo-Mapa (Get-LastReportTipus $mapJ 'MNS'))['Header'])['ID_GIA']) '2' 'Recuperar: la MNS porta l''ultima MNS (no l''ultim informe)'
+AssertEq ([string](ConvertTo-Mapa (ConvertTo-Mapa (Get-LastReportTipus $mapJ 'REQ1'))['Header'])['ID_GIA']) '1' 'Recuperar: ...i el Requeriment - Nou, l''ultim requeriment'
+Assert ($null -eq (Get-LastReportTipus $mapJ 'TRANS' $repMns)) 'Recuperar: d''un tipus que no s''ha fet mai, res (encara que n''hi hagi un altre de desat)'
+# El lastreport.json d'ABANS (sense mapa i sense 'Tipus'): nomes si es del mateix cataleg.
+$vellR = ([ordered]@{ Version = 1; CatalegBaseName = 'REQ1'; Header = @{ ID_GIA = '3' } } | ConvertTo-Json -Depth 5) | ConvertFrom-Json
+AssertEq ([string](ConvertTo-Mapa (ConvertTo-Mapa (Get-LastReportTipus $null 'REQ1' $vellR))['Header'])['ID_GIA']) '3' 'Recuperar: el lastreport.json d''abans val per al seu cataleg'
+Assert ($null -eq (Get-LastReportTipus $null 'MNS' $vellR)) 'Recuperar: ...pero no per a una MNS'
+# DE DEBO, amb els fitxers: dos informes de tipus diferents i cada boto porta el seu.
+$tmpR = Join-Path ([System.IO.Path]::GetTempPath()) ('lastrep-' + [guid]::NewGuid().ToString('N'))
+& {
+    $AppDataDir = $tmpR
+    $LastReportPath = Join-Path $tmpR 'lastreport.json'
+    $LastReportTipusPath = Join-Path $tmpR 'lastreport-tipus.json'
+    Save-LastReport ([ordered]@{ CatalegBaseName = 'REQ1'; Header = @{ ID_GIA = '10' }; SelectedKeys = @('S::a') }) 'REQ1'
+    Save-LastReport ([ordered]@{ CatalegBaseName = 'MNSTRANS'; Header = @{ ID_GIA = '20' }; SelectedKeys = @() }) 'MNS18'
+    AssertEq ([string](Load-LastReport 'REQ1').Header.ID_GIA) '10' 'Save/Load-LastReport: el Requeriment - Nou recupera el seu'
+    AssertEq ([string](Load-LastReport 'MNS18').Header.ID_GIA) '20' 'Save/Load-LastReport: la MNS L18/2020, la seva'
+    Assert ($null -eq (Load-LastReport 'MS18')) 'Save/Load-LastReport: la MS L18/2020, cap'
+    AssertEq ([string](Load-LastReport).Header.ID_GIA) '20' 'Save/Load-LastReport: sense tipus, l''ultim de tots (Enviar correu)'
+}
+Remove-Item -LiteralPath $tmpR -Recurse -Force -ErrorAction SilentlyContinue
+# Els punts de REQ1 que l'assistent de Llicencia en treu.
+$rp = _LlicRecuperatPunts (([ordered]@{ SelectedKeys = @('S::a', 'S::b'); FieldValues = @{ Mesos = 'un mes' } } | ConvertTo-Json -Depth 5) | ConvertFrom-Json)
+AssertEq "$(@($rp.Keys) -join ',')|$($rp.Vals['Mesos'])" 'S::a,S::b|un mes' '_LlicRecuperatPunts: les claus i els camps, del JSON'
+Assert ($null -eq (_LlicRecuperatPunts $null) -and $null -eq (_LlicRecuperatPunts ([pscustomobject]@{ Header = @{} }))) '_LlicRecuperatPunts: sense res, $null'
+# I els tres llocs que desen ho fan amb el tipus; el Pas 2 el demana.
+$srcWizR = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'Wizard.ps1'))
+Assert ($srcWizR.Contains('Get-HeaderData -preload $pre.Header -tipus ([string]$st.Cataleg.BaseName)')) 'Requeriment - Nou: el Pas 2 recupera el del seu cataleg'
+$srcLlR = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'Llicencia.ps1'))
+AssertEq ([regex]::Matches($srcLlR, '\}\) \(_LlicTipusRecupera').Count) 2 'Llicencia: els dos Save-LastReport (la llicencia i els curts) porten el tipus'
+Assert ($srcLlR.Contains('-tipus (_LlicTipusRecupera')) 'Llicencia: el Pas 2 recupera el del seu tipus'
 # El paragraf del tecnic redactor.
 $td = _LlicTextDocumentacio 'Simon Aledo Vives' '1.780' 'COITI d''Alacant' '20 de febrer de 2024'
 Assert ([bool]($td -like '*Simon Aledo Vives*'))  '_LlicTextDocumentacio: hi surt el tecnic'
@@ -483,7 +532,7 @@ AssertEq (@(_TrobaSolapaments $rcMolt).Count) 1 '_TrobaSolapaments: etiqueta sot
 # una Y clavada al codi, surten del peu de l'etiqueta.
 $srcLlic = _SrcLlicencia
 $iFase = $srcLlic.IndexOf('function Select-LlicFase')
-$blocFase = $srcLlic.Substring($iFase, 4000)
+$blocFase = $srcLlic.Substring($iFase, 6000)
 Assert ($blocFase.Contains('$lbl2.Bottom')) 'Select-LlicFase: els botons surten del peu de l''etiqueta'
 Assert (-not ($blocFase.Contains('Point(370, 286)'))) 'Select-LlicFase: ...i ja no d''una Y clavada'
 
