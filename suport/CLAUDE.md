@@ -1313,6 +1313,18 @@ totes tres tenen guard a `06-guards.ps1` (validat injectant-les):
    (no hi ha Windows a les proves): el registre és per saber-ho. Guard validat
    traient-ne la crida.
 
+6. **El CORRECTOR del Word del programa** (desembre 2026, generant la vista de
+   REQ1 a `Actualitzar.bat`): «Hay demasiados errores ortográficos o
+   gramaticales en Documento3…» és un diàleg **modal** que el `DisplayAlerts`
+   no treu. Amb ell obert el Word rebutja totes les crides
+   (`RPC_E_CALL_REJECTED`: la vista no es va desar) i tampoc no es deixa tancar
+   («hay un cuadro de diálogo abierto»). **`Set-CorrectorDocument`** (`Motor.ps1`)
+   amaga els errors **del document** abans d'escriure-hi (vista i
+   `Write-InformeDocx`); l'informe els torna a ensenyar abans de desar-se.
+   **Mai** `Options.CheckSpellingAsYouType`: és una preferència de l'usuari que
+   el Word recorda per a tots els seus documents. Guard a `06-guards.ps1`
+   (validat traient-ne la crida).
+
 ## Controls que es trepitgen: la tolerància
 `_TrobaSolapaments` avisava de pantalles que es veuen perfectament (una etiqueta
 que passa **un píxel** per sota d'un radio, el títol i el subtítol de la banda

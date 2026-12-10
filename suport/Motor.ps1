@@ -744,6 +744,25 @@ function New-WordApp {
     return $w
 }
 
+# EL CORRECTOR NO POT PARLAR MENTRE EL PROGRAMA ESCRIU (desembre 2026). Amb
+# la vista de REQ1 (centenars de punts en catala, i el corrector del Word en
+# castella), el Word del programa va obrir "Hay demasiados errores ortograficos
+# o gramaticales en Documento3 para continuar mostrandolos": un dialeg MODAL
+# que el DisplayAlerts no treu. Amb ell obert el Word rebutja totes les crides
+# (RPC_E_CALL_REJECTED, la vista no es va desar) i tampoc no es pot tancar
+# ("hay un cuadro de dialogo abierto"). Aquell avis nomes surt si el document
+# ENSENYA els errors: amagats, el Word no hi arriba.
+#
+# Es per DOCUMENT i es desa amb ell; NO es toca Options.CheckSpellingAsYouType,
+# que es una preferencia de l'usuari i el Word la recorda per a tots els seus
+# documents. Un informe els torna a ensenyar abans de desar-se (l'usuari hi
+# escriu i vol veure el subratllat); la vista, no (no s'edita).
+function Set-CorrectorDocument($doc, [bool]$mostra) {
+    if ($null -eq $doc) { return }
+    try { $doc.ShowSpellingErrors = $mostra } catch { }
+    try { $doc.ShowGrammaticalErrors = $mostra } catch { }
+}
+
 # EL WORD NO OBRE MAI UN FITXER DE LA XARXA PER LLEGIR-LO: n'obre una COPIA
 # LOCAL (%TEMP%). Un Word que llegeix de la unitat I: (o F:) hi escriu els seus
 # temporals (~WRS{...}.tmp) i, a la primera interrupcio de la xarxa, ensenya

@@ -368,6 +368,10 @@ function Write-InformeDocx($word, [string]$baseName, [string]$capBloc, $header, 
     $tempPath = Join-Path $env:TEMP $fileName
     $doc = _OpenOutputDocument $word $tempPath
     try {
+        # El corrector callat mentre s'escriu (un dialeg modal seu penja el Word,
+        # vegeu Set-CorrectorDocument) i tornat a posar abans de desar: l'usuari
+        # treballa l'informe i hi vol veure el subratllat.
+        Set-CorrectorDocument $doc $false
         Select-CapcaleraBlock $doc $capBloc
         Apply-HeaderReplacements -doc $doc -header $header
 
@@ -377,6 +381,7 @@ function Write-InformeDocx($word, [string]$baseName, [string]$capBloc, $header, 
 
         & $cos $sel
 
+        Set-CorrectorDocument $doc $true
         $doc.Save()
         $doc.Close($false)
     } catch {

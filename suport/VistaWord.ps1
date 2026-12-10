@@ -480,6 +480,9 @@ function Export-VistaWord($word, [string]$jsonPath) {
 
     $doc = $word.Documents.Add()
     try {
+        # Abans d'escriure-hi res: amb REQ1 el corrector obria un dialeg modal
+        # i el Word deixava de respondre (vegeu Set-CorrectorDocument).
+        Set-CorrectorDocument $doc $false
         # Un document NOU de Word surt en Calibri, alineat a l'esquerra i amb
         # uns altres marges. Li posem la MATEIXA base que la plantilla de
         # l'informe (Bookman Old Style, justificat, interlineat i marges), que

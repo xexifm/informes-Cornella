@@ -1382,9 +1382,9 @@ Write-Host "`n--- Write-InformeDocx (la seqüencia compartida) ---"
     $script:_widDesat = 0
     $selW = [pscustomobject]@{}
     $selW | Add-Member ScriptMethod EndKey { param($u) } -Force
-    $docW = [pscustomobject]@{}
+    $docW = [pscustomobject]@{ ShowSpellingErrors = $true; ShowGrammaticalErrors = $true }
     $docW | Add-Member ScriptMethod Activate {} -Force
-    $docW | Add-Member ScriptMethod Save { $script:_widDesat++ } -Force
+    $docW | Add-Member ScriptMethod Save { $script:_widDesat++; $script:_widCorrDesar = ([string]$this.ShowSpellingErrors + '|' + [string]$this.ShowGrammaticalErrors) } -Force
     $docW | Add-Member ScriptMethod Close { param($x) $script:_widTancat++ } -Force
     $wordW = [pscustomobject]@{ Selection = $selW }
     function _ResolveOutputDir { return ([System.IO.Path]::GetTempPath()) }
@@ -1401,8 +1401,13 @@ Write-Host "`n--- Write-InformeDocx (la seqüencia compartida) ---"
     $ruta = Write-InformeDocx $wordW 'prova-motor.docx' 'ACT_EXTR' @{ ID_GIA = '1' } {
         param($sel)
         $script:_widSel = $sel
+        $script:_widCorrCos = ([string]$script:_widDocProva.ShowSpellingErrors + '|' + [string]$script:_widDocProva.ShowGrammaticalErrors)
     }
     $vist = $script:_widSel
+    # EL CORRECTOR, callat mentre s'escriu i tornat a posar per desar (amb la
+    # vista de REQ1 el seu dialeg modal va penjar el Word, desembre 2026).
+    AssertEq $script:_widCorrCos 'False|False' 'Write-InformeDocx: mentre s''escriu el cos, el document no ensenya els errors d''ortografia'
+    AssertEq $script:_widCorrDesar 'True|True' 'Write-InformeDocx: ...i es desa ensenyant-los (l''usuari hi treballa)'
     AssertEq $script:_widBloc 'ACT_EXTR' 'Write-InformeDocx: demana el bloc de capcalera que se li diu'
     Assert ($null -ne $vist) 'Write-InformeDocx: el cos rep la Selection'
     AssertEq $script:_widDesat 1 'Write-InformeDocx: desa el document un sol cop'
