@@ -859,7 +859,15 @@ Decisió de l'usuari (entre «fer-la com una llicència nova» i diferenciar-la)
   també n'esborra la vista en Word vella (és derivada). Els noms de funció
   `_Mns*`/`Build-Mns*` **es queden**: són interns, i `_Mod*` ja existeix
   (`_ModFases`), o sigui que un reemplaçament a cegues hi faria col·lisions.
-- **La línia «Classificació:» és als tres blocs de `0 CAPCALERA.docx`** (abans
+- **Una sola capçalera per a tot menys ACT_EXTR** (desembre 2026, l'usuari: «la
+  capçalera normal i la de llicència passen a ser la mateixa»). El bloc
+  `[[CAP:LLIC]]` era idèntic al genèric (12 paràgrafs, comprovat) i es va treure
+  de `0 CAPCALERA.docx`; `Build-LlicenciaDocument` i `Build-MnsDocument` demanen
+  el bloc `''`. Un `0 CAPCALERA.docx` antic d'un PC que encara el porti no fa
+  nosa: `Select-CapcaleraBlock` es queda amb el primer bloc i esborra la resta.
+  La classificació s'escriu en **una línia** muntada per `_ClassificacioText`
+  («Llei 20/2009; Annex II; Epígraf 12.25»), a tots els informes.
+- **La línia «Classificació:» és als blocs de `0 CAPCALERA.docx`** (abans
   només al de Llicència). Es va copiar el paràgraf del bloc LLIC **sense el
   `_GoBack`** (un marcador de Word amb id 0: duplicat, el document no és vàlid;
   hi ha prova). El JSON de la capçalera es va regenerar amb `Sync-CapcaleraJson`

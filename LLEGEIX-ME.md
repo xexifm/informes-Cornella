@@ -301,7 +301,7 @@ amb la classificació i el tipus triat. **Sí** fa l'informe igualment; **No** e
 torna al Pas 2 per corregir la classificació o, amb Enrere, triar un altre tipus.
 La Transmissió no es comprova.
 
-Els quatre curts tenen la capçalera de Llicència i **només et pregunten una
+Els quatre curts tenen la capçalera de sempre i **només et pregunten una
 cosa: quins punts de REQ1 hi vols adjuntar** (la pantalla de sempre). Pots no
 marcar-ne cap.
 
@@ -1236,19 +1236,22 @@ posat **es torna a escriure dins del `.docx`** (i se'n fa una còpia de segureta
 al costat). No s'hi poden afegir ni treure línies: la capçalera té una
 estructura fixa i el que s'edita és **el que hi diu**.
 
-Hi ha **tres blocs**, i l'editor et diu a quin informe va cadascun:
+Hi ha **dos blocs**, i l'editor et diu a quin informe va cadascun:
 
 | Bloc | S'aplica a |
 |---|---|
-| Capçalera general | Requeriment - Nou, Ampliació de termini, Controls periòdics |
+| Capçalera general | Requeriment - Nou, Ampliació de termini, Controls periòdics, Llicència, Modificació / Transmissió |
 | Capçalera d'activitats extraordinàries | Activitats extraordinàries |
-| Capçalera de llicència | Llicència, Modificació / Transmissió |
+
+(Fins al desembre de 2026 n'hi havia un tercer, la capçalera de llicència, però
+era igual que la general i es van ajuntar: ara un canvi a la general surt a tots
+aquests informes.)
 
 > Els `<<ID_GIA>>`, `<<TITULAR>>`, `<<ADRECA>>`… són els forats que omple el
 > programa: **no els esborris**. Una línia «Camp:» sense cap forat surt buida a
 > l'informe. Darrere de `<<ADRECA>>` **no hi escriguis** «, Cornellà de
-> Llobregat»: ja l'hi posa el programa i sortiria dues vegades. Els tres blocs
-> porten la línia **Classificació**.
+> Llobregat»: ja l'hi posa el programa i sortiria dues vegades. Els dos blocs
+> porten la línia **Classificació** («Llei 20/2009; Annex II; Epígraf 12.25»).
 
 ### El catàleg de Llicència (`LLIC.json`)
 

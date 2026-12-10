@@ -413,9 +413,9 @@ function Build-MnsDocument($word, $model) {
     $ambObs = (@(@($model.Punts) | Where-Object { $null -ne $_ }).Count -gt 0)
     $baseName = _MnsNomFitxer (Get-Date) ([string]$model.Fase) ([string]$header['ID_GIA']) $ambObs
     $blocs = Build-MnsBlocs $model
-    # LA MATEIXA CAPCALERA que la resta d'informes de Llicencia (porta la linia
-    # "Classificacio:"), tal com va demanar l'usuari.
-    return Write-InformeDocx $word $baseName 'LLIC' $header {
+    # La capcalera GENERAL, com tots els informes (desembre 2026: la de
+    # llicencia i la general es van fondre en una de sola).
+    return Write-InformeDocx $word $baseName '' $header {
         param($sel)
         [void](Write-Informe $sel $blocs)
     }

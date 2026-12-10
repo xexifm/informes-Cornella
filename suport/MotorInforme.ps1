@@ -43,7 +43,7 @@ function _CapMarcador([string]$text) {
 # El document porta els blocs un darrere l'altre, separats per paragrafs
 # marcadors "[[CAP:XXX]]". El PRIMER bloc (el de dalt, sense marcador) es el
 # generic: REQ1, TERMINI i qualsevol cataleg nou. Els de sota son els especifics
-# ('ACT_EXTR', 'LLIC'...).
+# ('ACT_EXTR'; el 'LLIC' es va fondre amb el generic el desembre de 2026).
 #
 # Si el bloc demanat no hi es (capcalera antiga), es queda amb el generic: aixi
 # una 0 CAPCALERA.docx que encara no tingui el bloc nou segueix funcionant, que
@@ -347,8 +347,8 @@ function _OpenOutputDocument($word, $tempPath) {
 #
 #   $baseName : nom de fitxer ja calculat per la familia (cada una te el seu
 #               patro; l'unic que comparteixen es la data al davant).
-#   $capBloc  : quin bloc de '0 CAPCALERA.docx' (''=el generic, 'ACT_EXTR',
-#               'LLIC'). Si el bloc no hi es, Select-CapcaleraBlock es queda amb
+#   $capBloc  : quin bloc de '0 CAPCALERA.docx' (''=el generic, 'ACT_EXTR').
+#               Si el bloc no hi es, Select-CapcaleraBlock es queda amb
 #               el generic i l'informe surt igualment.
 #   $cos      : scriptblock que rep la Selection ja col·locada al final del
 #               document i hi escriu el cos.

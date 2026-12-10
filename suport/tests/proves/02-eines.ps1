@@ -1497,11 +1497,14 @@ if (Test-Path -LiteralPath $capPath) {
     # aquest .docx encertava de casualitat (no hi ha cap ']'), pero una prova que
     # nomes funciona per casualitat no protegeix res.
     Assert ($capTxt.Contains('[[CAP:ACT_EXTR]]')) '0 CAPCALERA.docx: hi ha el bloc ACT_EXTR'
-    Assert ($capTxt.Contains('[[CAP:LLIC]]'))     '0 CAPCALERA.docx: hi ha el bloc LLIC'
-    # LA CLASSIFICACIO A TOTS TRES BLOCS (desembre 2026, l'usuari: "a partir
+    # UNA SOLA CAPCALERA per a tot menys ACT_EXTR (desembre 2026, l'usuari: "la
+    # capcalera normal i la de llicencia passen a ser la mateixa"). El bloc
+    # [[CAP:LLIC]] era identic al generic: dues copies acaben divergint.
+    Assert (-not $capTxt.Contains('[[CAP:LLIC]]')) '0 CAPCALERA.docx: ja no hi ha el bloc LLIC (es el generic)'
+    # LA CLASSIFICACIO A TOTS DOS BLOCS (desembre 2026, l'usuari: "a partir
     # d'ara tambe es pot posar la classificacio a tots els altres informes").
     # Abans era NOMES de Llicencia i aqui es vigilava que no sortis als REQ1.
-    AssertEq ([regex]::Matches($capTxt, 'CLASSIFICACIO').Count) 3 '0 CAPCALERA.docx: la classificacio, una vegada a cada bloc'
+    AssertEq ([regex]::Matches($capTxt, 'CLASSIFICACIO').Count) 2 '0 CAPCALERA.docx: la classificacio, una vegada a cada bloc'
 
     # A partir d'aqui, sobre el text DESCODIFICAT dels paragrafs: al XML cru el
     # marcador surt escapat ('&lt;&lt;CLASSIFICACIO&gt;&gt;') i buscar-hi
@@ -1519,13 +1522,12 @@ if (Test-Path -LiteralPath $capPath) {
         }
         if ($t.Length -gt 0) { [void]$capLinies[$capBloc].Add($t) }
     }
-    Assert ([bool](@($capLinies['LLIC']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc LLIC porta el marcador de la classificacio'
     Assert ([bool](@($capLinies['']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc generic porta la classificacio'
     Assert ([bool](@($capLinies['ACT_EXTR']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc ACT_EXTR porta la classificacio'
     # CAP PLANTILLA ESCRIU EL MUNICIPI: el posa _AdrecaAmbMunicipi a totes les
     # capcaleres. Si una plantilla el portes escrit (com feia ACT_EXTR), amb una
     # adreca de l'Excel sortiria dues vegades.
-    foreach ($bloc in @('', 'ACT_EXTR', 'LLIC')) {
+    foreach ($bloc in @('', 'ACT_EXTR')) {
         $lAdr = @(@($capLinies[$bloc]) | Where-Object { $_.Contains('<<ADRECA>>') })
         AssertEq $lAdr.Count 1 ('0 CAPCALERA.docx [' + $bloc + ']: una linia d''adreca')
         Assert (-not ([string]$lAdr[0]).ToLower().Contains('cornell')) ('0 CAPCALERA.docx [' + $bloc + ']: l''adreca no porta el municipi escrit')
@@ -1548,7 +1550,7 @@ if (Test-Path -LiteralPath $capPath) {
     # negreta a l'informe. El valor ha de tenir el seu propi run, sense <w:b/>.
     $paraCl = @([regex]::Matches($capTxt, '<w:p[ >].*?</w:p>', 'Singleline') |
                 Where-Object { $_.Value -match 'Classificaci' })
-    AssertEq $paraCl.Count 3 '0 CAPCALERA.docx: hi ha els tres paragrafs de la classificacio'
+    AssertEq $paraCl.Count 2 '0 CAPCALERA.docx: hi ha els dos paragrafs de la classificacio'
     foreach ($pc in $paraCl) {
         $runCl = @([regex]::Matches($pc.Value, '<w:r[ >].*?</w:r>', 'Singleline') |
                    Where-Object { $_.Value -match 'CLASSIFICACIO' })

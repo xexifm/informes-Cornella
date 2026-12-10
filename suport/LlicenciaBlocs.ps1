@@ -311,10 +311,10 @@ function Build-LlicenciaDocument($word, $model) {
     $header = $model.Header
     $baseName = _LlicNomFitxer (Get-Date) ([string]$model.Fase) ([string]$header['ID_GIA']) ([bool]$model.ModSubst)
     $blocs = Build-LlicenciaBlocs $model
-    # La capcalera de LLICENCIA (porta la linia "Classificacio:"). Si el bloc no
-    # hi es (0 CAPCALERA.docx encara sense actualitzar), Select-CapcaleraBlock es
-    # queda amb el generic i l'informe surt igualment, sense la classificacio.
-    return Write-InformeDocx $word $baseName 'LLIC' $header {
+    # La capcalera GENERAL (desembre 2026: la de llicencia s'hi va fondre; era
+    # identica). Un 0 CAPCALERA.docx antic que encara porti el bloc [[CAP:LLIC]]
+    # no fa nosa: Select-CapcaleraBlock es queda amb el primer i esborra la resta.
+    return Write-InformeDocx $word $baseName '' $header {
         param($sel)
         [void](Write-Informe $sel $blocs)
     }
