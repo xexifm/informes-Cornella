@@ -1036,7 +1036,20 @@ try {
     $impDir = Join-Path ([System.IO.Path]::GetTempPath()) ('imp-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $impDir -Force | Out-Null
     $impTmp = Join-Path $impDir 'REQ1.json'
-    Copy-Item -LiteralPath $impSrc -Destination $impTmp
+    # El REQ1.json REAL ja porta favorits de l'usuari (desembre 2026 en tenia
+    # 16) i aquestes proves compten marques: es treballa sobre una copia SENSE
+    # cap marca. Si no, la suite es tornava vermella cada cop que l'usuari en
+    # marcava un, sense cap defecte al codi.
+    $impNet = Read-JsonFile $impSrc
+    $impTreu = $null
+    $impTreu = { param($n)
+        foreach ($k in @('favorit', 'important')) { if ($n.PSObject.Properties[$k]) { $n.PSObject.Properties.Remove($k) } }
+        foreach ($f in @($n.fills)) { if ($null -ne $f) { & $impTreu $f } }
+    }
+    foreach ($n0 in @($impNet.nodes)) { if ($null -ne $n0) { & $impTreu $n0 } }
+    Write-JsonFile $impTmp $impNet 40
+    $impSrc = $impTmp + '.original'
+    Copy-Item -LiteralPath $impTmp -Destination $impSrc
 
     $impCat = Read-CatalegJson $impTmp
     $impSec = @($impCat.Sections)[0]
