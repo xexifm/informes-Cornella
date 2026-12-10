@@ -1976,6 +1976,21 @@ AssertEq (_CalDespenjar 0 0 100) $false 'sense propietari: res a fer'
 AssertEq (_CalDespenjar 12345 100 100) $false 'propietari del mateix programa: es queda'
 AssertEq (_CalDespenjar 12345 4321 100) $true 'propietari d''un altre programa (l''explorador): es despenja'
 
+Write-Host "`n--- El corrector del Word no pot penjar el Word del programa (guard) ---"
+# Desembre 2026: generant la vista de REQ1, el Word va obrir "Hay demasiados
+# errores ortograficos..." (modal) i va rebutjar totes les crides. Cada
+# document que el programa ESCRIU amb el Word ha d'amagar els errors abans
+# d'escriure-hi res.
+$cvVista = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'VistaWord.ps1')
+Assert ([bool]($cvVista -match '(?s)\$doc = \$word\.Documents\.Add\(\)\s*try \{\s*Set-CorrectorDocument \$doc \$false')) 'vista en Word: el corrector callat abans d''escriure-hi'
+$cvMotor = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'MotorInforme.ps1')
+Assert ([bool]($cvMotor -match '(?s)_OpenOutputDocument \$word \$tempPath\s*try \{\s*Set-CorrectorDocument \$doc \$false')) 'Write-InformeDocx: el corrector callat abans d''escriure-hi'
+$cvTots = @(Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' } |
+            Where-Object { (_SenseComentaris $_.FullName) -match 'Documents\.Add\(' } | ForEach-Object { $_.Name })
+AssertEq ($cvTots -join ', ') 'VistaWord.ps1' 'nomes la vista crea documents nous amb el Word (si n''hi ha un altre, que calli el corrector)'
+$cvM = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Motor.ps1')
+Assert (-not ($cvM -match 'CheckSpellingAsYouType|CheckGrammarAsYouType')) 'el corrector es calla per DOCUMENT, mai a les preferencies del Word de l''usuari'
+
 Write-Host "`n--- Close-AppOffice: tancar i ESPERAR el proces (amb processos de debo) ---"
 try {
     $offDoble = [pscustomobject]@{ Caption = 'Microsoft Word' }
