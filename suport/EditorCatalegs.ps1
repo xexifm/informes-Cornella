@@ -300,7 +300,7 @@ function _Ed_TipusOptions([string]$familia, [string]$parentTipus) {
             if ([string]::IsNullOrEmpty($parentTipus)) { return @('seccio') }
             return @('etiqueta', 'text', 'buida')
         }
-        'mnstrans' {
+        'modtrans' {
             # Els dos informes CURTS de llicencia. Cada seccio es un informe i
             # cada fill un paragraf:
             #   text -> paragraf normal
@@ -345,7 +345,7 @@ function _Ed_CanAddChild([string]$familia, $node) {
         'conclusions' { return ([string]$node.tipus -eq 'seccio') }
         'actextr'     { return ([string]$node.tipus -in @('seccio', 'item')) }
         'llicencia'   { return ([string]$node.tipus -in @('seccio', 'item')) }
-        'mnstrans'  { return ([string]$node.tipus -eq 'seccio') }
+        'modtrans'  { return ([string]$node.tipus -eq 'seccio') }
         'capcalera'   { return $false }
     }
     return $false
@@ -359,7 +359,7 @@ function _Ed_ChildTipus([string]$familia, [string]$parentTipus) {
         'conclusions' { return 'item' }
         'actextr'     { if ($parentTipus -eq 'seccio') { return 'item' } else { return 'subitem' } }
         'llicencia'   { if ($parentTipus -eq 'seccio') { return 'item' } else { return 'nodisposa' } }
-        'mnstrans'  { return 'text' }
+        'modtrans'  { return 'text' }
     }
     return (_Ed_DefaultTipus $familia $parentTipus)
 }
@@ -388,7 +388,7 @@ function _Ed_DocList {
         'ACT_EXTR_REQ' = 'ACT_EXTR_REQ ' + [char]0x2014 + ' Requeriment act. extraordin' + [char]0x00E0 + 'ria'
         'ACT_EXTR_FAV' = 'ACT_EXTR_FAV ' + [char]0x2014 + ' Informe favorable act. extraordin' + [char]0x00E0 + 'ria'
         '0 CAPCALERA'  = '0 CAPCALERA ' + [char]0x2014 + ' Cap' + [char]0x00E7 + 'alera dels informes'
-        'MNSTRANS'      = 'MNSTRANS ' + [char]0x2014 + ' Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3
+        'MODTRANS'      = 'MODTRANS ' + [char]0x2014 + ' Modificaci' + [char]0x00F3 + ' / Transmissi' + [char]0x00F3
     }
     $out = New-Object System.Collections.ArrayList
     if (-not (Test-Path -LiteralPath $EstructuralsDir)) { return $out }

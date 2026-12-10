@@ -97,7 +97,7 @@ function Invoke-GenerateFromPaquet($paquetPath) {
 
     # Capcalera: hashtable amb les claus que espera Apply-HeaderReplacements.
     $header = @{}
-    foreach ($k in 'ID_GIA','EXP_NUM','ADRECA','ACTIVITAT','TITULAR','ORIGEN_TIPUS','NUM_ANOTACIO','DATA_ANOTACIO','DATA_INSPECCIO','MOTIU_VISITA') {
+    foreach ($k in 'ID_GIA','EXP_NUM','ADRECA','ACTIVITAT','TITULAR','CLASSIFICACIO','ORIGEN_TIPUS','NUM_ANOTACIO','DATA_ANOTACIO','DATA_INSPECCIO','MOTIU_VISITA') {
         $val = ''
         if ($null -ne $pkg.Header -and ($pkg.Header.PSObject.Properties.Name -contains $k)) {
             $val = [string]$pkg.Header.$k
@@ -111,14 +111,17 @@ function Invoke-GenerateFromPaquet($paquetPath) {
     # Si el paquet ve del mobil amb (gairebe) nomes l'ID GIA, completem la
     # capcalera des de l'Excel d'activitats. El PC si que hi te acces; el mobil
     # no (les dades personals no surten mai a la web). Nomes omplim els buits.
-    if ([string]::IsNullOrWhiteSpace($header['TITULAR']) -and -not [string]::IsNullOrWhiteSpace($header['ID_GIA'])) {
+    # LA CLASSIFICACIO TAMBE (desembre 2026: la porten tots els informes): un
+    # paquet d'un mobil que encara no l'envia ve amb el titular pero sense ella.
+    $falta = ([string]::IsNullOrWhiteSpace($header['TITULAR']) -or [string]::IsNullOrWhiteSpace($header['CLASSIFICACIO']))
+    if ($falta -and -not [string]::IsNullOrWhiteSpace($header['ID_GIA'])) {
         try {
             $xls = Find-LatestActivitatsExcel
             if ($null -ne $xls) {
                 $cache = Initialize-ActivitatsCache $xls.File
                 $act = Get-ActivitatFromCache $cache $header['ID_GIA']
                 if ($null -ne $act) {
-                    foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
+                    foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
                         if ([string]::IsNullOrWhiteSpace($header[$k]) -and $act.ContainsKey($k)) {
                             $header[$k] = [string]$act[$k]
                         }

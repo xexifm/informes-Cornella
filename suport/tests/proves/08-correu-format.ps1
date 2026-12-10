@@ -45,7 +45,7 @@ AssertEq $cfA $cfB 'docs/dades/correu-format.json esta al dia amb _CorreuFormat 
 
 Write-Host "`n--- CorreuFormat.ps1: la capcalera del correu es la de '0 CAPCALERA' ---"
 $cfLin = @(_CorreuCapcaleraLinies (Read-JsonFile (Get-CapcaleraJsonPath)))
-AssertEq (($cfLin | ForEach-Object { $_.Plantilla }) -join ',') '<<ID_GIA>>,<<EXP_NUM>>,<<ADRECA>>,<<ACTIVITAT>>,<<TITULAR>>,<<ORIGEN>>' '_CorreuCapcaleraLinies: les sis linies, en l''ordre de la capcalera'
+AssertEq (($cfLin | ForEach-Object { $_.Plantilla }) -join ',') '<<ID_GIA>>,<<EXP_NUM>>,<<ADRECA>>,<<ACTIVITAT>>,<<CLASSIFICACIO>>,<<TITULAR>>,<<ORIGEN>>' '_CorreuCapcaleraLinies: les set linies, en l''ordre de la capcalera'
 AssertEq $cfLin[0].Etiqueta 'ID GIA:' '_CorreuCapcaleraLinies: l''etiqueta tal com es a la capcalera'
 $cfCapPub = Read-JsonFile (Join-Path $cfDades 'capcalera.json')
 AssertEq ((@($cfCapPub.Correu) | ForEach-Object { $_.Etiqueta + $_.Plantilla }) -join '|') (($cfLin | ForEach-Object { $_.Etiqueta + $_.Plantilla }) -join '|') 'capcalera.json: el mobil te les MATEIXES linies que el PC'

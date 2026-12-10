@@ -98,12 +98,12 @@ $accions = @([regex]::Matches($segSrc, $rxMenu) | ForEach-Object { $_.Groups[1].
 # Les SIS entrades fixes, en ordre. La setena 'nou' que hi ha al codi es el
 # bucle del final ("qualsevol altre cataleg no llistat s'afegeix al final") i
 # no forma part de l'ordre.
-$ordreEsperat = @('nou', 'seguiment', 'llicencia', 'actextr', 'mnstrans', 'nou')
+$ordreEsperat = @('nou', 'seguiment', 'llicencia', 'actextr', 'modtrans', 'nou')
 AssertEq (@($accions | Select-Object -First 6) -join ',') ($ordreEsperat -join ',') 'Menu: Nou, Seguiment, Llicencia, Act. extraordinaries, MNS/Transmissio, Ampliacio termini'
 # MNS/Transmissio ha de tenir entrada propia i el seu despatx.
-Assert ([bool]($accions -contains 'mnstrans')) 'Menu: MNS/Transmissio te entrada propia (ja no s''hi arriba des de dins de Llicencia)'
+Assert ([bool]($accions -contains 'modtrans')) 'Menu: MNS/Transmissio te entrada propia (ja no s''hi arriba des de dins de Llicencia)'
 $wizSrc = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'Wizard.ps1') -Raw
-Assert ([bool]($wizSrc -match ($q + 'mnstrans' + $q + '\s*\{'))) 'Menu: ...i el despatxador la coneix'
+Assert ([bool]($wizSrc -match ($q + 'modtrans' + $q + '\s*\{'))) 'Menu: ...i el despatxador la coneix'
 # I cada entrada ofereix NOMES les seves fases.
 AssertEq (@(_LlicFases).Count) 3 'Llicencia: tres fases (requeriment i els dos favorables)'
 AssertEq (@(_MnsFases).Count) 4  'Modificacio / Transmissio: quatre informes curts'
@@ -1242,7 +1242,7 @@ AssertEq $ordreCap $ordreAct 'les dues files "etiqueta + quadre" tenen el MATEIX
 #    Informes, ComprovarExcel, Recordatoris i rutes/PlanolDades. Tots quatre
 #    comparen contra estat_actual: reanomenant un estat, el Where-Object no
 #    troba res i l'eina diu "no hi ha cap activitat" en lloc de petar.
-#    (Compte: 'Requeriment' tot sol NO entra aqui. A ControlsPeriodics, MnsTrans
+#    (Compte: 'Requeriment' tot sol NO entra aqui. A ControlsPeriodics, ModTrans
 #    i LlicenciaDades es un TITOL del cataleg de conclusions i una fase de
 #    llicencia: un altre concepte, i fondre'ls seria el defecte contrari.)
 $estFora = New-Object System.Collections.ArrayList
@@ -1706,7 +1706,7 @@ Write-Host "`n--- Llicencia es munta amb BLOCS, i la regla de seccions es UNA --
 # fan servir _LlicBlocsPunts i Write-Informe.
 # I LES TRES FAMILIES QUE ESCRIVIEN PEL SEU COMPTE (Llicencia, MNS/Transmissio i
 # ACT_EXTR) ja no ho fan: els seus Build-*Blocs son purs i escriu Write-Informe.
-foreach ($fam in @($Script:FitxersLlicencia + @('MnsTrans.ps1', 'ActExtr.ps1', 'ActExtrDades.ps1', 'ActExtrBlocs.ps1', 'ActExtrPantalles.ps1'))) {
+foreach ($fam in @($Script:FitxersLlicencia + @('ModTrans.ps1', 'ActExtr.ps1', 'ActExtrDades.ps1', 'ActExtrBlocs.ps1', 'ActExtrPantalles.ps1'))) {
     $astLl = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $rootRepo (Join-Path 'suport' $fam)), [ref]$null, [ref]$null)
     $fmtLl = @($astLl.FindAll({ param($a) $a -is [System.Management.Automation.Language.CommandAst] -and ([string]$a.GetCommandName()) -like 'Format-*' }, $true) |
               ForEach-Object { $_.GetCommandName() + ' (linia ' + $_.Extent.StartLineNumber + ')' })

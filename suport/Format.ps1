@@ -552,7 +552,7 @@ function Format-SeparaAnterior {
 # L'AIRE ENTRE BLOCS, PER NOM. Abans cada informe escrivia
 #   if ($cfg.SpacerAfterSection) { Format-Spacer $sel }
 # i n'hi havia TRENTA-QUATRE d'aquests escampats per Document.ps1,
-# Llicencia.ps1, MnsTrans.ps1 i VistaWord.ps1. Amb aixo, afegir una bandera
+# Llicencia.ps1, ModTrans.ps1 i VistaWord.ps1. Amb aixo, afegir una bandera
 # nova volia dir trobar-los tots, i cap dels que ACT_EXTR posava a la fixa no
 # la mirava.
 #

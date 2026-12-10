@@ -465,7 +465,7 @@
   var PASSOS = ["cataleg", "capcalera", "deficiencies", "conclusions", "final"];
   var passActual = 0;
 
-  var HEADER_KEYS = ["ID_GIA", "EXP_NUM", "TITULAR", "ADRECA", "ACTIVITAT", "ORIGEN_TIPUS", "NUM_ANOTACIO", "DATA_ANOTACIO", "DATA_INSPECCIO", "MOTIU_VISITA"];
+  var HEADER_KEYS = ["ID_GIA", "EXP_NUM", "TITULAR", "ADRECA", "ACTIVITAT", "CLASSIFICACIO", "ORIGEN_TIPUS", "NUM_ANOTACIO", "DATA_ANOTACIO", "DATA_INSPECCIO", "MOTIU_VISITA"];
 
   // Claus de capcalera que NO es mostren al bloc generic "opcional".
   //
@@ -473,7 +473,8 @@
   // <<...>> del 0 CAPCALERA.docx. Tres d'aquells NO els omple l'usuari:
   //   ORIGEN        el munta el bloc "Origen de l'informe" (_BuildOrigenText).
   //   DATES         nomes es d'actes extraordinaries, que el mobil no fa.
-  //   CLASSIFICACIO nomes es de Llicencia, i al PC surt sola de l'Excel.
+  //   CLASSIFICACIO surt sola de la base (activitats.json) en cercar l'ID, i
+  //                 va al paquet; el PC la completa de l'Excel si hi falta.
   // Sense aixo el mobil pintava tres quadres de text que no anaven enlloc: el
   // que s'hi escrivia el trepitjava el PC en generar, o no s'usava mai.
   var HEADER_SKIP_GENERIC = {

@@ -27,6 +27,10 @@
                        "Plantilla":  "\u003c\u003cACTIVITAT\u003e\u003e"
                    },
                    {
+                       "Etiqueta":  "Classificació:",
+                       "Plantilla":  "\u003c\u003cCLASSIFICACIO\u003e\u003e"
+                   },
+                   {
                        "Etiqueta":  "Titular:",
                        "Plantilla":  "\u003c\u003cTITULAR\u003e\u003e"
                    },

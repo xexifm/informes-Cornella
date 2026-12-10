@@ -570,6 +570,7 @@ function Invoke-GenerarControlsPeriodics($rows) {
                 $header   = @{
                     ID_GIA = [string]$r.Id; EXP_NUM = [string]$r.Exp; ADRECA = [string]$r.Adreca
                     ACTIVITAT = [string]$r.ActPrincipal; TITULAR = [string]$r.RaoSocial
+                    CLASSIFICACIO = (_ClassificacioText ([string]$r.Annex) ([string]$r.Apartat))
                     ORIGEN_TIPUS = 'cap'
                 }
                 [void](Build-Document -word $word -header $header `

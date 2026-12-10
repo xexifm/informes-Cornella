@@ -175,6 +175,24 @@ function _MotiuVisitaText([string]$motiu, [string]$dataInsp, [int]$anyDefecte = 
     return ($parts -join ' + ')
 }
 
+# L'ADRECA DE LA CAPCALERA, SEMPRE AMB EL MUNICIPI (desembre 2026, l'usuari:
+# "a Adreca s'ha d'afegir ', Cornella de Llobregat' a totes les capcaleres").
+# Ve de llocs diferents i cada un ho feia a la seva manera: la de l'Excel
+# d'activitats ja el porta (", CORNELLA DE LLOBREGAT", en majuscules), la de
+# Controls periodics i la que s'escriu a ma no, i la plantilla d'activitats
+# extraordinaries l'afegia escrit al .docx -o sigui que amb el boto Cercar
+# sortia DUES vegades-. Ara es decideix aqui, a l'unic lloc per on passen
+# totes les capcaleres (Apply-HeaderReplacements), i cap plantilla el porta.
+# Si ja hi diu "Cornella de Llobregat" (amb accent o sense, en qualsevol
+# majuscula) no es toca: nomes "Cornella" no n'hi ha prou, que hi ha carrers
+# que es diuen aixi. Buida, buida. PURA.
+function _AdrecaAmbMunicipi([string]$adreca) {
+    $a = ([string]$adreca).Trim()
+    if ($a -eq '') { return '' }
+    if ((_NormalitzaText $a) -match 'cornella\s+de\s+llobregat') { return $a }
+    return ($a.TrimEnd(',', ' ') + ', Cornell' + [char]0x00E0 + ' de Llobregat')
+}
+
 function _BuildOrigenText($header) {
     $get = {
         param($k)
@@ -213,7 +231,7 @@ function Apply-HeaderReplacements($doc, $header) {
     $map = @{
         '<<ID_GIA>>'         = (& $get 'ID_GIA')
         '<<EXP_NUM>>'        = (& $get 'EXP_NUM')
-        '<<ADRECA>>'         = (& $get 'ADRECA')
+        '<<ADRECA>>'         = (_AdrecaAmbMunicipi (& $get 'ADRECA'))
         '<<ACTIVITAT>>'      = (& $get 'ACTIVITAT')
         '<<TITULAR>>'        = (& $get 'TITULAR')
         '<<ORIGEN>>'         = $origen
@@ -222,7 +240,8 @@ function Apply-HeaderReplacements($doc, $header) {
         '<<DATA_INSPECCIO>>' = (& $get 'DATA_INSPECCIO')
         '<<DATES>>'          = (& $get 'DATES')
         '<<AFORAMENT>>'      = (& $get 'AFORAMENT')
-        # Nomes a la capcalera de Llicencia: "Llei 20/2009; II; Epigraf 12.25".
+        # A totes les capcaleres des del desembre de 2026 (abans nomes Llicencia):
+        # "Llei 20/2009; Annex II; Epigraf 12.25" (_ClassificacioText).
         '<<CLASSIFICACIO>>'  = (& $get 'CLASSIFICACIO')
     }
     foreach ($k in $map.Keys) {
@@ -556,7 +575,7 @@ function _WriteBlocs($sel, $blocs, $estat, [bool]$ambNivells) {
 # punts (_LlicMarca, LlicenciaBlocs.ps1), el nom dels adjunts (a.OGAU.pdf) i
 # la llista dels que posen condicions (_LlicBlocsActorsCondicions). Viu al motor
 # i no a LlicenciaDades.ps1 des que la llista la fa servir tambe la MNS
-# (octubre 2026): MnsTrans.ps1 no pot dependre de cap fitxer de Llicencia
+# (octubre 2026): ModTrans.ps1 no pot dependre de cap fitxer de Llicencia
 # (LlicenciaDades ja depen d'ell, per _MnsFases) sense fer un cicle.
 #
 # EL BLOC PROJECTE VA AMB LLETRES i la resta amb numeros, i el motiu no es

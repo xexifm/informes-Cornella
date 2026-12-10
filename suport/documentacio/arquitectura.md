@@ -18,7 +18,7 @@ qui els carrega. Aquí, les capes i qui depèn de qui:
    │ Capcalera    │ Dades · Blocs  │ Dades · Blocs    │ PdfSignar · PdfUnio│
    │ SeleccioItems│ Pantalles ·    │ Pantalles ·      │ Informes · Copia-  │
    │ Document     │ l'assistent    │ l'orquestrador   │ Informes · Recorda-│
-   │ MnsTrans   │ LlicenciaDb    │                  │ toris · Controls...│
+   │ ModTrans   │ LlicenciaDb    │                  │ toris · Controls...│
    └──────┬───────┴───────┬────────┴────────┬─────────┴─────────┬─────────┘
           │  Build-*Blocs (PURES) ──► Write-Informe (MotorInforme.ps1)      │
           │                              │                                  │

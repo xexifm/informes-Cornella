@@ -169,11 +169,19 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     if ($r.Nav -eq 'back') { $step = $(if ($st.ModSubst) { 11 } else { 1 }); break }
                     $st.Header = $r.Data
                     $st.HeaderPre = $r.Data
-                    # LA CLASSIFICACIO. La capcalera generica no en te camp (es
-                    # NOMES de Llicencia), o sigui que s'omple aqui des de
-                    # l'Excel, per ID GIA. Si l'Excel no en te, es demana: sortia
-                    # una linia "Classificacio:" BUIDA a l'informe.
+                    # LA CLASSIFICACIO. Des del desembre de 2026 el Pas 2 ja en
+                    # te el camp (la porten tots els informes); si arriba buit,
+                    # es completa aqui des de l'Excel, per ID GIA.
                     $st.Header['CLASSIFICACIO'] = _LlicClassificacio $st.Header
+                    # I HA DE QUADRAR AMB LA LLEI DE LA MODIFICACIO TRIADA
+                    # (_ModAvisClassificacio): si no, es pregunta. "No" torna al
+                    # Pas 2 amb el que s'hi havia escrit, per corregir-la o anar
+                    # Enrere a triar un altre tipus.
+                    $avisLlei = _ModAvisClassificacio ([string]$st.Fase) ([bool]$st.ModSubst) ([string]$st.Header['CLASSIFICACIO'])
+                    if ($avisLlei -ne '') {
+                        $resp = [System.Windows.Forms.MessageBox]::Show($avisLlei, ('Classificaci' + [char]0x00F3), 'YesNo', 'Warning')
+                        if ([string]$resp -ne 'Yes') { $step = 2; break }
+                    }
                     # LA MEMORIA D'AQUESTA LLICENCIA. Un informe de llicencia
                     # gairebe mai va sol (requeriment -> favorable pre -> post) i
                     # fins ara el segon tornava a demanar-ho TOT, Id Firmadoc i
@@ -207,18 +215,18 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     if ($null -eq $st.MnsCataleg) { $st.MnsCataleg = Read-MnsCataleg }
                     if ($null -eq $st.MnsCataleg) {
                         [System.Windows.Forms.MessageBox]::Show(
-                            ("No trobo el cataleg MNSTRANS.json a ESTRUCTURALS.`n`n" +
+                            ("No trobo el cataleg MODTRANS.json a ESTRUCTURALS.`n`n" +
                              "Sense el text no es pot fer aquest informe."),
                             'Llicencia', 'OK', 'Error') | Out-Null
                         return
                     }
-                    # Un MNSTRANS.json d'abans de les modificacions de la Llei
+                    # Un MODTRANS.json d'abans de les modificacions de la Llei
                     # 18/2020 no en porta el text: l'informe sortiria buit.
                     if ($null -eq (_MnsSeccio $st.MnsCataleg ([string]$st.Fase))) {
                         $nomF = [string]$st.Fase
                         foreach ($f in @(_MnsFases)) { if ([string]$f.Clau -eq [string]$st.Fase) { $nomF = [string]$f.Nom } }
                         [System.Windows.Forms.MessageBox]::Show(
-                            ("El cataleg MNSTRANS.json no porta el text de '" + $nomF + "'.`n`n" +
+                            ("El cataleg MODTRANS.json no porta el text de '" + $nomF + "'.`n`n" +
                              "Fes 'Actualitzar.bat' per baixar-lo (o afegeix-hi la seccio des de l'editor de catalegs)."),
                             (_MnsNomMenu), 'OK', 'Error') | Out-Null
                         $step = 1; break
@@ -285,7 +293,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     Save-LastReport ([ordered]@{
                         Version         = 1
                         Timestamp       = (Get-Date).ToString('o')
-                        CatalegBaseName = 'MNSTRANS'
+                        CatalegBaseName = 'MODTRANS'
                         Header          = $st.Header
                         SelectedKeys    = @($st.ProjKeys)
                         FieldValues     = (Get-FieldValuesForSession $st.Fields)

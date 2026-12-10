@@ -83,7 +83,7 @@ function Show-ActExtrList($registry) {
 }
 
 # Capcalera ACT_EXTR (entrada manual). $preload pot precarregar valors.
-# Retorna @{ Nav='next'|'back'; Data=@{ ID_GIA;EXP_NUM;ADRECA;ACTIVITAT;TITULAR;DATES;AFORAMENT } }
+# Retorna @{ Nav='next'|'back'; Data=@{ ID_GIA;EXP_NUM;ADRECA;ACTIVITAT;CLASSIFICACIO;TITULAR;DATES;AFORAMENT } }
 function Get-ActExtrHeader {
     param($preload = $null, [bool]$lockId = $false)
     $form = _NewForm
@@ -122,11 +122,14 @@ function Get-ActExtrHeader {
     $y = & $addRow 'Titular' 'TITULAR' 450 $y
     $y = & $addRow 'Adreca (carrer i numero)' 'ADRECA' 450 $y
     $y = & $addRow 'Activitat' 'ACTIVITAT' 450 $y
+    # La classificacio de l'establiment del GIA (desembre 2026: la porten tots
+    # els informes). L'omple Cercar, com l'adreca; es pot deixar buida.
+    $y = & $addRow ('Classificaci' + [char]0x00F3) 'CLASSIFICACIO' 450 $y
     $y = & $addRow 'Dates' 'DATES' 450 $y
     $y = & $addRow 'Aforament autoritzat' 'AFORAMENT' 150 $y
 
     if ($preload) {
-        foreach ($k in 'ID_GIA','EXP_NUM','TITULAR','ADRECA','ACTIVITAT','DATES','AFORAMENT') {
+        foreach ($k in 'ID_GIA','EXP_NUM','TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','DATES','AFORAMENT') {
             $v = $null
             if ($preload -is [System.Collections.IDictionary]) { if ($preload.Contains($k)) { $v = $preload[$k] } }
             elseif ($preload.PSObject.Properties.Name -contains $k) { $v = $preload.$k }
@@ -168,6 +171,8 @@ function Get-ActExtrHeader {
             return
         }
         $controls['ADRECA'].Text = $adr
+        $actC = Get-ActivitatFromCache $cs.Cache $idGia.Trim()
+        if ($null -ne $actC -and $actC.ContainsKey('CLASSIFICACIO')) { $controls['CLASSIFICACIO'].Text = [string]$actC['CLASSIFICACIO'] }
     })
 
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere); Resultat = 'Retry' }) @(
@@ -191,6 +196,7 @@ function Get-ActExtrHeader {
             TITULAR   = $controls['TITULAR'].Text.Trim()
             ADRECA    = $controls['ADRECA'].Text.Trim()
             ACTIVITAT = $controls['ACTIVITAT'].Text.Trim()
+            CLASSIFICACIO = $controls['CLASSIFICACIO'].Text.Trim()
             DATES     = $controls['DATES'].Text.Trim()
             AFORAMENT = [string]$af
         }
