@@ -566,7 +566,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 . (Join-Path $ScriptRoot 'Llicencia.ps1')
 # Els dos informes CURTS de llicencia (Modificacio NO Substancial i Transmissio).
 # Van despres de Llicencia.ps1: la pantalla del pas 1 hi ajunta les seves fases.
-. (Join-Path $ScriptRoot 'MnsTrans.ps1')
+. (Join-Path $ScriptRoot 'ModTrans.ps1')
 
 # Editor dels textos del correu del mobil (docs\dades\email-textos.json).
 # Funcions pures testejables; la finestra (WinForms) nomes a Windows.
@@ -894,13 +894,14 @@ function Get-Catalegs {
     # Llicencia (per cada requeriment de REQ1, el "No es disposa", el "Es
     # disposa" i el "Quan:"). Els seus items NO tenen text propi -el treuen de
     # REQ1 en viu-, o sigui que triar-lo aqui donaria un informe buit.
-    # MNSTRANS.json tampoc: es el text FIX dels dos informes curts de Llicencia
-    # (Modificacio NO Substancial i Transmissio), no una llista de deficiencies.
+    # MODTRANS.json tampoc: es el text FIX dels informes curts de Modificacio /
+    # Transmissio, no una llista de deficiencies (ni els seus noms antics,
+    # MNSTRANS i MNSTRAS, si encara no s'han jubilat: Migracio.ps1).
     Get-ChildItem -LiteralPath $EstructuralsDir -Filter '*.json' |
         Where-Object {
             $_.Name -notlike '0 *' -and $_.Name -notlike '0_*' -and
             $_.Name -notlike 'ACT_EXTR*' -and $_.Name -ne 'LLIC.json' -and
-            $_.Name -ne 'MNSTRANS.json' -and $_.Name -ne 'MNSTRAS.json' -and
+            $_.Name -ne 'MODTRANS.json' -and $_.Name -ne 'MNSTRANS.json' -and $_.Name -ne 'MNSTRAS.json' -and
             -not $_.Name.StartsWith('~$')
         } |
         Sort-Object Name

@@ -953,11 +953,11 @@ AssertEq ([bool](_Ed_CanAddChild 'conclusions' @{tipus='seccio'})) $true '_Ed_Ca
 AssertEq ([bool](_Ed_CanAddChild 'conclusions' @{tipus='item'})) $false '_Ed_CanAddChild conclusions item -> no'
 AssertEq ([bool](_Ed_CanAddChild 'cataleg' @{tipus='subseccio'})) $true '_Ed_CanAddChild cataleg subseccio'
 AssertEq ([bool](_Ed_CanAddChild 'actextr' @{tipus='seccio'})) $true '_Ed_CanAddChild actextr seccio'
-AssertEq (@(_Ed_TipusOptions 'mnstrans' '') -join ',') 'seccio' '_Ed_TipusOptions mnstrans arrel -> seccio'
-AssertEq (@(_Ed_TipusOptions 'mnstrans' 'seccio') -join ',') 'text,item' '_Ed_TipusOptions mnstrans sota seccio'
-AssertEq ([bool](_Ed_CanAddChild 'mnstrans' @{tipus='seccio'})) $true '_Ed_CanAddChild mnstrans seccio'
-AssertEq ([bool](_Ed_CanAddChild 'mnstrans' @{tipus='text'})) $false '_Ed_CanAddChild mnstrans text -> no'
-AssertEq (_Ed_ChildTipus 'mnstrans' 'seccio') 'text' '_Ed_ChildTipus mnstrans -> text'
+AssertEq (@(_Ed_TipusOptions 'modtrans' '') -join ',') 'seccio' '_Ed_TipusOptions modtrans arrel -> seccio'
+AssertEq (@(_Ed_TipusOptions 'modtrans' 'seccio') -join ',') 'text,item' '_Ed_TipusOptions modtrans sota seccio'
+AssertEq ([bool](_Ed_CanAddChild 'modtrans' @{tipus='seccio'})) $true '_Ed_CanAddChild modtrans seccio'
+AssertEq ([bool](_Ed_CanAddChild 'modtrans' @{tipus='text'})) $false '_Ed_CanAddChild modtrans text -> no'
+AssertEq (_Ed_ChildTipus 'modtrans' 'seccio') 'text' '_Ed_ChildTipus modtrans -> text'
 # LLIC tambe hi era: sense aixo l'editor no deixava afegir fills a cap punt.
 AssertEq ([bool](_Ed_CanAddChild 'llicencia' @{tipus='item'})) $true '_Ed_CanAddChild llicencia item'
 AssertEq (_Ed_ChildTipus 'llicencia' 'item') 'nodisposa' '_Ed_ChildTipus llicencia item -> nodisposa'
@@ -993,7 +993,7 @@ $tornada = Read-AjudaNode ([pscustomobject]@{ ajuda = ([pscustomobject]$edJson) 
 AssertEq $tornada.Norma 'Llei 20/2009, art. 71' 'Fitxa: el que desa l''editor es el que llegeix el Pas 3'
 
 Write-Host "`n--- EditorCatalegs.ps1: model<->JSON sense perdues (els 5 ESTRUCTURALS) ---"
-foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_EXTR_FAV', 'MNSTRANS')) {
+foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_EXTR_FAV', 'MODTRANS')) {
     $src = Join-Path $EstructuralsDir ($docKey + '.json')
     if (-not (Test-Path -LiteralPath $src)) { continue }
     $o = Get-Content -LiteralPath $src -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -1011,7 +1011,7 @@ foreach ($docKey in @('REQ1', 'TERMINI', '0 CONCLUSIONS', 'ACT_EXTR_REQ', 'ACT_E
     } elseif ($fam -eq 'conclusions') {
         $da = (Read-ConclusionsJson $src '') | ConvertTo-Json -Depth 40
         $db = (Read-ConclusionsJson $tmp '') | ConvertTo-Json -Depth 40
-    } elseif ($fam -eq 'mnstrans') {
+    } elseif ($fam -eq 'modtrans') {
         # El que compta es el que en surt: els paragrafs de cada informe, amb
         # observacions i sense.
         $da = @(); $db = @()
@@ -1498,9 +1498,10 @@ if (Test-Path -LiteralPath $capPath) {
     # nomes funciona per casualitat no protegeix res.
     Assert ($capTxt.Contains('[[CAP:ACT_EXTR]]')) '0 CAPCALERA.docx: hi ha el bloc ACT_EXTR'
     Assert ($capTxt.Contains('[[CAP:LLIC]]'))     '0 CAPCALERA.docx: hi ha el bloc LLIC'
-    # ...i NOMES una vegada: si estigues tambe al bloc generic, sortiria als
-    # REQ1, on no hi ha de ser.
-    AssertEq ([regex]::Matches($capTxt, 'CLASSIFICACIO').Count) 1 '0 CAPCALERA.docx: la classificacio nomes al bloc de Llicencia'
+    # LA CLASSIFICACIO A TOTS TRES BLOCS (desembre 2026, l'usuari: "a partir
+    # d'ara tambe es pot posar la classificacio a tots els altres informes").
+    # Abans era NOMES de Llicencia i aqui es vigilava que no sortis als REQ1.
+    AssertEq ([regex]::Matches($capTxt, 'CLASSIFICACIO').Count) 3 '0 CAPCALERA.docx: la classificacio, una vegada a cada bloc'
 
     # A partir d'aqui, sobre el text DESCODIFICAT dels paragrafs: al XML cru el
     # marcador surt escapat ('&lt;&lt;CLASSIFICACIO&gt;&gt;') i buscar-hi
@@ -1519,7 +1520,16 @@ if (Test-Path -LiteralPath $capPath) {
         if ($t.Length -gt 0) { [void]$capLinies[$capBloc].Add($t) }
     }
     Assert ([bool](@($capLinies['LLIC']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc LLIC porta el marcador de la classificacio'
-    Assert (-not (@($capLinies['']) | Where-Object { $_ -like 'Classificaci*' })) '0 CAPCALERA.docx: el bloc generic NO porta la classificacio'
+    Assert ([bool](@($capLinies['']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc generic porta la classificacio'
+    Assert ([bool](@($capLinies['ACT_EXTR']) | Where-Object { $_.Contains('<<CLASSIFICACIO>>') })) '0 CAPCALERA.docx: el bloc ACT_EXTR porta la classificacio'
+    # CAP PLANTILLA ESCRIU EL MUNICIPI: el posa _AdrecaAmbMunicipi a totes les
+    # capcaleres. Si una plantilla el portes escrit (com feia ACT_EXTR), amb una
+    # adreca de l'Excel sortiria dues vegades.
+    foreach ($bloc in @('', 'ACT_EXTR', 'LLIC')) {
+        $lAdr = @(@($capLinies[$bloc]) | Where-Object { $_.Contains('<<ADRECA>>') })
+        AssertEq $lAdr.Count 1 ('0 CAPCALERA.docx [' + $bloc + ']: una linia d''adreca')
+        Assert (-not ([string]$lAdr[0]).ToLower().Contains('cornell')) ('0 CAPCALERA.docx [' + $bloc + ']: l''adreca no porta el municipi escrit')
+    }
 
     # Cap ETIQUETA SENSE MARCADOR. Una linia com "Classificacio:" sense cap
     # <<...>> al darrere nomes pot sortir BUIDA a l'informe, i es exactament el
@@ -1538,12 +1548,17 @@ if (Test-Path -LiteralPath $capPath) {
     # negreta a l'informe. El valor ha de tenir el seu propi run, sense <w:b/>.
     $paraCl = @([regex]::Matches($capTxt, '<w:p[ >].*?</w:p>', 'Singleline') |
                 Where-Object { $_.Value -match 'Classificaci' })
-    Assert ($paraCl.Count -ge 1) '0 CAPCALERA.docx: hi ha el paragraf de la classificacio'
-    $runCl = @([regex]::Matches($paraCl[0].Value, '<w:r[ >].*?</w:r>', 'Singleline') |
-               Where-Object { $_.Value -match 'CLASSIFICACIO' })
-    AssertEq $runCl.Count 1 '0 CAPCALERA.docx: el marcador de la classificacio va en un run propi'
-    Assert (-not ($runCl[0].Value -match '<w:b/>')) '0 CAPCALERA.docx: ...i aquell run NO va en negreta'
-    Assert ([bool]($paraCl[0].Value -match 'Classificaci[^<]*</w:t>')) '0 CAPCALERA.docx: l''etiqueta "Classificacio:" va a part'
+    AssertEq $paraCl.Count 3 '0 CAPCALERA.docx: hi ha els tres paragrafs de la classificacio'
+    foreach ($pc in $paraCl) {
+        $runCl = @([regex]::Matches($pc.Value, '<w:r[ >].*?</w:r>', 'Singleline') |
+                   Where-Object { $_.Value -match 'CLASSIFICACIO' })
+        AssertEq $runCl.Count 1 '0 CAPCALERA.docx: el marcador de la classificacio va en un run propi'
+        Assert (-not ($runCl[0].Value -match '<w:b/>')) '0 CAPCALERA.docx: ...i aquell run NO va en negreta'
+        Assert ([bool]($pc.Value -match 'Classificaci[^<]*</w:t>')) '0 CAPCALERA.docx: l''etiqueta "Classificacio:" va a part'
+    }
+    # Un sol _GoBack: en copiar el paragraf de la classificacio de Llicencia als
+    # altres blocs, el marcador del Word s'hi hauria duplicat amb el mateix id.
+    Assert ([regex]::Matches($capTxt, 'w:name="_GoBack"').Count -le 1) '0 CAPCALERA.docx: cap marcador de Word duplicat'
 }
 
 # "Planols" sortia partit en TRES caselles (Pl / a / nols): dins d'un @(...) la

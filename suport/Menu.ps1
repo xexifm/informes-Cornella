@@ -69,7 +69,7 @@ function _LastRunIso($jsonPath, $prop) {
 #
 # Accions que NO son eines (tipus d'informe i pantalles de sistema): no porten
 # segell. Qualsevol rajola NOVA en te automaticament, sense tocar cap llista.
-$Script:AccionsSenseSegell = @('nou', 'seguiment', 'actextr', 'llicencia', 'mnstrans', 'llicdb', 'config', 'editcataleg')
+$Script:AccionsSenseSegell = @('nou', 'seguiment', 'actextr', 'llicencia', 'modtrans', 'llicdb', 'config', 'editcataleg')
 
 # Excepcio: dues eines ja escriuen la seva PROPIA marca quan han treballat de
 # debo (la necessiten per anar en incremental), i aquella data es mes precisa que
@@ -317,7 +317,7 @@ function Select-Mode {
     # Llicencia (el pas 1 oferia les cinc fases juntes) i no es veia des del
     # menu. Comparteixen capcalera, tramit i base de dades amb Llicencia -per
     # aixo passen pel mateix assistent-, pero son informes a part.
-    [void]$menu.Add(@{ Action='mnstrans'; Label=$mnsNom; Sub=('No substancial, substancial i transmissi' + $oG); Icon=$icoMns; Doc='MNSTRANS'; Cataleg=$null })
+    [void]$menu.Add(@{ Action='modtrans'; Label=$mnsNom; Sub=('No substancial, substancial i transmissi' + $oG); Icon=$icoMns; Doc='MODTRANS'; Cataleg=$null })
     if ($byName.ContainsKey('TERMINI')) { [void]$menu.Add(@{ Action='nou'; Label=$ampliacio; Sub='Informe de cos fix'; Icon=$icoTer; Doc='TERMINI'; Cataleg=$byName['TERMINI'] }) }
     # Qualsevol altre cataleg no llistat (p.ex. un REQ2 nou) s'afegeix al final.
     foreach ($c in $catalegs) {

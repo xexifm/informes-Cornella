@@ -77,7 +77,7 @@ function Main([switch]$SegonPla) {
             # seves fases (_ModFases). Comparteixen capcalera, tramit i base de
             # dades amb Llicencia; la Modificacio Substancial L20/2009 hi passa
             # a les fases de Llicencia.
-            'mnstrans' { Invoke-LlicenciaWizard (_ModFases) (_LlicTitolAssistent $true) }
+            'modtrans' { Invoke-LlicenciaWizard (_ModFases) (_LlicTitolAssistent $true) }
             # El que es recorda de cada llicencia. El boto "Generar" d'una fila
             # tanca la base i obre l'assistent d'aquella activitat.
             'llicdb'     { $gen = Show-LlicenciaDb; if ($null -ne $gen) { Invoke-LlicenciaDesDeFitxa $gen } }

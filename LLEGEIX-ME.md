@@ -106,6 +106,18 @@ FOTOGRÀFIC** amb les fotos en l'ordre de la llista, cadascuna amb «Foto 1»,
 «Foto 2»… a sota. Dues verticals seguides van de costat (6 cm cadascuna) i les
 horitzontals fan 12 cm d'ample. Les fotos es redueixen (1.600 px, JPEG) perquè
 el `.docx` no pesi; els originals no es toquen.
+Al Pas 2 hi ha també la **Classificació** (`Llei 20/2009; Annex II; Epígraf …`
+o `Llei 18/2020; Epígraf …`), que surt sola de l'Excel —columnes *Classificació
+general annex* i *Classificació general Apartat*— en prémer **Cercar**, i que
+pots corregir. Va a la capçalera de **tots** els informes (Requeriment - Nou,
+Ampliació de termini, Controls periòdics, Llicència, Modificació / Transmissió
+i Activitats extraordinàries). Si la deixes buida, l'informe porta la línia
+«Classificació:» en blanc.
+
+**L'adreça de la capçalera porta sempre «, Cornellà de Llobregat»**: si no hi
+és (l'has escrit a mà, o ve dels Controls periòdics), el programa l'hi afegeix
+en fer l'informe; si ja hi és (la de l'Excel, en majúscules), no la repeteix.
+
 Al Pas 2 hi ha **Recuperar dades últim informe** per clonar l'anterior **del
 mateix tipus**: des d'un Requeriment - Nou porta l'últim Requeriment - Nou; des
 d'una Ampliació de termini, l'última ampliació; des de Llicència, l'última
@@ -282,6 +294,13 @@ Botó **Modificació / Transmissió**. Al primer pas tries quin informe fas:
 | **Modificació Substancial L18/2020** | el mateix que l'anterior, però «sol·licitud de Modificació Substancial» |
 | **Transmissió** | informe curt |
 
+**La classificació ha de quadrar amb la llei.** Si fas una modificació de la
+Llei 18/2020 i l'activitat consta classificada per la Llei 20/2009 (o al revés,
+també a la Modificació Substancial L20/2009), en passar el Pas 2 surt un avís
+amb la classificació i el tipus triat. **Sí** fa l'informe igualment; **No** et
+torna al Pas 2 per corregir la classificació o, amb Enrere, triar un altre tipus.
+La Transmissió no es comprova.
+
 Els quatre curts tenen la capçalera de Llicència i **només et pregunten una
 cosa: quins punts de REQ1 hi vols adjuntar** (la pantalla de sempre). Pots no
 marcar-ne cap.
@@ -316,7 +335,9 @@ sempre, amb la mateixa base de dades per activitat. Només canvien dues coses:
   `0 CONCLUSIONS.json`, grup LLIC, les que comencen per `ms-`).
 
 El text dels informes curts el pots canviar des de l'editor de catàlegs: hi ha
-un sol document per a tots, **`MNSTRANS.json`**, amb una secció per informe.
+un sol document per a tots, **`MODTRANS.json`**, amb una secció per informe.
+(Abans es deia `MNSTRANS.json`. Si l'havies retocat, en actualitzar el teu es
+mou a `local\catalegs-antics\` —no es perd— i el programa fa servir el nou.)
 
 > **D'on surt el text:** de **REQ1**, en viu. `LLIC.json` només hi afegeix el que
 > és propi de Llicència (els dos comentaris i el «Quan:»); si canvies un
@@ -1225,7 +1246,9 @@ Hi ha **tres blocs**, i l'editor et diu a quin informe va cadascun:
 
 > Els `<<ID_GIA>>`, `<<TITULAR>>`, `<<ADRECA>>`… són els forats que omple el
 > programa: **no els esborris**. Una línia «Camp:» sense cap forat surt buida a
-> l'informe.
+> l'informe. Darrere de `<<ADRECA>>` **no hi escriguis** «, Cornellà de
+> Llobregat»: ja l'hi posa el programa i sortiria dues vegades. Els tres blocs
+> porten la línia **Classificació**.
 
 ### El catàleg de Llicència (`LLIC.json`)
 

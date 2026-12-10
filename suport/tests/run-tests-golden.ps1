@@ -97,7 +97,7 @@ foreach ($mode in @('req', 'fav', 'no')) {
 
 # ---------------------------------------------------------------------------
 Write-Host "`n--- Fitxers d'or: les VISTES dels catalegs ---"
-foreach ($nomV in @('REQ1', 'TERMINI', 'ACT_EXTR_REQ', 'ACT_EXTR_FAV', 'ACT_EXTR_NO', 'LLIC', 'MNSTRANS', '0 CONCLUSIONS')) {
+foreach ($nomV in @('REQ1', 'TERMINI', 'ACT_EXTR_REQ', 'ACT_EXTR_FAV', 'ACT_EXTR_NO', 'LLIC', 'MODTRANS', '0 CONCLUSIONS')) {
     $jp = Join-Path $EstructuralsDir ($nomV + '.json')
     if (-not (Test-Path -LiteralPath $jp)) { continue }
     $o = _LoadEstructuralJson $jp
@@ -107,7 +107,7 @@ foreach ($nomV in @('REQ1', 'TERMINI', 'ACT_EXTR_REQ', 'ACT_EXTR_FAV', 'ACT_EXTR
         'conclusions' { _VistaConclusions $sel $jp }
         'actextr'     { _VistaActExtr $sel $jp $nomV }
         'llicencia'   { _VistaLlicencia $sel $jp }
-        'mnstrans'    { _VistaMnsTrans $sel $jp }
+        'modtrans'    { _VistaModTrans $sel $jp }
         default       { continue }
     }
     Assert-Golden ('vista-' + ($nomV -replace '[^A-Za-z0-9]+', '-').ToLower()) $global:emitCalls
@@ -188,7 +188,7 @@ if ((Test-Path -LiteralPath $llicJson) -and (Test-Path -LiteralPath $req1Json)) 
 
     # MNS i TRANSMISSIO, amb punts de REQ1 i sense (les dues branques de la
     # frase d'observacions i del bloc de CONCLUSIONS).
-    $mnsJson = Join-Path $EstructuralsDir 'MNSTRANS.json'
+    $mnsJson = Join-Path $EstructuralsDir 'MODTRANS.json'
     if (Test-Path -LiteralPath $mnsJson) {
         $mnsCat = _LoadEstructuralJson $mnsJson
         $puntsReq1 = Build-SelectionFromKeys $req1.Sections (@(_GdTriaPrimers $req1 1) | Select-Object -First 2)

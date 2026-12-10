@@ -151,7 +151,7 @@ function _VistaActExtrTitol([string]$h2) {
 #
 # Els punts surten de _LlicPuntsPerBloc, o sigui de la MATEIXA funcio que munta
 # l'informe: la vista no pot dir una cosa i el document una altra.
-# La vista dels informes CURTS de "Modificacio / Transmissio" (MNSTRANS.json). Ensenya cada un
+# La vista dels informes CURTS de "Modificacio / Transmissio" (MODTRANS.json). Ensenya cada un
 # amb les DUES variants -amb observacions i sense-, que es l'unica cosa que hi
 # canvia, i marca on va la llista que l'usuari omple al Word.
 function Build-MnsVistaBlocs($cat) {
@@ -194,7 +194,7 @@ function Build-MnsVistaBlocs($cat) {
     return $b.ToArray()
 }
 
-function _VistaMnsTrans($sel, [string]$jsonPath) {
+function _VistaModTrans($sel, [string]$jsonPath) {
     [void](Write-Informe $sel (Build-MnsVistaBlocs (Read-MnsCataleg $jsonPath)) -AmbNivells)
 }
 
@@ -491,7 +491,7 @@ function Export-VistaWord($word, [string]$jsonPath) {
             'conclusions' { _VistaConclusions $sel $jsonPath }
             'actextr'     { _VistaActExtr $sel $jsonPath $nom }
             'llicencia'   { _VistaLlicencia $sel $jsonPath }
-            'mnstrans'  { _VistaMnsTrans $sel $jsonPath }
+            'modtrans'  { _VistaModTrans $sel $jsonPath }
             default       { _VistaCataleg $sel $jsonPath $nom }
         }
         # Nota final: que quedi clar que es una vista generada i que no s'edita.

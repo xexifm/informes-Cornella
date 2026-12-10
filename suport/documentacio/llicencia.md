@@ -2,7 +2,7 @@
 
 > Ve de `suport/CLAUDE.md`, que s'havia fet massa gros per llegir-lo
 > sencer. **Llegeix-lo ABANS de tocar `suport/Llicencia*.ps1`, `LlicenciaDb.ps1`,
-> `MnsTrans.ps1` o `ESTRUCTURALS/LLIC.json`**
+> `ModTrans.ps1` o `ESTRUCTURALS/LLIC.json`**
 >
 > **El mòdul són quatre fitxers** (setembre 2026; abans un de 2.550 línies):
 > `LlicenciaDades.ps1` (funcions pures), `LlicenciaBlocs.ps1` (què s'escriu a
@@ -661,7 +661,7 @@ PROJECTE, l'ANNEX 1 pla…) segueixen igual: ara viuen a `_LlicBlocsDePunt`,
   soles: s'han de corregir a la base de dades (xip «Dades») o a la pantalla del
   proper informe.
 
-## Modificació NO Substancial i Transmissió (`suport/MnsTrans.ps1`)
+## Modificació NO Substancial i Transmissió (`suport/ModTrans.ps1`)
 Dos informes **curts** que van al **mateix menú** que els tres de sempre (pas 1
 de Llicència) perquè comparteixen capçalera i tràmit, però el document no
 s'assembla gens: tres o quatre paràgrafs fixos i cap bloc de documentació.
@@ -712,8 +712,8 @@ s'assembla gens: tres o quatre paràgrafs fixos i cap bloc de documentació.
 - **Transmissió**: «En relació a la sol·licitud de transmissió de la
   titularitat…, **s'informa FAVORABLEMENT…**» (abans «canvi de nom», i tot el
   paràgraf en negreta; ara només la part que informa, com a la MNS).
-- **El text viu a `ESTRUCTURALS/MNSTRANS.json`** (un sol catàleg per als dos, com
-  va demanar l'usuari), família `mnstrans`. Una secció per informe i un fill
+- **El text viu a `ESTRUCTURALS/MODTRANS.json`** (un sol catàleg per als dos, com
+  va demanar l'usuari), família `modtrans`. Una secció per informe i un fill
   per paràgraf: `text` → paràgraf normal, `item` → paràgraf de llista buit. La
   **clau** diu quan hi entra: `amb-observacions`, `sense-observacions`,
   `llista-observacions`, o res = sempre (`_MnsNodeEntra`, pura).
@@ -721,8 +721,8 @@ s'assembla gens: tres o quatre paràgrafs fixos i cap bloc de documentació.
   document: ni els títols «MODIFICACIÓ NO SUBSTANCIAL» / «TRANSMISSIÓ» ni les dues
   variants es pinten de cap color. Els títols **no s'escriuen**: només serveixen
   per saber quin informe és.
-- `MNSTRANS.json` queda **fora de `Get-Catalegs`** (com `LLIC.json`) i té vista en
-  Word (`_VistaMnsTrans`), que ensenya els dos informes amb les dues variants.
+- `MODTRANS.json` queda **fora de `Get-Catalegs`** (com `LLIC.json`) i té vista en
+  Word (`_VistaModTrans`), que ensenya els dos informes amb les dues variants.
 
 
 ### La MNS també porta CONDICIONS (octubre 2026)
@@ -737,7 +737,7 @@ Transmissió.
   que es recorda (de la fitxa de la llicència). Els marcats van a
   `$st.MnsCondActors` i no a `CondActors`, que són els de la llicència. Si no
   se'n marca cap, l'informe queda com abans.
-- **El text és al catàleg** (`MNSTRANS.json`, dos nodes nous de la secció
+- **El text és al catàleg** (`MODTRANS.json`, dos nodes nous de la secció
   `mns`):
   - `sense-observacions-condicions` substitueix el `sense-observacions`
     quan hi ha condicions;
@@ -747,7 +747,7 @@ Transmissió.
   - Si el catàleg de l'usuari encara no porta aquests nodes,
     `_MnsTextCondicions` posa el mateix text.
 - **La llista a., b., c.** és `_LlicBlocsActorsCondicions` (la mateixa dels
-  favorables). Viu a `MotorInforme.ps1`, amb `_LlicLletra`: `MnsTrans.ps1` no
+  favorables). Viu a `MotorInforme.ps1`, amb `_LlicLletra`: `ModTrans.ps1` no
   pot dependre de cap fitxer de Llicència sense fer un cicle, perquè
   `LlicenciaDades` ja depèn d'ell per `_MnsFases` (el guard d'arquitectura ho
   va enxampar).
@@ -756,7 +756,7 @@ Transmissió.
   línia a l'historial: si es desés la fitxa sencera amb l'estat de la MNS, la
   llicència perdria tot el que s'hi havia omplert. Així «Word a PDF» els troba
   pel nom del `.docx`, com els dels favorables.
-- La vista en Word de `MNSTRANS.json` ensenya també les dues variants amb
+- La vista en Word de `MODTRANS.json` ensenya també les dues variants amb
   condicions.
 
 ### La llista de modificacions de la MNS, AMB PICS (novembre 2026)
@@ -769,7 +769,7 @@ L'usuari, amb la MNS favorable amb observacions del GIA 341: en fer-ne el
 `@{ T = 'llista'; Pics = $true }` → `ApplyBulletDefault`, la mateixa llista
 de pics que la marca `[LLISTA]` dels catàlegs. Els punts de REQ1 de les
 observacions («1. Neteja…») segueixen sent requeriments, que és el que s'ha de
-seguir. La vista de `MNSTRANS.json` ho diu (`VistaWordVersio` 13).
+seguir. La vista de `MODTRANS.json` ho diu (`VistaWordVersio` 13).
 
 **I l'avís del 59.1.d sobreviu al seguiment**: el Seguiment esborra el bloc de
 conclusions i hi posa les seves; `_ConclusionsQueEsMantenen` (`Seguiment.ps1`,
@@ -791,7 +791,7 @@ Comprovat amb el `.docx` real de l'usuari.
 
 Petició de l'usuari: el menú «Modificació No Substancial / Transmissió» passa a
 dir-se **«Modificació / Transmissió»** (`_MnsNomMenu`, `Llicencia.ps1`) i ofereix,
-en aquest ordre (`_ModFases`, `MnsTrans.ps1`):
+en aquest ordre (`_ModFases`, `ModTrans.ps1`):
 
 | Clau | Informe | Què és |
 |---|---|---|
@@ -802,7 +802,7 @@ en aquest ordre (`_ModFases`, `MnsTrans.ps1`):
 | `trans` | Transmissió | la de sempre |
 
 - **`_MnsFases` són els quatre CURTS** (`mns`, `mns18`, `ms18`, `trans`): cada un
-  és una **secció de `MNSTRANS.json`** amb la mateixa clau. Les dues de la Llei
+  és una **secció de `MODTRANS.json`** amb la mateixa clau. Les dues de la Llei
   18/2020 són seccions senceres i no un interruptor al codi: així l'usuari en
   retoca cada text des de l'editor. `_MnsEsFase('ms20')` és **fals**.
 - **Les condicions** (pas 21) són de les tres modificacions curtes
@@ -817,7 +817,7 @@ en aquest ordre (`_ModFases`, `MnsTrans.ps1`):
   pel «Decret 131/2022» del text d'abans del primer requeriment. `_FamiliaSeguiment`
   torna `MNS18` / `MS18`, els mateixos prefixos que `_MnsNomFitxer`.
 - **Fitxers:** `MNS18_Req1` / `MNS18_Fav`, `MS18_Req1` / `MS18_Fav`.
-- Si el `MNSTRANS.json` de l'usuari no porta la secció triada, el pas 20 ho diu
+- Si el `MODTRANS.json` de l'usuari no porta la secció triada, el pas 20 ho diu
   i torna al pas 1 (abans hauria sortit un informe buit).
 
 ### La Modificació Substancial L20/2009 és una llicència
@@ -848,6 +848,40 @@ Decisió de l'usuari (entre «fer-la com una llicència nova» i diferenciar-la)
   fase de l'informe llarg (`_LlicLlistaTeFasesLlarga`), i la banda granat diu el
   nom del menú (`-marca`): abans el pas 1 de les modificacions deia «Llicència
   (Annex II / LL Prov)».
+
+## La classificació, a tots els informes, i ha de quadrar amb la llei (desembre 2026)
+
+- **El catàleg i el mòdul es diuen ModTrans** (`ESTRUCTURALS/MODTRANS.json`,
+  `suport/ModTrans.ps1`; l'acció del menú, `modtrans`). L'usuari: «tot el que
+  sigui MnsTrans ja no s'hauria de dir així». El `MNSTRANS.json` que torni a
+  ESTRUCTURALS (Actualitzar.bat restaura els catàlegs de l'usuari) el jubila
+  `_JubilaCatalegsReanomenats` (`Migracio.ps1`) a `local\catalegs-antics\`, i
+  també n'esborra la vista en Word vella (és derivada). Els noms de funció
+  `_Mns*`/`Build-Mns*` **es queden**: són interns, i `_Mod*` ja existeix
+  (`_ModFases`), o sigui que un reemplaçament a cegues hi faria col·lisions.
+- **La línia «Classificació:» és als tres blocs de `0 CAPCALERA.docx`** (abans
+  només al de Llicència). Es va copiar el paràgraf del bloc LLIC **sense el
+  `_GoBack`** (un marcador de Word amb id 0: duplicat, el document no és vàlid;
+  hi ha prova). El JSON de la capçalera es va regenerar amb `Sync-CapcaleraJson`
+  i reescriure en el format del PowerShell 5.1 perquè el diff fos llegible.
+- **El Pas 2 genèric en té el camp** (`Capcalera.ps1`, «Classificació (autom.,
+  editable)»): l'omple Cercar, i en prémer Següent, si és buit, es completa de
+  l'Excel per ID GIA (una capçalera recuperada d'abans no el porta). També el
+  porten la capçalera d'activitats extraordinàries (l'omple Cercar), els
+  Controls periòdics (`_ClassificacioText` de la fila) i el paquet del mòbil
+  (`HEADER_KEYS` d'`app.js`; el PC el completa si hi falta).
+- **L'avís de la llei** (`_LleiDeClassificacio`, `_ModLleiTriada`,
+  `_ModAvisClassificacio`, `ModTrans.ps1`, pures i provades): MNS L20 i MS L20
+  volen la Llei 20/2009; MNS L18 i MS L18, la 18/2020; la Transmissió i la
+  llicència normal no es comproven. Si la classificació no diu cap llei, no
+  s'avisa (no se sap). El Pas 2 de Llicència pregunta Sí/No; **No** torna al Pas 2
+  amb el que hi havia (per corregir-la o anar Enrere a triar un altre tipus).
+- **L'adreça porta sempre el municipi** (`_AdrecaAmbMunicipi`, `MotorInforme.ps1`,
+  a `Apply-HeaderReplacements`): s'hi afegeix «, Cornellà de Llobregat» si no hi
+  diu «Cornellà de Llobregat» (amb accent o sense; «Cornellà» sol no compta, que
+  hi ha carrers que es diuen així). La plantilla d'activitats extraordinàries el
+  portava escrit i, amb el Cercar (adreça de l'Excel, que ja el porta), sortia
+  dues vegades: s'ha tret, i una prova vigila que cap plantilla el torni a portar.
 
 ## «Recuperar dades últim informe», un per tipus (desembre 2026)
 

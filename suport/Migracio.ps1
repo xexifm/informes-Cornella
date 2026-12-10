@@ -185,12 +185,19 @@ function _MouVistesCatalegs([string]$repoRoot) {
 }
 
 # CATALEGS QUE HAN CANVIAT DE NOM. MNSTRAS.json es va dir MNSTRANS.json
-# (octubre 2026: l'usuari, "l'informe de transmissio s'hauria de dir TRANS").
+# (octubre 2026: l'usuari, "l'informe de transmissio s'hauria de dir TRANS"), i
+# MNSTRANS.json, MODTRANS.json (desembre 2026: el menu ja es diu "Modificacio /
+# Transmissio" i porta tambe les modificacions substancials; l'usuari, "tot el
+# que sigui MnsTrans ja no s'hauria de dir aixi"). Un MNSTRAS.json que encara
+# hi fos va directament a la jubilacio: el seu nou ja no existeix.
 # Si l'usuari havia editat el vell, Actualitzar.bat el torna a posar a
 # ESTRUCTURALS despres del pull ("la versio de l'usuari preval") i hi quedaria
 # un cataleg que ja no llegeix ningu. Es MOU (mai s'esborra) a
 # local\catalegs-antics\, on la seva feina es pot recuperar.
-$Script:CatalegsReanomenats = @(@{ Vell = 'MNSTRAS.json'; Nou = 'MNSTRANS.json' })
+$Script:CatalegsReanomenats = @(
+    @{ Vell = 'MNSTRAS.json';  Nou = 'MODTRANS.json' }
+    @{ Vell = 'MNSTRANS.json'; Nou = 'MODTRANS.json' }
+)
 
 function _JubilaCatalegsReanomenats([string]$repoRoot) {
     $estr = Join-Path $repoRoot 'ESTRUCTURALS'
@@ -207,6 +214,12 @@ function _JubilaCatalegsReanomenats([string]$repoRoot) {
             Write-Host ("  El cataleg '{0}' ara es diu '{1}': el teu antic es a '{2}'." -f $c.Vell, $c.Nou, $dst)
             $moguts++
         } catch { Write-Host ("  avis: no s'ha pogut moure '{0}' ({1})" -f $c.Vell, $_.Exception.Message) }
+        # I LA SEVA VISTA EN WORD, que es DERIVADA (es regenera sola amb el nom
+        # nou): si no, a localistes-catalegs hi quedarien les dues.
+        try {
+            $vistaVella = Join-Path (Get-LocalSubdir $repoRoot 'Vistes') ([System.IO.Path]::GetFileNameWithoutExtension([string]$c.Vell) + '.docx')
+            if (Test-Path -LiteralPath $vistaVella -PathType Leaf) { Remove-Item -LiteralPath $vistaVella -Force -ErrorAction Stop }
+        } catch { }
     }
     return $moguts
 }

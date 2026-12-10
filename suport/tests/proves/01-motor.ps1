@@ -352,6 +352,16 @@ try {
     Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+Write-Host "`n--- _AdrecaAmbMunicipi (l'adreca de TOTES les capcaleres porta el municipi) ---"
+$munG = ('Cornell' + [char]0x00E0 + ' de Llobregat')
+AssertEq (_AdrecaAmbMunicipi 'C/ Major 5') ('C/ Major 5, ' + $munG) '_AdrecaAmbMunicipi: escrita a ma, sense municipi -> s''hi afegeix'
+AssertEq (_AdrecaAmbMunicipi 'C MAJOR 5, ') ('C MAJOR 5, ' + $munG) '_AdrecaAmbMunicipi: sense doble coma si ja acabava en coma'
+AssertEq (_AdrecaAmbMunicipi ('C MAJOR 5, CORNELL' + [char]0x00C0 + ' DE LLOBREGAT')) ('C MAJOR 5, CORNELL' + [char]0x00C0 + ' DE LLOBREGAT') '_AdrecaAmbMunicipi: la de l''Excel ja el porta (majuscules) -> igual'
+AssertEq (_AdrecaAmbMunicipi 'Av. Pais 3, Cornella de Llobregat') 'Av. Pais 3, Cornella de Llobregat' '_AdrecaAmbMunicipi: sense accent tambe compta'
+AssertEq (_AdrecaAmbMunicipi 'Carretera de Cornella 12') ('Carretera de Cornella 12, ' + $munG) '_AdrecaAmbMunicipi: un carrer que es diu "Cornella" no n''hi ha prou'
+AssertEq (_AdrecaAmbMunicipi '  ') '' '_AdrecaAmbMunicipi: buida -> buida (no "Cornella" sol)'
+Assert ((Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'MotorInforme.ps1') -Raw).Contains("'<<ADRECA>>'         = (_AdrecaAmbMunicipi")) 'Apply-HeaderReplacements passa l''adreca per _AdrecaAmbMunicipi'
+
 Write-Host "`n--- _BuildOrigenText (linia Objecte: segons origen triat al Pas 2) ---"
 $uG = [char]0x00FA; $oG = [char]0x00F3; $apG = [char]0x2019
 AssertEq (_BuildOrigenText @{ ORIGEN_TIPUS='doc'; NUM_ANOTACIO='A-123'; DATA_ANOTACIO='10/06/2025' }) `
@@ -628,7 +638,7 @@ $segSrc = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir
 Assert ($segSrc.Contains('-selectedConclusions $conclFinals') -and $segSrc.Contains('$conclFinals = @($mantenir) + @($st.Conclusions')) 'Seguiment: el 59.1.d va el primer, davant de les conclusions del seguiment'
 # La llista de modificacions de la MNS, AMB PICS: el Seguiment llegeix com a
 # requeriment qualsevol llista DECIMAL de nivell 0.
-Assert (([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'MnsTrans.ps1'))).Contains("@{ T = 'llista'; Text = ''; Pics = `$true }")) 'MNS: la llista de modificacions amb pics (no la llegeix el Seguiment)'
+Assert (([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'ModTrans.ps1'))).Contains("@{ T = 'llista'; Text = ''; Pics = `$true }")) 'MNS: la llista de modificacions amb pics (no la llegeix el Seguiment)'
 
 Write-Host "`n--- Seguiment: _ValidateRoundDate ---"
 $vd1 = _ValidateRoundDate '01/06/2026'

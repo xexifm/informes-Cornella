@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   Munta la pantalla amb les dades de l'activitat (ID GIA, expedient, adreca,
-  titular, activitat, dates...), l'omple sola amb la cache de l'Excel
+  titular, activitat, classificacio, dates...), l'omple sola amb la cache de l'Excel
   (Activitats.ps1) quan escrius un ID GIA conegut, i en retorna els valors.
   Tambe hi ha el boto "Recuperar dades ultim informe", que porta l'ultim
   informe del MATEIX TIPUS (-tipus; Load-LastReport, Motor.ps1).
@@ -95,6 +95,11 @@ function _BuildHeaderForm($excelInfo) {
     $y = & $addRow 'Titular (autom., editable)'            'TITULAR'   460 $y
     $y = & $addRow 'Adreca (autom., editable)'             'ADRECA'    460 $y
     $y = & $addRow 'Activitat (autom., editable)'          'ACTIVITAT' 460 $y
+    # LA CLASSIFICACIO, a tots els informes des del desembre de 2026 (abans
+    # nomes la portava la capcalera de Llicencia, i s'omplia sense ensenyar-la).
+    # Surt de l'Excel com la resta ("Classificacio general annex" i "...
+    # Apartat", _ClassificacioText) i es pot corregir aqui.
+    $y = & $addRow ('Classificaci' + [char]0x00F3 + ' (autom., editable)') 'CLASSIFICACIO' 460 $y
 
     # --- Origen de l'informe: documentacio aportada o visita d'inspeccio ---
     # Segons la tria es mostren uns camps o uns altres i canvia la linia
@@ -186,6 +191,7 @@ function _ReadHeaderControls($controls) {
         TITULAR        = $controls['TITULAR'].Text.Trim()
         ADRECA         = $controls['ADRECA'].Text.Trim()
         ACTIVITAT      = $controls['ACTIVITAT'].Text.Trim()
+        CLASSIFICACIO  = $controls['CLASSIFICACIO'].Text.Trim()
         ORIGEN_TIPUS   = $tipus
         NUM_ANOTACIO   = $controls['NUM_ANOTACIO'].Text.Trim()
         DATA_ANOTACIO  = $controls['DATA_ANOTACIO'].Text.Trim()
@@ -217,7 +223,7 @@ function _PreloadHeaderControls($controls, $preload) {
         }
         return $null
     }
-    foreach ($k in 'ID_GIA','EXP_NUM','TITULAR','ADRECA','ACTIVITAT','NUM_ANOTACIO','DATA_ANOTACIO','DATA_INSPECCIO') {
+    foreach ($k in 'ID_GIA','EXP_NUM','TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','NUM_ANOTACIO','DATA_ANOTACIO','DATA_INSPECCIO') {
         $v = & $getVal $k
         if ($null -ne $v) { $controls[$k].Text = [string]$v }
     }
@@ -311,12 +317,12 @@ function Get-HeaderData {
             [System.Windows.Forms.MessageBox]::Show(
                 "L'ID GIA '$idGia' no s'ha trobat a la base de dades`n($($latest.File.Name)).",
                 'Activitat no trobada', 'OK', 'Error') | Out-Null
-            foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
+            foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
                 $controls[$k].Text = ''
             }
             return $false
         }
-        foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
+        foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {
             if ($act.ContainsKey($k)) { $controls[$k].Text = [string]$act[$k] }
         }
         return $true
@@ -345,6 +351,13 @@ function Get-HeaderData {
         if ($controls['_ORIGEN_INSP'].Checked -and -not $controls['_MOTIU_QUEIXA'].Checked -and -not $controls['_MOTIU_PLA'].Checked) {
             [System.Windows.Forms.MessageBox]::Show(("Marca el motiu de la visita: Queixa, Pla de verificaci" + [char]0x00F3 + " o totes dues."),'Falten dades','OK','Warning') | Out-Null
             return
+        }
+        # Una capcalera recuperada d'abans d'haver-hi aquest camp (o escrita a
+        # ma sense premer Cercar) arriba sense classificacio: es completa de
+        # l'Excel, per ID GIA, en lloc de deixar la linia buida a l'informe.
+        if ([string]::IsNullOrWhiteSpace($controls['CLASSIFICACIO'].Text)) {
+            $actC = Get-ActivitatFromCache $actCache $idGia
+            if ($null -ne $actC -and $actC.ContainsKey('CLASSIFICACIO')) { $controls['CLASSIFICACIO'].Text = [string]$actC['CLASSIFICACIO'] }
         }
         $script:_headerData = _ReadHeaderControls $controls
         $form.DialogResult = 'OK'

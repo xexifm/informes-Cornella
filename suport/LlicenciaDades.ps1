@@ -598,7 +598,9 @@ function _LlicAgrupaPunts($punts) {
 }
 
 # La CLASSIFICACIO de l'activitat ("Llei 20/2009; Annex II; Epigraf 12.25" o
-# "Llei 18/2020; Epigraf ..."), que nomes surt als informes de Llicencia.
+# "Llei 18/2020; Epigraf ..."). Des del desembre de 2026 la porten tots els
+# informes i el Pas 2 en te el camp; aquesta funcio es el respatller de
+# Llicencia quan hi arriba buida.
 #
 # SURT SOLA, no es pregunta: es llegeix de l'Excel per ID GIA (_ClassificacioText
 # la munta a Activitats.ps1 a partir de "Classificacio general annex" i

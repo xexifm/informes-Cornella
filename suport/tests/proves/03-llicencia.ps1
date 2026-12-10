@@ -160,8 +160,8 @@ Assert ([bool]($cPost -like '`*`**')) '_LlicConclusioText: la negreta ve del cat
 $srcLlicC = _SrcLlicencia
 Assert (-not ($srcLlicC -match 'Conclusio\s*=')) 'Llicencia: cap text de conclusio escrit al codi'
 Assert (-not ($srcLlicC.Contains('Ho poso al seu coneixement'))) 'Llicencia: ni el tancament'
-$srcMnsC = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'MnsTrans.ps1') -Raw
-Assert (-not ($srcMnsC.Contains('Ho poso al seu coneixement'))) 'MnsTrans: ni el tancament'
+$srcMnsC = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'ModTrans.ps1') -Raw
+Assert (-not ($srcMnsC.Contains('Ho poso al seu coneixement'))) 'ModTrans: ni el tancament'
 # ...i el cataleg les te totes, una per fase (i els dos favorables, amb i sense
 # condicions).
 $grLlic = Read-Conclusions $Global:ConclusionsPath 'LLIC'
@@ -184,7 +184,7 @@ Assert (-not ((_LlicConclusioText 'favorable-post' $false) -like '*modificaci*')
 # "RECUPERAR DADES ULTIM INFORME", UN PER TIPUS (desembre 2026). L'usuari: des
 # d'una MNS el boto portava l'ultim "Requeriment - Nou".
 $repReq = [ordered]@{ CatalegBaseName = 'REQ1'; Tipus = 'REQ1'; Header = @{ ID_GIA = '1' }; SelectedKeys = @('A::b') }
-$repMns = [ordered]@{ CatalegBaseName = 'MNSTRANS'; Tipus = 'MNS'; Header = @{ ID_GIA = '2' }; SelectedKeys = @() }
+$repMns = [ordered]@{ CatalegBaseName = 'MODTRANS'; Tipus = 'MNS'; Header = @{ ID_GIA = '2' }; SelectedKeys = @() }
 $mapR = Set-LastReportTipus $null 'REQ1' $repReq
 $mapR = Set-LastReportTipus (($mapR | ConvertTo-Json -Depth 10) | ConvertFrom-Json) 'MNS' $repMns
 $mapJ = ($mapR | ConvertTo-Json -Depth 10) | ConvertFrom-Json
@@ -202,7 +202,7 @@ $tmpR = Join-Path ([System.IO.Path]::GetTempPath()) ('lastrep-' + [guid]::NewGui
     $LastReportPath = Join-Path $tmpR 'lastreport.json'
     $LastReportTipusPath = Join-Path $tmpR 'lastreport-tipus.json'
     Save-LastReport ([ordered]@{ CatalegBaseName = 'REQ1'; Header = @{ ID_GIA = '10' }; SelectedKeys = @('S::a') }) 'REQ1'
-    Save-LastReport ([ordered]@{ CatalegBaseName = 'MNSTRANS'; Header = @{ ID_GIA = '20' }; SelectedKeys = @() }) 'MNS18'
+    Save-LastReport ([ordered]@{ CatalegBaseName = 'MODTRANS'; Header = @{ ID_GIA = '20' }; SelectedKeys = @() }) 'MNS18'
     AssertEq ([string](Load-LastReport 'REQ1').Header.ID_GIA) '10' 'Save/Load-LastReport: el Requeriment - Nou recupera el seu'
     AssertEq ([string](Load-LastReport 'MNS18').Header.ID_GIA) '20' 'Save/Load-LastReport: la MNS L18/2020, la seva'
     Assert ($null -eq (Load-LastReport 'MS18')) 'Save/Load-LastReport: la MS L18/2020, cap'
@@ -339,7 +339,7 @@ $vells = @($migs | ForEach-Object { Split-Path -Leaf $_.Origen })
 AssertEq ($vells -join '|') 'Informes generats|Rutes generades|BASE DE DADES ACTIVITATS|BASE DE DADES ACT_EXTR' 'Get-MigracionsLocal: origens = les carpetes velles de l''arrel'
 AssertEq $migs[2].Desti ($tstLocal + 'base-dades-activitats') 'Get-MigracionsLocal: desti dins de local'
 AssertEq ([bool](@($migs | Where-Object { $_.Origen -like '*ESTRUCTURALS*' }).Count -eq 0)) $true 'Get-MigracionsLocal: ESTRUCTURALS no es mou (les vistes van a part)'
-# Un cataleg que ha canviat de nom (MNSTRAS -> MNSTRANS): si el vell torna a
+# Un cataleg que ha canviat de nom (MNSTRAS -> MODTRANS): si el vell torna a
 # ESTRUCTURALS (Actualitzar.bat hi restaura els que l'usuari havia editat), es
 # MOU a local\catalegs-antics\ i no queda com un cataleg fantasma.
 $tmpJub = Join-Path ([System.IO.Path]::GetTempPath()) ('jubila-' + [guid]::NewGuid().ToString('N'))
@@ -347,12 +347,20 @@ try {
     [void](New-Item -ItemType Directory -Path (Join-Path $tmpJub 'ESTRUCTURALS') -Force)
     Set-Content -LiteralPath (Join-Path (Join-Path $tmpJub 'ESTRUCTURALS') 'MNSTRAS.json') -Value '{"vell":1}'
     AssertEq (_JubilaCatalegsReanomenats $tmpJub) 0 'catalegs reanomenats: sense el nou, el vell NO es toca'
-    Set-Content -LiteralPath (Join-Path (Join-Path $tmpJub 'ESTRUCTURALS') 'MNSTRANS.json') -Value '{"nou":1}'
+    Set-Content -LiteralPath (Join-Path (Join-Path $tmpJub 'ESTRUCTURALS') 'MODTRANS.json') -Value '{"nou":1}'
     AssertEq (_JubilaCatalegsReanomenats $tmpJub) 1 'catalegs reanomenats: amb el nou, el vell se''n va'
     Assert (-not (Test-Path -LiteralPath (Join-Path (Join-Path $tmpJub 'ESTRUCTURALS') 'MNSTRAS.json'))) 'catalegs reanomenats: ...d''ESTRUCTURALS'
     $antics = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $tmpJub 'local') 'catalegs-antics') -Filter 'MNSTRAS-*.json')
     AssertEq $antics.Count 1 'catalegs reanomenats: ...a local\catalegs-antics (mai s''esborra)'
     AssertEq ((Get-Content -LiteralPath $antics[0].FullName -Raw).Trim()) '{"vell":1}' 'catalegs reanomenats: ...amb el contingut de l''usuari'
+    # MNSTRANS -> MODTRANS (desembre 2026), i la vista vella (derivada) fora.
+    $vistesJub = Get-LocalSubdir $tmpJub 'Vistes'
+    [void](New-Item -ItemType Directory -Path $vistesJub -Force)
+    Set-Content -LiteralPath (Join-Path $vistesJub 'MNSTRANS.docx') -Value 'x'
+    Set-Content -LiteralPath (Join-Path (Join-Path $tmpJub 'ESTRUCTURALS') 'MNSTRANS.json') -Value '{"mns":1}'
+    AssertEq (_JubilaCatalegsReanomenats $tmpJub) 1 'catalegs reanomenats: MNSTRANS.json se''n va (ara es MODTRANS.json)'
+    AssertEq @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $tmpJub 'local') 'catalegs-antics') -Filter 'MNSTRANS-*.json').Count 1 'catalegs reanomenats: ...a catalegs-antics'
+    Assert (-not (Test-Path -LiteralPath (Join-Path $vistesJub 'MNSTRANS.docx'))) 'catalegs reanomenats: ...i la seva vista en Word vella, fora'
 } finally { Remove-Item -LiteralPath $tmpJub -Recurse -Force -ErrorAction SilentlyContinue }
 
 # La CLASSIFICACIO surt SOLA de l'Excel; ja no es pregunta. La llei la diu la
@@ -363,6 +371,33 @@ AssertEq (_ClassificacioText 'L18' '')                  'Llei 18/2020'          
 AssertEq (_ClassificacioText 'II' '12.25')              'Llei 20/2009; Annex II; Epígraf 12.25'  '_ClassificacioText: Annex II'
 AssertEq (_ClassificacioText 'III' '4')                 'Llei 20/2009; Annex III; Epígraf 4'     '_ClassificacioText: Annex III'
 AssertEq (_ClassificacioText '' '')                     ''                                      '_ClassificacioText: buit'
+
+# LA CLASSIFICACIO HA DE QUADRAR AMB LA LLEI DE LA MODIFICACIO (desembre 2026).
+AssertEq (_LleiDeClassificacio 'Llei 18/2020; Epígraf 12.25')           'L18' '_LleiDeClassificacio: Llei 18/2020'
+AssertEq (_LleiDeClassificacio 'Llei 20/2009; Annex III; Epígraf 4')    'L20' '_LleiDeClassificacio: Llei 20/2009'
+AssertEq (_LleiDeClassificacio 'L18 Cert')                              'L18' '_LleiDeClassificacio: escrita com a l''Excel (L18)'
+AssertEq (_LleiDeClassificacio 'Annex II')                              'L20' '_LleiDeClassificacio: un annex es de la Llei 20/2009'
+AssertEq (_LleiDeClassificacio '')                                      ''    '_LleiDeClassificacio: buida -> no se sap'
+AssertEq (_LleiDeClassificacio 'Epígraf 12.25')                         ''    '_LleiDeClassificacio: sense llei ni annex -> no se sap'
+AssertEq (_ModLleiTriada 'mns' $false)   'L20' '_ModLleiTriada: MNS L20/2009'
+AssertEq (_ModLleiTriada 'mns18' $false) 'L18' '_ModLleiTriada: MNS L18/2020'
+AssertEq (_ModLleiTriada 'ms18' $false)  'L18' '_ModLleiTriada: MS L18/2020'
+AssertEq (_ModLleiTriada 'favorable-pre' $true) 'L20' '_ModLleiTriada: MS L20/2009 (llicencia amb ModSubst)'
+AssertEq (_ModLleiTriada 'trans' $false) '' '_ModLleiTriada: la Transmissio no es comprova'
+AssertEq (_ModLleiTriada 'requeriment' $false) '' '_ModLleiTriada: una llicencia normal no es comprova'
+$c18 = 'Llei 18/2020; Epígraf 12.25'; $c20 = 'Llei 20/2009; Annex III; Epígraf 4'
+AssertEq (_ModAvisClassificacio 'mns18' $false $c18) '' '_ModAvisClassificacio: MNS L18 sobre L18 -> res'
+AssertEq (_ModAvisClassificacio 'mns' $false $c20) '' '_ModAvisClassificacio: MNS L20 sobre L20 -> res'
+AssertEq (_ModAvisClassificacio 'ms18' $false '') '' '_ModAvisClassificacio: sense classificacio -> res (no se sap)'
+AssertEq (_ModAvisClassificacio 'trans' $false $c18) '' '_ModAvisClassificacio: Transmissio -> res'
+$avM = _ModAvisClassificacio 'mns' $false $c18
+Assert ($avM.Contains('Llei 18/2020') -and $avM.Contains($c18) -and $avM.Contains('No Substancial L20/2009')) '_ModAvisClassificacio: MNS L20 sobre L18 -> avisa amb la classificacio i el tipus triat'
+$avS = _ModAvisClassificacio 'ms18' $false $c20
+Assert ($avS.Contains('Substancial L18/2020') -and $avS.Contains('Llei 20/2009')) '_ModAvisClassificacio: MS L18 sobre L20 -> avisa'
+$avL = _ModAvisClassificacio 'requeriment' $true $c18
+Assert ($avL.Contains('Substancial L20/2009')) '_ModAvisClassificacio: MS L20/2009 (assistent de Llicencia) sobre L18 -> avisa amb el seu nom'
+$srcLlicAv = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'Llicencia.ps1') -Raw
+Assert ($srcLlicAv.Contains('_ModAvisClassificacio ([string]$st.Fase) ([bool]$st.ModSubst)')) 'Llicencia: el Pas 2 comprova la classificacio contra la llei triada'
 
 # El bloc ABANS surt de REQ1 (4 seccions), no de la llista de LLIC: aixi un
 # requeriment nou d'aquelles seccions hi surt sol.

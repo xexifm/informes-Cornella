@@ -524,7 +524,7 @@ AssertEq ([bool](ConvertTo-Mapa $stD2['TecnicDocs'])['Projecte']['Marcat']) $tru
 AssertEq ([string](ConvertTo-Mapa $stD2['TecnicDocs'])['Projecte']['Id']) '9741790' 'base de dades: ...amb el seu Id Firmadoc'
 
 # ---------------------------------------------------------------------------
-# MODIFICACIO NO SUBSTANCIAL i TRANSMISSIO (MnsTrans.ps1 + MNSTRANS.json)
+# MODIFICACIO NO SUBSTANCIAL i TRANSMISSIO (ModTrans.ps1 + MODTRANS.json)
 # ---------------------------------------------------------------------------
 $fasesM = @(_MnsFases)
 AssertEq $fasesM.Count 4 '_MnsFases: els quatre informes curts (MNS L20, MNS L18, MS L18, Transmissio)'
@@ -588,11 +588,11 @@ AssertEq (@($mnsCat.Selectable).Count) 1 'cataleg: el grup MNS porta l''avis del
 Assert ([bool]((@($mnsCat.Selectable)[0].Body) -like '*59.1.d*')) 'cataleg: ...i es aquell'
 
 # EL CATALEG DE TEXT.
-$mnsPath = Join-Path $Global:EstructuralsDir 'MNSTRANS.json'
-Assert (Test-Path -LiteralPath $mnsPath) 'MNSTRANS.json: hi es'
+$mnsPath = Join-Path $Global:EstructuralsDir 'MODTRANS.json'
+Assert (Test-Path -LiteralPath $mnsPath) 'MODTRANS.json: hi es'
 $catM = Read-MnsCataleg $mnsPath
-Assert ($null -ne $catM) 'MNSTRANS.json: es valid'
-AssertEq ([string]$catM.familia) 'mnstrans' 'MNSTRANS.json: la familia'
+Assert ($null -ne $catM) 'MODTRANS.json: es valid'
+AssertEq ([string]$catM.familia) 'modtrans' 'MODTRANS.json: la familia'
 Assert ($null -eq (_MnsSeccio $catM 'no-existeix')) '_MnsSeccio: una clau desconeguda -> $null'
 
 foreach ($fM in @('mns', 'mns18', 'ms18', 'trans')) {
@@ -682,7 +682,7 @@ Assert ($iL -ge 0 -and [string]$blL[$iL + 1].T -eq 'aire') 'MNS: aire despres de
 # La normativa catalana NO va en cursiva (nomes un nom en una altra llengua).
 $cursM = New-Object System.Collections.ArrayList
 foreach ($secC in @($catM.nodes)) { foreach ($ndC in @($secC.fills)) { foreach ($pC in @($ndC.cos)) { foreach ($rC in @($pC.runs)) { if ($rC.PSObject.Properties['i'] -and [bool]$rC.i) { [void]$cursM.Add([string]$rC.t) } } } } }
-AssertEq $cursM.Count 0 'MNSTRANS.json: cap text en cursiva (la Llei 20/2009 es catalana)'
+AssertEq $cursM.Count 0 'MODTRANS.json: cap text en cursiva (la Llei 20/2009 es catalana)'
 
 
 # EL FORMAT DE CARACTER DESPRES DE TREURE LA NUMERACIO. Al Word, treure-la a un
@@ -910,7 +910,7 @@ foreach ($fC18 in @('mns18', 'ms18')) {
 }
 $blT = @(Build-MnsBlocs @{ Fase = 'trans'; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catM; CondicionsActors = $actC })
 Assert (-not ((& $txtDe $blT) -like '*sota les condicions*')) 'la Transmissio no porta condicions (nomes la MNS)'
-# Un MNSTRANS.json d'abans, sense els dos nodes: el text d'aqui (_MnsTextCondicions).
+# Un MODTRANS.json d'abans, sense els dos nodes: el text d'aqui (_MnsTextCondicions).
 $catVell = ($catM | ConvertTo-Json -Depth 30 | ConvertFrom-Json)
 foreach ($secV in @($catVell.nodes)) { $secV.fills = @(@($secV.fills) | Where-Object { [string]$_.clau -ne 'condicions' -and [string]$_.clau -ne 'sense-observacions-condicions' }) }
 Assert ((& $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catVell; CondicionsActors = $actC })) -like '*aquest tr*mit i sota les condicions*') 'cataleg d''abans, sense observacions: la frase de les condicions surt igualment'
@@ -988,11 +988,12 @@ if (Test-Path -LiteralPath $capDocx) {
             Assert ($totC.Contains($ph)) ('capcalera [' + [string]$bC.Clau + ']: hi ha ' + $ph)
         }
     }
-    # La classificacio NOMES al bloc de llicencia.
-    $txtLlic = ((@($capBlocs[2].Linies) | ForEach-Object { [string]$_.Valor }) -join ' ')
-    $txtGen  = ((@($capBlocs[0].Linies) | ForEach-Object { [string]$_.Valor }) -join ' ')
-    Assert ($txtLlic.Contains('<<CLASSIFICACIO>>')) 'capcalera: la classificacio es al bloc de llicencia'
-    Assert (-not $txtGen.Contains('<<CLASSIFICACIO>>')) 'capcalera: ...i NO al generic'
+    # La classificacio, a TOTS els blocs des del desembre de 2026 (abans nomes
+    # al de llicencia).
+    foreach ($bC in @($capBlocs)) {
+        $txtC = ((@($bC.Linies) | ForEach-Object { [string]$_.Valor }) -join ' ')
+        Assert ($txtC.Contains('<<CLASSIFICACIO>>')) ('capcalera [' + [string]$bC.Clau + ']: hi ha la classificacio')
+    }
     # FORA EL CAIXETI DE LA NOTA de l'Ordenanca, de TOTES les capcaleres: era
     # una taula (<w:tbl>) a la generica i una altra a la de llicencia.
     Assert (-not ($capXml.Contains('<w:tbl>'))) 'capcalera: cap taula al document (fora el caixeti de la Nota)'
@@ -1443,7 +1444,7 @@ AssertEq $obren.Count 0 ('Cap informe obre el document pel seu compte (nomes Wri
 # L'aire entre blocs: una bandera, un sol lloc
 # ---------------------------------------------------------------------------
 # Abans hi havia TRENTA-QUATRE "if ($cfg.SpacerAfterX) { Format-Spacer $sel }"
-# escampats per Document / Llicencia / MnsTrans / VistaWord. Ara es
+# escampats per Document / Llicencia / ModTrans / VistaWord. Ara es
 # Format-Aire $sel '<clau>' i la bandera es resol en un sol lloc.
 Write-Host "`n--- Format-Aire (l'aire entre blocs) ---"
 Assert (Test-FormatAire 'seccio')        'Aire: la clau "seccio" mira SpacerAfterSection'
@@ -1914,7 +1915,7 @@ if ($null -ne $req1TF -and $null -ne $llicTF) {
 
     # 2) MNS i TRANSMISSIO
     $mnsTF = $null
-    try { $mnsTF = _LoadEstructuralJson (Join-Path $EstructuralsDir 'MNSTRANS.json') } catch { }
+    try { $mnsTF = _LoadEstructuralJson (Join-Path $EstructuralsDir 'MODTRANS.json') } catch { }
     if ($null -ne $mnsTF) {
         foreach ($f in @('mns', 'mns18', 'ms18', 'trans')) {
             $global:emitCalls.Clear()

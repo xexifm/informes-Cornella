@@ -27,7 +27,7 @@
   de Word buida que queda es la de les MODIFICACIONS de la MNS, que si que
   s'escriuen a ma.
 
-  EL TEXT NO ES AQUI: viu a ESTRUCTURALS\MNSTRANS.json (un sol cataleg per als
+  EL TEXT NO ES AQUI: viu a ESTRUCTURALS\MODTRANS.json (un sol cataleg per als
   dos informes, com va demanar l'usuari) i es pot editar des de l'editor de
   catalegs com tota la resta. Cada paragraf hi va com un node:
 
@@ -58,10 +58,10 @@
 
 # Ruta del cataleg dels dos informes.
 function _MnsCatalegPath {
-    return [string](Join-Path $EstructuralsDir 'MNSTRANS.json')
+    return [string](Join-Path $EstructuralsDir 'MODTRANS.json')
 }
 
-# Llegeix MNSTRANS.json. $null si no hi es (el programa ho ha de dir, no fer com
+# Llegeix MODTRANS.json. $null si no hi es (el programa ho ha de dir, no fer com
 # si res).
 function Read-MnsCataleg([string]$path = '') {
     if ([string]::IsNullOrWhiteSpace($path)) { $path = _MnsCatalegPath }
@@ -69,7 +69,7 @@ function Read-MnsCataleg([string]$path = '') {
 }
 
 # ELS INFORMES CURTS que aporta aquest modul, amb el mateix esquema que
-# _LlicFases. Cada un es una SECCIO de MNSTRANS.json amb la mateixa clau.
+# _LlicFases. Cada un es una SECCIO de MODTRANS.json amb la mateixa clau.
 #
 # LES DUES LLEIS (l'usuari, desembre 2026): la modificacio pot anar per la Llei
 # 20/2009 (els criteris de substancialitat de l'article 59.2) o per la Llei
@@ -156,6 +156,52 @@ function _LlicTipusRecupera([string]$fase, [bool]$modSubst = $false) {
     return 'LLIC'
 }
 
+# LA CLASSIFICACIO HA DE QUADRAR AMB LA LLEI DE LA MODIFICACIO (desembre 2026).
+# Una MNS o una MS de la Llei 18/2020 sobre una activitat classificada per la
+# Llei 20/2009 (o al reves) barrejaria les dues lleis a l'informe: la capcalera
+# en diria una i els criteris, l'altra. El Pas 2 ho avisa i deixa triar; no ho
+# impedeix, perque la classificacio de l'Excel tambe pot estar malament.
+#
+# La llei d'una classificacio tal com la munta _ClassificacioText ("Llei
+# 18/2020; Epigraf ..." o "Llei 20/2009; Annex II; ...") o com l'escriu l'usuari
+# ("L18 Cert", "Annex III"): 'L18', 'L20' o '' si no s'hi veu. PURA.
+function _LleiDeClassificacio([string]$classif) {
+    $n = _NormalitzaText $classif
+    if ($n -eq '') { return '' }
+    if ($n -match 'llei\s*18\s*/\s*2020' -or $n -match '^l\s*18\b') { return 'L18' }
+    if ($n -match 'llei\s*20\s*/\s*2009' -or $n -match '\bannex\b') { return 'L20' }
+    return ''
+}
+
+# La llei que demana cada tipus de modificacio, o '' si no se'n comprova cap
+# (la Transmissio, que no depen de la llei, i la llicencia normal). PURA.
+function _ModLleiTriada([string]$fase, [bool]$modSubst = $false) {
+    switch ([string]$fase) {
+        'mns'   { return 'L20' }
+        'mns18' { return 'L18' }
+        'ms18'  { return 'L18' }
+    }
+    if ($modSubst) { return 'L20' }
+    return ''
+}
+
+# El text de l'avis del Pas 2, o '' si no cal (quadra, no es comprova o no se
+# sap de quina llei es la classificacio). PURA.
+function _ModAvisClassificacio([string]$fase, [bool]$modSubst, [string]$classif) {
+    $vol = _ModLleiTriada $fase $modSubst
+    if ($vol -eq '') { return '' }
+    $te = _LleiDeClassificacio $classif
+    if ($te -eq '' -or $te -eq $vol) { return '' }
+    $nom = if ($modSubst -and -not (_MnsEsFase $fase)) { [string](_MnsFaseLlicencia).Nom }
+           else { [string](@(_MnsFases) | Where-Object { [string]$_.Clau -eq $fase } | Select-Object -First 1).Nom }
+    $llei = @{ L18 = 'Llei 18/2020'; L20 = 'Llei 20/2009' }
+    $a = [char]0x00E0; $o = [char]0x00F3
+    return ("L'activitat consta classificada per la " + $llei[$te] + ":`n    " + ([string]$classif).Trim() + "`n`n" +
+            'per' + [char]0x00F2 + ' has triat ' + [char]0x00AB + $nom + [char]0x00BB + ', que ' + [char]0x00E9 + 's de la ' + $llei[$vol] + ".`n`n" +
+            "Vols fer l'informe igualment?`n`n" +
+            "No: tornes a les dades de l'activitat per corregir la classificaci" + $o + ", o amb Enrere tries un altre tipus d'informe.")
+}
+
 # La seccio del cataleg d'una fase (la clau del node = la clau de la fase).
 function _MnsSeccio($cat, [string]$fase) {
     if ($null -eq $cat) { return $null }
@@ -189,7 +235,7 @@ function _MnsNodeEntra([string]$clau, [bool]$ambObservacions, [bool]$ambCondicio
 }
 
 # Els textos de les condicions si el cataleg de l'usuari encara no els porta
-# (un MNSTRANS.json d'abans): val mes la frase d'aqui que un informe que anuncia
+# (un MODTRANS.json d'abans): val mes la frase d'aqui que un informe que anuncia
 # condicions sense dir-ho. Es el mateix text que hi ha al cataleg del repositori.
 #
 # $fase: la Modificacio Substancial L18/2020 diu "Substancial", no "NO
@@ -293,7 +339,7 @@ function _MnsNomFitxer([datetime]$data, [string]$fase, [string]$idGia, [bool]$am
 # COMPOSICIO DEL DOCUMENT: BLOCS PURS + Write-Informe (MotorInforme.ps1)
 # ----------------------------------------------------------------------------
 # L'informe sencer en blocs. Funcio PURA. $model: Fase, Header, Fields, Punts
-# (les seccions de REQ1 triades), Cataleg (MNSTRANS.json) i CondicionsActors
+# (les seccions de REQ1 triades), Cataleg (MODTRANS.json) i CondicionsActors
 # (els que posen condicions, nomes MNS).
 #
 # AMB CONDICIONS (octubre 2026, l'usuari; "tot igual que el favorable pre de

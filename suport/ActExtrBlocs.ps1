@@ -30,6 +30,7 @@ function _ActExtrHeaderMap($header) {
         EXP_NUM   = (& $get 'EXP_NUM')
         ADRECA    = (& $get 'ADRECA')
         ACTIVITAT = (& $get 'ACTIVITAT')
+        CLASSIFICACIO = (& $get 'CLASSIFICACIO')
         TITULAR   = (& $get 'TITULAR')
         DATES     = (& $get 'DATES')
         AFORAMENT = (& $get 'AFORAMENT')
