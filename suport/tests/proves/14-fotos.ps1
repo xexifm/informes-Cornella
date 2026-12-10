@@ -88,6 +88,16 @@ try {
     AssertEq "$(@($wf.Log)[0])|$($pfF.SpaceAfter)|$($pfF.SpaceBefore)" 'PARA after=12|0|0' 'Format-ListItem -Pics: 12 pt despres del paragraf d''abans i la llista sense espai propi'
     $pfF.SpaceAfter = 0; $wf.Log.Clear(); Format-ListItem $selF ''
     AssertEq "$(@($wf.Log)[0])" 'PARA after=0' 'Format-ListItem (MNS): igual que abans, sense aire'
+    # ...pero NOMES si el paragraf d'abans te text. Si ja es una linia en blanc
+    # (l'aire d'item de la MNS/MS, desembre 2026: "un espacio despues del parrafo
+    # que em sobra"), els 12 pt hi afegien mitja linia mes.
+    $wf.ParaText = [string][char]13
+    $selF | Add-Member -Force -MemberType ScriptProperty -Name Paragraphs -Value { $pt = $wf.ParaText; $o = [pscustomobject]@{}; $o | Add-Member -MemberType ScriptMethod -Name Item -Value { param($i) [pscustomobject]@{ Range = [pscustomobject]@{ Text = $pt } } }.GetNewClosure(); $o }
+    $pfF.SpaceAfter = 0; $wf.Log.Clear(); Format-ListItem $selF '' -Pics
+    AssertEq "$(@($wf.Log)[0])" 'PARA after=0' 'Format-ListItem -Pics: darrere d''una linia en blanc, cap aire de mes'
+    $wf.ParaText = ('Potencia de la cuina:' + [char]13)
+    $pfF.SpaceAfter = 0; $wf.Log.Clear(); Format-ListItem $selF '' -Pics
+    AssertEq "$(@($wf.Log)[0])" 'PARA after=12' 'Format-ListItem -Pics: darrere d''un paragraf amb text, els 12 pt de sempre'
 } catch {
     Assert $false ('bloc Format-Fotos: ' + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
 }
