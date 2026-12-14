@@ -2891,7 +2891,14 @@ TEXT que es veu** (`Invoke-ClicTextDevTools`), com a les captures:
 GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`
 (`_GiaNomFitxer`). Abans de desar-los es comprova que tots dos són Excels
 (`_GiaMotiuFitxerDolent`: OLE, PK o un full en HTML; mai una pàgina d'entrada).
-Es guarden els 10 últims de cada tipus. **La cerca de la base ara agafa la MÉS
+Es guarden els 10 últims de cada tipus, i la **primera de cada setmana** (dilluns
+a diumenge, per la data del nom: `_GiaDillunsDe`, no `ISOWeek`, que el .NET del
+5.1 no té) es copia a `local\copies-base-dades` (`Get-LocalSubdir 'CopiesBase'`,
+`_GiaCopiaSetmanal`), on se'n guarden 52 de cada tipus. Una còpia que falla no fa
+fallar la baixada: només s'apunta al registre (`$r.Avisos`). Des del desembre de
+2026 l'usuari té la «Carpeta de l'Excel d'activitats» apuntant a
+`local\base-dades-activitats`: `$ActivitatsDir` = `$LocalActivitatsDir`, i
+`Find-LatestBaseExcel` mira dues vegades la mateixa carpeta (no fa mal). **La cerca de la base ara agafa la MÉS
 NOVA de la xarxa i de la local** (`Find-LatestBaseExcel`, `Excel.ps1`; abans
 manava la xarxa si tenia res): `Source` és `primary`, `local` (més nova que la de
 la xarxa: cap avís) o `fallback` (la xarxa no en té cap: l'avís de sempre).

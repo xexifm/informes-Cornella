@@ -30,6 +30,14 @@
   de la xarxa i de la local (Find-LatestBaseExcel, Excel.ps1). Se'n guarden les
   10 ultimes de cada tipus.
 
+  COPIA SETMANAL (desembre 2026, l'usuari: "una carpeta de backup de les bases
+  de dades, pero no cal una cada dia, es pot guardar una cada setmana"): la
+  primera baixada de cada setmana (de dilluns a diumenge, per la data del nom)
+  se'n copia a local\copies-base-dades (Get-LocalSubdir 'CopiesBase'). Se'n
+  guarden 52 de cada tipus (un any). Va a una carpeta a part perque la poda de
+  les 10 no s'hi fiqui; si la copia falla, la baixada no falla (nomes ho
+  apunta al registre).
+
   LA CONTRASENYA: mai al repositori ni en text. Es desa a
   %LOCALAPPDATA%\InformesCornella\gia-acces.json xifrada amb DPAPI (nomes la
   pot desxifrar aquest usuari del Windows en aquest PC).
@@ -51,6 +59,7 @@ $Script:GiaUrlEntrada = 'https://dibaaps.diba.cat/vus/login.asp'
 $Script:GiaMutexNom = 'Global\InformesCornella.GiaBaixada'
 $Script:GiaTipus = [ordered]@{ ACTIVITATS = 'Activitats'; ESTABLIMENTS = 'Establiments' }
 $Script:GiaQuedar = 10
+$Script:GiaCopiesQuedar = 52
 $Script:GiaReintentMinuts = 60
 # Els automatismes que llegeixen l'Excel del GIA: s'esperen que acabi la baixada.
 $Script:GiaBaseClients = @('seguimentgia', 'excelerrors', 'controlsperiodics', 'planol')
@@ -234,6 +243,30 @@ function _GiaSobrants([string]$dir, [string]$tipus, [int]$quedar) {
     return @($l[$quedar..($l.Count - 1)] | ForEach-Object { $_.File })
 }
 
+# El dilluns de la setmana d'una data (PURA): la setmana va de dilluns a
+# diumenge. No es [Globalization.ISOWeek], que el .NET del PowerShell 5.1 no te.
+function _GiaDillunsDe([datetime]$d) { return $d.Date.AddDays(-((([int]$d.DayOfWeek) + 6) % 7)) }
+
+# LA COPIA SETMANAL: si la setmana del fitxer (per la data del NOM) encara no
+# te copia del seu tipus a $dir, l'hi copia, i despres en deixa $quedar. Torna
+# la ruta de la copia o '' si aquella setmana ja en tenia.
+function _GiaCopiaSetmanal([string]$fitxer, [string]$dir, [string]$tipus, [int]$quedar) {
+    $nom = Split-Path -Leaf $fitxer
+    $d = _ExcelBaseDataDelNom $nom $tipus
+    if ($null -eq $d -or [string]::IsNullOrWhiteSpace($dir)) { return '' }
+    $setmana = _GiaDillunsDe $d
+    if (Test-Path -LiteralPath $dir) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue)) {
+            $df = _ExcelBaseDataDelNom $f.Name $tipus
+            if ($null -ne $df -and (_GiaDillunsDe $df) -eq $setmana) { return '' }
+        }
+    } else { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $dest = [string](Join-Path $dir $nom)
+    Copy-Item -LiteralPath $fitxer -Destination $dest -Force -ErrorAction Stop
+    foreach ($v in @(_GiaSobrants $dir $tipus $quedar)) { try { Remove-Item -LiteralPath $v.FullName -Force } catch { } }
+    return $dest
+}
+
 # L'error amb el seu tipus (el que decideix si es torna a provar).
 function _GiaError([string]$tipus, [string]$msg) {
     $e = New-Object System.Exception($msg)
@@ -305,10 +338,10 @@ function _GiaExportaTipus($s, [string]$tipus, [string]$baixades, [scriptblock]$f
 # TOTA LA BAIXADA. $acces: @{ Usuari; Contrasenya }. $desti: la carpeta local de
 # la base. $fase: { param($text) } per dir que fa. Torna @{ Ok; Fitxers; Error;
 # Tipus }. No llanca.
-function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [string]$urlEntrada = '') {
+function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [string]$urlEntrada = '', [string]$copies = '') {
     if ($null -eq $fase) { $fase = { param($t) } }
     if ($urlEntrada -eq '') { $urlEntrada = $Script:GiaUrlEntrada }
-    $r = @{ Ok = $false; Fitxers = @(); Error = ''; Tipus = '' }
+    $r = @{ Ok = $false; Fitxers = @(); Error = ''; Tipus = ''; Copies = (New-Object System.Collections.ArrayList); Avisos = (New-Object System.Collections.ArrayList) }
     $id = [guid]::NewGuid().ToString('N')
     $perfil = Join-Path ([System.IO.Path]::GetTempPath()) ($Script:GiaPerfilMarca + $id)
     $baixades = Join-Path ([System.IO.Path]::GetTempPath()) ('informes-gia-baixades-' + $id)
@@ -377,6 +410,12 @@ function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [
             catch { throw (_GiaError 'disc' ("No s'ha pogut desar " + $nom + " (potser est" + [char]0x00E0 + " obert a l'Excel): " + [string]$_.Exception.Message)) }
             [void]$desats.Add([string]$dest)
             foreach ($v in @(_GiaSobrants $desti $x.Tipus $Script:GiaQuedar)) { try { Remove-Item -LiteralPath $v.FullName -Force } catch { } }
+            if (-not [string]::IsNullOrWhiteSpace($copies)) {
+                try {
+                    $c = _GiaCopiaSetmanal $dest $copies $x.Tipus $Script:GiaCopiesQuedar
+                    if ($c -ne '') { [void]$r.Copies.Add($c) }
+                } catch { [void]$r.Avisos.Add(("No s'ha pogut fer la copia setmanal de " + $nom + ': ' + [string]$_.Exception.Message)) }
+            }
         }
         $r.Ok = $true
         $r.Fitxers = $desats.ToArray()
@@ -402,7 +441,8 @@ function Invoke-GiaBaixadaPassada([bool]$manual) {
         $ini = @{ fase = 'entrant' }
         if (-not $manual) { $ini['auto_el'] = (Get-Date).ToString('o') }
         [void](_GiaDesaEstat $ini)
-        $caixa.R = Invoke-GiaBaixada (Get-GiaAcces) $LocalActivitatsDir { param($t) [void](_GiaDesaEstat @{ fase = [string]$t }) }
+        $copies = ''; try { $copies = Get-LocalSubdir $RepoRoot 'CopiesBase' } catch { }
+        $caixa.R = Invoke-GiaBaixada (Get-GiaAcces) $LocalActivitatsDir { param($t) [void](_GiaDesaEstat @{ fase = [string]$t }) } '' $copies
     }
     if (-not $lliure) { _GiaLog 'Ja se n''esta fent una, no es fa res.'; return @{ Ok = $false; Error = 'ocupat' } }
     $r = $caixa.R
@@ -410,6 +450,8 @@ function Invoke-GiaBaixadaPassada([bool]$manual) {
     if ([bool]$r.Ok) {
         [void](_GiaDesaEstat @{ fase = ''; ok_el = (Get-Date).ToString('o'); mode = $(if ($manual) { 'manual' } else { 'auto' }); error = ''; error_tipus = ''; error_el = ''; fallades = '0' })
         _GiaLog ($qui + ': ' + ((@($r.Fitxers) | ForEach-Object { Split-Path -Leaf $_ }) -join ', '))
+        foreach ($c in @($r.Copies)) { _GiaLog ('  Copia setmanal: ' + (Split-Path -Leaf $c)) }
+        foreach ($a in @($r.Avisos)) { _GiaLog ('  ' + $a) }
         # El mobil llegeix les activitats del Drive: si la base es mes nova, s'hi
         # puja (el mateix que fa Actualitzar.bat).
         try {

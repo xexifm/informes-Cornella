@@ -23,6 +23,29 @@ try {
     AssertEq ((@(_GiaSobrants $giaTmp 'ACTIVITATS' 10) | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'ExportacioActivitats_20261201.xls,ExportacioActivitats_20261202.xls' 'sobrants: els dos mes vells d''activitats (es queden 10)'
     AssertEq (@(_GiaSobrants $giaTmp 'ESTABLIMENTS' 10).Count) 0 'sobrants: d''establiments n''hi ha un, no en sobra cap (i mai un fitxer que no es de la base)'
 } finally { Remove-Item -LiteralPath $giaTmp -Recurse -Force -ErrorAction SilentlyContinue }
+
+Write-Host "`n--- GIA: la copia setmanal ---"
+AssertEq ((_GiaDillunsDe (New-Object datetime(2026, 12, 14))).ToString('yyyy-MM-dd')) '2026-12-14' 'setmana: un dilluns es el seu dilluns'
+AssertEq ((_GiaDillunsDe (New-Object datetime(2026, 12, 20, 18, 0, 0))).ToString('yyyy-MM-dd')) '2026-12-14' 'setmana: el diumenge es de la setmana del dilluns d''abans'
+AssertEq ((_GiaDillunsDe (New-Object datetime(2027, 1, 1))).ToString('yyyy-MM-dd')) '2026-12-28' 'setmana: el canvi d''any no la parteix'
+$giaTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('gia-copies-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $giaTmp | Out-Null
+try {
+    $giaCp = Join-Path $giaTmp 'copies'
+    $giaF = { param($n) $p = Join-Path $giaTmp $n; Set-Content -LiteralPath $p -Value $n; $p }
+    $c1 = _GiaCopiaSetmanal (& $giaF 'ExportacioActivitats_20261214.xls') $giaCp 'ACTIVITATS' 52
+    AssertEq (Split-Path -Leaf $c1) 'ExportacioActivitats_20261214.xls' 'copia: la primera de la setmana es copia (i la carpeta es crea)'
+    AssertEq (_GiaCopiaSetmanal (& $giaF 'ExportacioActivitats_20261218.xls') $giaCp 'ACTIVITATS' 52) '' 'copia: una altra de la mateixa setmana, no'
+    AssertEq (Split-Path -Leaf (_GiaCopiaSetmanal (& $giaF 'ExportacioEstabliments_20261216.xls') $giaCp 'ESTABLIMENTS' 52)) 'ExportacioEstabliments_20261216.xls' 'copia: cada tipus te la seva'
+    AssertEq (Split-Path -Leaf (_GiaCopiaSetmanal (& $giaF 'ExportacioActivitats_20261221.xls') $giaCp 'ACTIVITATS' 52)) 'ExportacioActivitats_20261221.xls' 'copia: la setmana seguent, si'
+    AssertEq (Test-Path -LiteralPath (Join-Path $giaTmp 'ExportacioActivitats_20261221.xls')) $true 'copia: l''original es queda on era'
+    [void](_GiaCopiaSetmanal (& $giaF 'ExportacioActivitats_20261228.xls') $giaCp 'ACTIVITATS' 2)
+    AssertEq ((@(Get-ChildItem -LiteralPath $giaCp -File -Filter 'ExportacioActivitats_*') | ForEach-Object { $_.Name } | Sort-Object) -join ',') 'ExportacioActivitats_20261221.xls,ExportacioActivitats_20261228.xls' 'copia: se''n queden les N ultimes setmanes'
+    AssertEq (@(Get-ChildItem -LiteralPath $giaCp -File -Filter 'ExportacioEstabliments_*').Count) 1 'copia: la poda d''un tipus no toca l''altre'
+} finally { Remove-Item -LiteralPath $giaTmp -Recurse -Force -ErrorAction SilentlyContinue }
+AssertEq ([string]$Script:LocalSubdirs['CopiesBase']) 'copies-base-dades' 'copia: a local\copies-base-dades (Get-LocalSubdir)'
+AssertEq $Script:GiaCopiesQuedar 52 'copia: un any de setmanes'
+
 AssertEq (_GiaFraseCredencials "Benvingut`nUsuari o contrasenya incorrectes.`nHas oblidat") 'Usuari o contrasenya incorrectes.' 'credencials: la frase de la web'
 AssertEq (_GiaFraseCredencials "La contrasenya ha caducat") 'La contrasenya ha caducat' 'credencials: caducada'
 AssertEq (_GiaFraseCredencials "Benvingut a la Xarxa Telematica") '' 'credencials: una pagina normal, res'
@@ -127,8 +150,9 @@ if (-not $IsLinux -or -not (Test-Path -LiteralPath $giaNav)) {
         $giaUrl = & $giaEngega
         $giaDesti = Join-Path $giaArrel 'base'
         $giaFases = New-Object System.Collections.ArrayList
-        $giaR = Invoke-GiaBaixada @{ Usuari = 'USR'; Contrasenya = 'CLAU' } $giaDesti { param($t) [void]$giaFases.Add($t) }.GetNewClosure() $giaUrl
+        $giaR = Invoke-GiaBaixada @{ Usuari = 'USR'; Contrasenya = 'CLAU' } $giaDesti { param($t) [void]$giaFases.Add($t) }.GetNewClosure() $giaUrl (Join-Path $giaArrel 'copies')
         AssertEq "$($giaR.Ok)|$($giaR.Error)" 'True|' 'de debo: entra, va al GIA (finestra nova inclosa) i baixa els dos Excels'
+        AssertEq "$(@($giaR.Copies).Count)|$(@($giaR.Avisos).Count)|$(@(Get-ChildItem -LiteralPath (Join-Path $giaArrel 'copies') -File).Count)" '2|0|2' 'de debo: la primera de la setmana va tambe a la copia setmanal (els dos tipus)'
         $giaNoms = @(Get-ChildItem -LiteralPath $giaDesti -File | ForEach-Object { $_.Name } | Sort-Object)
         AssertEq ($giaNoms -join ',') ('ExportacioActivitats_20261214.xls,ExportacioEstabliments_' + (Get-Date).ToString('yyyyMMdd') + '.xls') 'de debo: a la carpeta local, amb el nom que el programa reconeix'
         AssertEq ($giaFases -join ',') 'entrant,activitats,establiments,desant' 'de debo: les fases que ensenya la finestra'

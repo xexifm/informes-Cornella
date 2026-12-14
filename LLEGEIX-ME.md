@@ -1157,6 +1157,12 @@ que feies tu: entra a la Diputació amb el teu usuari, obre el GIA i, a
   programa fa servir **la més nova** entre aquesta carpeta i la de la xarxa, o
   sigui que si algun dia la baixes tu a la xarxa també val. Se'n guarden les
   10 últimes de cada.
+- **Còpia setmanal:** la primera baixada de cada setmana (de dilluns a
+  diumenge) també es copia a `local\copies-base-dades`. N'hi queden les
+  **52 últimes setmanes** (un any) de cada tipus.
+- **La carpeta de l'Excel d'activitats** (⚙ Configuració) pot ser la mateixa
+  `local\base-dades-activitats`: llavors el programa només mira aquesta. Si
+  algun dia la baixes a mà, deixa-la-hi.
 - **Baixar ara:** a la finestra de la rajola. Es fa en segon pla: pots tancar
   la finestra i seguir treballant. La finestra diu què està fent i quan va ser
   l'última baixada bona.

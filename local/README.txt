@@ -45,6 +45,11 @@ vistes-catalegs\        Copies en Word dels catalegs, per poder-los llegir
                         l'editor de catalegs del programa (edita els .json
                         d'ESTRUCTURALS, que son la font de veritat).
 
+copies-base-dades\      Una copia per setmana de l'Excel d'activitats i del
+                        d'establiments que baixa l'eina "Baixar base GIA" (la
+                        primera de cada setmana). Se'n guarden 52 de cada
+                        (un any).
+
 seguiment-gia\          Els llistats de seguiment del GIA que fa l'eina
                         "Seguiment" (fila GIA del menu), en Excel i en PDF:
                         PRECINTES, DENUNCIES, REQUERIT DECRET, SONOMETRIA i
