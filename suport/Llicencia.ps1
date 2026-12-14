@@ -247,11 +247,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $st.ProjSel = $r.Data
                     $st.ProjKeys = Get-SelectedKeysFromResult $st.ProjSel
                     $st.ProjVals = Get-FieldValuesForSession $st.Fields
-                    # Les modificacions passen per les CONDICIONS (com els
-                    # favorables de llicencia); la Transmissio, no (l'usuari,
-                    # octubre 2026).
+                    # Primer FAVORABLE O DESFAVORABLE (23) i despres, nomes si
+                    # es favorable, les CONDICIONS (21).
                     $st.MnsAdjunts = @()
-                    if (_MnsAdmetCondicions ([string]$st.Fase)) { $step = 21; break }
                     $step = 23
                 }
                 21 {
@@ -261,7 +259,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $actors = @(_LlicActorsCondicions $llic)
                     $pre = if ($null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
                     $r = Select-LlicCondicions $actors $pre $st.CondPdfs -Mns
-                    if ($r.Nav -ne 'fwd') { $step = 20; break }
+                    # Enrere: a la tria del sentit si n'hi ha hagut (amb
+                    # observacions); si no, el 23 tornaria a passar aqui sol.
+                    if ($r.Nav -ne 'fwd') { $step = $(if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -gt 0) { 23 } else { 20 }); break }
                     $cp = Copy-LlicAdjunts ([string]$st.Header['ID_GIA']) @($r.Actors) $r.Pdfs
                     $st.MnsCondActors = @($r.Actors)
                     if (@($cp.Errors).Count -gt 0) {
@@ -273,23 +273,28 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     }
                     $st.CondPdfs = $cp.Pdfs
                     $st.MnsAdjunts = @($cp.Llista)
-                    $step = 23
-                }
-                23 {
-                    # FAVORABLE O DESFAVORABLE, AL FINAL (l'usuari, desembre
-                    # 2026). Nomes amb observacions: sense cap punt de REQ1 es
-                    # un favorable i no hi ha res a triar.
-                    $tornar = if (_MnsAdmetCondicions ([string]$st.Fase)) { 21 } else { 20 }
-                    if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -eq 0) { $st.MnsDesfavorable = $false; $step = 22; break }
-                    $pre = if ([bool]$st.MnsDesfavorable) { 'desfav' } else { 'fav' }
-                    $r = Select-LlicFase $pre $false (_MnsOpcionsSentit) ((_MnsNomMenu) + ' - Sentit de l' + [char]0x2019 + 'informe') `
-                            (_MnsNomMenu) ('Amb aquestes observacions, com informes la sol' + [char]0x00B7 + 'licitud?') 'Favorable o desfavorable'
-                    if ($r.Nav -ne 'fwd') { $step = $tornar; break }
-                    $st.MnsDesfavorable = ([string]$r.Fase -eq 'desfav')
                     $step = 22
                 }
+                23 {
+                    # FAVORABLE O DESFAVORABLE, despres dels punts (l'usuari,
+                    # desembre 2026). Nomes amb observacions: sense cap punt de
+                    # REQ1 es un favorable i no hi ha res a triar.
+                    # UN DESFAVORABLE NO POT TENIR CONDICIONS (l'usuari): per
+                    # aixo la tria va ABANS del pas de les condicions, i amb
+                    # desfavorable aquell pas no surt i el que s'hi hagues triat
+                    # s'oblida (_MnsPasDespresSentit).
+                    if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -gt 0) {
+                        $pre = if ([bool]$st.MnsDesfavorable) { 'desfav' } else { 'fav' }
+                        $r = Select-LlicFase $pre $false (_MnsOpcionsSentit) ((_MnsNomMenu) + ' - Sentit de l' + [char]0x2019 + 'informe') `
+                                (_MnsNomMenu) ('Amb aquestes observacions, com informes la sol' + [char]0x00B7 + 'licitud?') 'Favorable o desfavorable'
+                        if ($r.Nav -ne 'fwd') { $step = 20; break }
+                        $st.MnsDesfavorable = ([string]$r.Fase -eq 'desfav')
+                    } else { $st.MnsDesfavorable = $false }
+                    if ($st.MnsDesfavorable) { $st.MnsCondActors = @(); $st.MnsAdjunts = @() }
+                    $step = _MnsPasDespresSentit ([string]$st.Fase) ([bool]$st.MnsDesfavorable)
+                }
                 22 {
-                    $actorsMns = if ((_MnsAdmetCondicions ([string]$st.Fase)) -and $null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
+                    $actorsMns = if ((_MnsAdmetCondicions ([string]$st.Fase)) -and -not $st.MnsDesfavorable -and $null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
                     if ($null -eq $word) { $word = New-WordApp }
                     $out = Build-MnsDocument $word @{
                         Fase = [string]$st.Fase

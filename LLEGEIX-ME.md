@@ -317,6 +317,8 @@ menors; és el que surt marcat) o **Desfavorablement**. L'únic que canvia és l
 paraula de la frase: «S’informa **DESFAVORABLEMENT** de la Modificació… amb les
 següents observacions:». La resta del document, el nom del fitxer (`Req1`) i les
 conclusions són els mateixos. Sense cap punt no pregunta res: és un favorable.
+Ho pregunta **abans** del pas de les condicions: un desfavorable no en pot tenir,
+i en aquest cas aquell pas no surt.
 
 El fitxer es diu `AAAA-MM-DD_MNS_…`, `MNS18_…`, `MS18_…` o `Trans_…` (`Req1` amb
 punts, `Fav` sense), seguit de `_GIA n.docx`.

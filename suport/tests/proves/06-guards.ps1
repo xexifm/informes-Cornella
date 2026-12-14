@@ -1038,7 +1038,8 @@ function _SenseComentaris([string]$ruta) {
 # MODTRANS: la tria favorable / desfavorable del final (desembre 2026).
 $srcLl = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Llicencia.ps1')
 Assert ($srcLl.Contains('Desfavorable = [bool]$st.MnsDesfavorable') -and $srcLl.Contains('Select-LlicFase $pre $false (_MnsOpcionsSentit)')) 'l''assistent fa la tria del final i la passa al document'
-Assert ($srcLl.Contains('{ $step = 21; break }') -and -not ($srcLl -match '\$st\.MnsAdjunts = @\(\$cp\.Llista\)\s+\$step = 22')) 'del pas de punts i del de condicions es va a la tria (23), no directament a generar'
+Assert (($srcLl -match '\$st\.MnsAdjunts = @\(\)\s+\$step = 23') -and $srcLl.Contains('$step = _MnsPasDespresSentit ([string]$st.Fase) ([bool]$st.MnsDesfavorable)')) 'dels punts es va a la tria (23), i d''alla a les condicions nomes si es favorable'
+Assert ($srcLl.Contains('-not $st.MnsDesfavorable -and $null -ne $st.MnsCondActors')) 'en generar, un desfavorable no s''enduu les condicions triades abans'
 
 Write-Host "`n--- Totes les eines automatiques, el MATEIX criteri (guard) ---"
 # PER QUE (l'usuari, octubre 2026): "l'eina Recordatoris, que te un estat manual

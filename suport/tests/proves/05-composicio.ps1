@@ -171,6 +171,15 @@ $sgF3 = @(
   (& $sgLpRow 'E-8' 'II' '2015-01-01 00:00:00.0' '' '6' '2021-01-01 00:00:00.0' '2014-01-01 00:00:00.0'),
   (& $sgLpRow 'LLIC. PROV. E-9' 'I' '' '2020-01-01 00:00:00.0' '4' '2024-01-01 00:00:00.0' '2020-01-01 00:00:00.0')
 )
+# L'APARTAT, amb PUNT i com a TEXT (desembre 2026: sortia "12,46").
+AssertEq "$(_SgApartatAmbPunt '12,46')|$(_SgApartatAmbPunt '12.46')|$(_SgApartatAmbPunt '')" '12.46|12.46|' '_SgApartatAmbPunt: sempre amb punt'
+$sgDefAn = @($sgDefs | Where-Object { [string]$_.Nom -eq 'ANNEX II' })[0]
+$sgColAp = [array]::IndexOf([object[]]@($sgDefAn.Cols), $Script:SgColApartat) + 2
+Assert ($sgColAp -gt 1) 'ANNEX II porta la columna de l''apartat'
+AssertEq (@(_SgColsText $sgDefAn) -join ',') ([string]$sgColAp) '_SgColsText: la columna de l''apartat (la N es la 1)'
+$sgSrcCode = (($sgSrc -split "`n") | Where-Object { -not $_.TrimStart().StartsWith('#') }) -join "`n"
+Assert ($sgSrcCode -match "foreach \(\`$ct in @\(_SgColsText \`$def\)\)[^\n]*NumberFormat = '@' \}\s+\[void\]\(_SgEscriuMatriu \`$sh 3 \`$m\)") 'la columna de l''apartat es posa com a TEXT abans d''escriure les dades'
+Assert ($sgSrcCode.Contains('if ($nomCol -eq $Script:SgColApartat) { $v = _SgApartatAmbPunt $v }')) 'el valor de l''apartat passa per _SgApartatAmbPunt'
 $sgMq3 = New-Object System.Collections.ArrayList
 $sgLpF = @(_SgFilesPerFulla $sgLp $sgH2 $sgF3 $sgPairs $sgMq3 $sgAvui)
 AssertEq $sgLpF.Count 2 'LLICENCIES PROVISIONALS: nomes les que porten LLIC PROV a l''expedient'
@@ -935,7 +944,10 @@ foreach ($fD in @('mns', 'mns18', 'ms18', 'trans')) {
     Assert (-not ($tSense -clike '*DESFAVORABLEMENT*')) ($fD + ' sense observacions: el desfavorable no hi compta (no hi ha res a triar)')
 }
 $tDesC = & $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = $actC; Desfavorable = $true })
-Assert ($tDesC -clike '*DESFAVORABLEMENT*amb les seg*ents observacions:*i sota les condicions*') 'MNS desfavorable amb condicions: les condicions hi segueixen'
+Assert ($tDesC -clike '*DESFAVORABLEMENT*amb les seg*ents observacions:*' -and -not ($tDesC -like '*sota les condicions*') -and -not ($tDesC -like '*OGAU*')) 'un desfavorable NO porta condicions, encara que n''arribin (ni la frase ni els actors)'
+$tFavC = & $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = $actC; Desfavorable = $false })
+Assert ($tFavC -like '*i sota les condicions*OGAU*') '...i el favorable amb observacions si que les porta'
+AssertEq "$(_MnsPasDespresSentit 'mns' $false)|$(_MnsPasDespresSentit 'mns' $true)|$(_MnsPasDespresSentit 'ms18' $false)|$(_MnsPasDespresSentit 'trans' $false)" '21|22|21|22' 'despres de la tria: condicions nomes si es favorable i el tipus en porta (la Transmissio, mai)'
 $catSenseFav = ($catM | ConvertTo-Json -Depth 30 | ConvertFrom-Json)
 foreach ($secV in @($catSenseFav.nodes)) { foreach ($ndV in @($secV.fills)) { foreach ($pV in @($ndV.cos)) { foreach ($rV in @($pV.runs)) { $rV.t = ([string]$rV.t) -creplace 'FAVORABLEMENT', 'B' } } } }
 $errD = ''

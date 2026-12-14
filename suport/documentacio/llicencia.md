@@ -855,19 +855,21 @@ L'usuari: «S'ha de poder escollir informar DESFAVORABLEMENT en aquells informes
 que hi hagi observacions (però també favorablement si les observacions són
 menors). Que es pugui triar al final. La resta del text serà el mateix».
 
-- **Pas 23** de l'assistent, entre els punts (20) o les condicions (21) i la
-  generació (22). Només surt **amb observacions**; sense, se'l salta. És
+- **Pas 23** de l'assistent, just després dels punts (20). Només surt **amb
+  observacions**; sense, se'l salta. **Un desfavorable no pot tenir
+  condicions** (l'usuari): per això la tria va ABANS del pas de les condicions
+  (21), que només surt si és favorable (`_MnsPasDespresSentit`, pura), i
+  `Build-MnsBlocs` descarta els actors si arriben amb un desfavorable. És
   `Select-LlicFase` amb les dues opcions de `_MnsOpcionsSentit` (els paràmetres
   `-pregunta` / `-subtitol` canvien el text): tres pantalles de radios iguals
-  serien còpies. Enrere torna a les condicions o als punts.
+  serien còpies. Enrere torna als punts; des de les condicions, a la tria.
 - **NO hi ha una segona frase al catàleg.** `_MnsDesfavorable` (pura) canvia
   `FAVORABLEMENT` per `DESFAVORABLEMENT` (majúscules i paraula sencera) a la
   frase `amb-observacions` del `MODTRANS.json`: si l'usuari la retoca a
   l'editor, el desfavorable la segueix. Si la frase ja no diu FAVORABLEMENT,
   `Build-MnsBlocs` **peta amb el motiu**: mai un favorable en silenci.
 - **La resta, igual**: el nom del fitxer (`Req1`, el seguiment en fa el `Req2`),
-  la conclusió de requeriment, la llista de modificacions i, si n'hi ha, les
-  condicions. La base d'informes el classifica com a *Requeriment* per la
+  la conclusió de requeriment i la llista de modificacions. La base d'informes el classifica com a *Requeriment* per la
   conclusió («cal requerir l'esmena»), igual que el favorable amb observacions.
 - La MS L20/2009 no hi entra: és l'assistent de Llicència, amb el seu
   requeriment.

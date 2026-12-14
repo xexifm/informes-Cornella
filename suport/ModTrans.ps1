@@ -281,6 +281,15 @@ function _MnsOpcionsSentit {
     )
 }
 
+# El pas de l'assistent despres de la tria favorable / desfavorable (23): les
+# CONDICIONS (21) nomes si el tipus en porta i es FAVORABLE ("si es
+# desfavorable no pot tenir condicions", l'usuari, desembre 2026); si no,
+# generar (22). PURA.
+function _MnsPasDespresSentit([string]$fase, [bool]$desfavorable) {
+    if ((_MnsAdmetCondicions $fase) -and -not $desfavorable) { return 21 }
+    return 22
+}
+
 # ELS PARAGRAFS d'un informe, en ordre i ja decidits. Funcio PURA: retorna
 # @{ Tipus; Linies } amb Tipus 'text' (paragraf normal) o 'llista' (paragraf de
 # llista de Word). Es el que escriu el document i tambe el que ensenya la vista
@@ -389,8 +398,11 @@ function Build-MnsBlocs($model) {
     $amb = ($seccions.Count -gt 0)
     $actorsCond = @(@($model.CondicionsActors) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
     $ambCond = ($actorsCond.Count -gt 0 -and (_MnsAdmetCondicions ([string]$model.Fase)))
-    # DESFAVORABLE nomes amb observacions: sense, no hi ha res a triar.
+    # DESFAVORABLE nomes amb observacions: sense, no hi ha res a triar. I un
+    # desfavorable NO porta condicions (l'usuari, desembre 2026), encara que
+    # n'arribin: ni la frase, ni la llista d'actors.
     $desf = ($amb -and [bool]$model.Desfavorable)
+    if ($desf) { $actorsCond = @(); $ambCond = $false }
     $paragrafs = @(_MnsParagrafs $model.Cataleg ([string]$model.Fase) $amb $ambCond $desf)
     # Si el cataleg ja no diu FAVORABLEMENT a la frase d'amb observacions, el
     # desfavorable no tindria on posar-se i sortiria un FAVORABLE sense dir-ho

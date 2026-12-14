@@ -77,11 +77,13 @@ $ex112d.PERIOD = '4 anys'
 AssertEq (& $exTip (& $exF $ex112d)) '' 'D112: i amb "4 anys", cap error'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'L18-Proj. i Cert.'; APARTAT = '1561'; PERIOD = '' })) '' 'D112: 1561 no es el 561 (criteri de Controls periodics)'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.25'; PERIOD = '4'; PROPER = '2027-01-01 00:00:00.0' })) 'cp_annex3' 'D112: un annex III segueix sent cada 8 anys'
-# ELS APARCAMENTS (apartat 12.46) no tenen l'error de periodicitat de l'annex
-# III (l'usuari, desembre 2026). Nomes aquest: la resta, igual.
+# ELS APARCAMENTS (apartat 12.46) no tenen control periodic: cap error de
+# control periodic (l'usuari, desembre 2026).
 AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = '4'; PROPER = '2027-01-01 00:00:00.0' })) '' 'aparcament (12.46) annex III amb periodicitat 4: cap error'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12,46'; PERIOD = ''; PROPER = '2027-01-01 00:00:00.0' })) '' 'aparcament (12,46) annex III sense periodicitat: cap error'
-AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) 'control_periodic' 'aparcament sense proper CP previst: aquell error si que hi es'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) '' 'aparcament sense proper CP previst ni periodicitat: cap error (no tenen control periodic)'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'II'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) '' 'aparcament annex II sense proper CP ni periodicitat: tampoc'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'II'; APARTAT = '12.25'; PERIOD = ''; PROPER = '' })) 'control_periodic,control_periodic' 'un annex II que no es aparcament: els dos errors de control periodic, com sempre'
 AssertEq "$([bool](_ExEsAparcament '12.46'))|$([bool](_ExEsAparcament ' 12,46 '))|$([bool](_ExEsAparcament '12.46.a'))|$([bool](_ExEsAparcament '112.46'))|$([bool](_ExEsAparcament '12.460'))|$([bool](_ExEsAparcament '12.4'))" 'True|True|True|False|False|False' '_ExEsAparcament: 12.46 i 12,46 si; 112.46, 12.460 i 12.4 no'
 Assert ((_ExEsD112 'L18-Proj. i Cert.' '5610') -and (_ExEsD112 'Recreativa cataleg' '') -and -not (_ExEsD112 'L18-Cert.' '855')) 'D112: _ExEsD112'
 # RESTAURACIO SENSE PUBLIC (l'usuari, novembre 2026: rostisseries, pizzeries

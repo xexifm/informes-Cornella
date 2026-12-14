@@ -280,7 +280,13 @@ function Get-ExcelErrorsFila($f, $col) {
     # aforament 0 no passa control periodic i no en dona cap error.
     $cl = _ControlPeriodicClassify $annex $apart (& $v 'AFORAMENT')
     $esD112 = _ExEsD112 $annex $apart (& $v 'AFORAMENT')
-    if ($cl.Qualifies) {
+    # ELS APARCAMENTS (apartat 12.46) NO TENEN CONTROL PERIODIC (l'usuari,
+    # desembre 2026: "no consideris cap error respecte els controls periodics
+    # dels aparcaments"). Cap dels tres errors: ni el Proper CP previst o la
+    # periodicitat buits, ni la periodicitat de l'annex III. Primer nomes se'ls
+    # va treure el de l'annex III, i l'usuari ho va corregir.
+    $aparc = _ExEsAparcament $apart
+    if ($cl.Qualifies -and -not $aparc) {
         $quin = (@($(if ($cl.IsII) { 'annex II' }), $(if ($cl.IsIII) { 'annex III' }), $(if ($cl.Is561) { 'apartat 561' })) | Where-Object { $_ }) -join ', '
         if ((& $hi 'PROPER') -and (& $v 'PROPER') -eq '') { [void]$out.Add((_ExErr 'control_periodic' 'Proper CP previst' '' ("buit, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
         # L'annex III i el Decret 112 tenen la seva regla (a sota): no es diu
@@ -290,10 +296,8 @@ function Get-ExcelErrorsFila($f, $col) {
     # L'ANNEX III: la periodicitat del control periodic ha de ser 8 anys, i no
     # buida (l'usuari, octubre 2026). El 'Proper CP previst' no es mira: el posa
     # sol el GIA a partir de la periodicitat.
-    # ELS APARCAMENTS (apartat 12.46) en queden fora (l'usuari, desembre 2026:
-    # "no cal l'error de periodicitat dels annexos III ... classificades com
-    # aparcament"). Nomes aquest error: la resta es mira igual.
-    if ($cl.IsIII -and (& $hi 'PERIOD') -and -not (_ExEsAparcament $apart)) {
+    # Els aparcaments en queden fora (a dalt).
+    if ($cl.IsIII -and (& $hi 'PERIOD') -and -not $aparc) {
         $e = _ExErrPeriodicitat 'cp_annex3' (& $v 'PERIOD') 8 "l'annex III"
         if ($null -ne $e) { [void]$out.Add($e) }
     }

@@ -296,6 +296,14 @@ function _SgMarquesAnnex($inicial, $periodic, $periodicitat, $proper, $registre,
     return $out
 }
 
+# L'APARTAT amb PUNT (l'usuari, desembre 2026: sortia "12,46", l'Excel el feia numero).
+# La columna va com a TEXT (_SgColsText -> NumberFormat '@') i el valor, amb punt. PURES.
+$Script:SgColApartat = 'Classificaci' + [char]0x00F3 + ' general Apartat'
+function _SgApartatAmbPunt($v) { return (([string]$v) -replace ',', '.') }
+function _SgColsText($def) {
+    $c = @($def.Cols); return @(for ($k = 0; $k -lt $c.Count; $k++) { if ([string]$c[$k] -eq $Script:SgColApartat) { $k + 2 } })
+}
+
 # El text que va a la cel.la del control inicial quan falta i toca (Pendent).
 $Script:SgTextPendent = 'PENDENT'
 
@@ -403,6 +411,7 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
             if ($null -ne $ciPair -and $nomCol -eq 'Camp Info 1 - Valor') { [void]$rec.Add((& $cel $fila $ciPair.ValorCol)); continue }
             $v = & $cel $fila $idx[$k]
             if ($esData.ContainsKey((_NormalitzaText $nomCol))) { $v = _FormatDateOnly $v }
+            if ($nomCol -eq $Script:SgColApartat) { $v = _SgApartatAmbPunt $v }
             [void]$rec.Add($v)
         }
         if ($ambControls) {
@@ -774,6 +783,7 @@ function _SgConstruirLlibre($seleccio) {
                 }
                 # Les dades comencen a la fila 3 (1 = titol, 2 = capceleres).
                 $pas = ("bolcant les dades a '" + [string]$def.Nom + "'")
+                foreach ($ct in @(_SgColsText $def)) { $sh.Range($sh.Cells.Item(3, $ct), $sh.Cells.Item(2 + $rows.Count, $ct)).NumberFormat = '@' }
                 [void](_SgEscriuMatriu $sh 3 $m)
             }
             # El format es NOMES aparenca: si peta, val mes tenir el fitxer amb

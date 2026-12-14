@@ -2544,10 +2544,12 @@ trobava l'eina; faltaven aquests.
   (no es diu dues vegades). El *Proper CP previst* **no es mira**: el posa sol
   el GIA a partir de la periodicitat (l'usuari). Una primera versió també
   comprovava que fos el darrer control + 8 anys; es va treure.
-  **Els APARCAMENTS (apartat 12.46) en queden fora** (l'usuari, desembre 2026:
-  «no cal l'error de periodicitat»; `_ExEsAparcament`, que no confon 112.46 ni
-  12.460). Només aquest error: el *Proper CP previst* buit d'un aparcament
-  segueix sortint com a `control_periodic`.
+  **Els APARCAMENTS (apartat 12.46) no tenen control periòdic** (l'usuari,
+  desembre 2026), i no en surt **cap** error: ni `cp_annex3` ni
+  `control_periodic` (proper o periodicitat buits). `_ExEsAparcament`, que no
+  confon 112.46 ni 12.460. Primer només se'ls va treure el `cp_annex3`, i
+  l'usuari ho va corregir: «no consideris cap error respecte els controls
+  periòdics dels aparcaments».
 - Les diferències que queden amb la llista de l'usuari són activitats que han
   canviat entre els dos Excels o que ja no hi són.
 
@@ -2661,6 +2663,11 @@ tots» (només hi sortien els que tenien Descripció lliure: 49 de 71 a l'Excel 
   tota la taula), dins del seu `try`: si falla, avís i el fitxer surt igual.
   Amb l'Excel del 17/11 i data 24/11/2026: 71 files, 26 propers vençuts, 20
   inicials vençuts i 21 PENDENT.
+- **L'apartat, amb PUNT** (l'usuari, desembre 2026: «surten com números amb
+  comes»). L'Excel en castellà convertia «12.46» en el número 12,46. Ara la
+  columna `Classificació general Apartat` es posa com a **text**
+  (`NumberFormat '@'`, `_SgColsText`) abans d'escriure-hi, i el valor passa per
+  `_SgApartatAmbPunt` (una coma de la base també surt com a punt).
 - **Columnes més estretes** (també a les pestanyes de Camp Info): ID 9, mòbils
   10, tipus de via 6, número 6,5, apartat 8. Mai més estretes que la paraula més
   llarga de la capçalera, que va en negreta i amb text ajustat i es partiria.
