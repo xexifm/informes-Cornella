@@ -501,7 +501,12 @@ function Apply-CapcaleraJson([string]$jsonPath = '', [string]$docxPath = '') {
     $nou = _CapAplicaAlXml $xml $json $lletra
     if ($nou -eq $xml) { return @{ Ok = $true; Canvis = $false } }
     # COPIA DE SEGURETAT abans de tocar l'unica plantilla que no es pot refer.
-    try { Copy-Item -LiteralPath $docxPath -Destination ($docxPath + '.bak') -Force } catch { }
+    # Si la copia no es pot fer, NO s'escriu: abans el catch era buit i el
+    # document es reescrivia igualment sense cap copia al costat (auditoria de
+    # desembre 2026). El text segueix desat al JSON; es torna a provar al
+    # proper desat.
+    try { Copy-Item -LiteralPath $docxPath -Destination ($docxPath + '.bak') -Force -ErrorAction Stop }
+    catch { return @{ Ok = $false; Motiu = 'no s''ha pogut fer la copia de seguretat del document' } }
     if (-not (_CapEscriuDocumentXml $docxPath $nou)) { return @{ Ok = $false; Motiu = 'no s''ha pogut desar el document' } }
     return @{ Ok = $true; Canvis = $true }
 }

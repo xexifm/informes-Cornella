@@ -138,3 +138,81 @@ fitxers. Té sostre propi al guard perquè no creixi.
 | Cicles entre fitxers | 1 | 0 |
 | Proves | 2.544 | 2.558 |
 | `CLAUDE.md` | 2.058 línies | ~1.420 |
+
+## 6. Auditoria de desembre 2026 (b03bdad)
+
+Petició de l'usuari: «fes una auditoria del programa, de cara a optimitzar el
+codi, errors que puguis trobar, possibles millores». Mesurat amb l'AST de
+PowerShell i amb **PSScriptAnalyzer 1.24** (regles de correcció, sense les
+d'estil; i les de compatibilitat contra el perfil de **Windows PowerShell 5.1**).
+
+### 6.1 Xifres (contra la taula de la secció 5)
+
+| | Setembre 2026 | Desembre 2026 |
+|---|---|---|
+| Fitxers `.ps1` (sense proves) | 64 | 121 |
+| Línies `.ps1` (sense proves) | ~30.180 | ~50.700 |
+| Línies de proves | — | ~15.600 (5.360 comprovacions) |
+| Fitxers a menys de 30 línies del límit de 1.200 | — | 7: `SeguimentGia` 1.199, `Ruta` 1.180, `PdfUnio` 1.177, `InformesEscaneig` 1.148, `UiComuns` 1.140, `Seguiment` 1.122, `Menu` 1.106 |
+| Funcions de més de 300 línies | — | 8 (`Select-Mode` 837, `Show-LlicenciaDb` 518, `Select-LlicDocumentacio` 485, `Invoke-LlicenciaWizard` 436, `Invoke-ConfiguracioScreen` 391, `Get-ContactesActivitat` 388, `Invoke-InformesDbEdit` 375, `Select-Items` 318) |
+| `CLAUDE.md` | ~1.420 | 1.849 |
+
+### 6.2 Defectes trobats
+
+- **`Apply-CapcaleraJson` reescrivia `0 CAPCALERA.docx` encara que la còpia de
+  seguretat fallés** (`catch { }` buit). És l'única plantilla que no es pot
+  refer. **Arreglat**: sense còpia no s'escriu, i l'editor ja ensenya el
+  `Motiu`. Prova a `05-composicio` (validada tornant a posar el `catch` buit: 4
+  FAIL).
+- **`_CopiaAutoLogPath`** (`CopiaInformes.ps1`) no la cridava ningú. **Esborrada.**
+- Res més de correcció: cap `-like` amb `[`, cap `continue` dins de `switch`,
+  l'únic `break` dins d'un `ForEach-Object` és el que ja té el
+  `do { } while ($false)`; PSScriptAnalyzer no hi troba cap error de
+  compatibilitat amb la 5.1 (només marca els tipus que el programa carrega ell
+  mateix amb `Add-Type`: Forms, Drawing, Pkcs).
+
+### 6.3 Coses revisades que estan bé (no les tornis a mirar)
+
+- **302 `catch { }` buits.** Mirats els que envolten escriptures de dades: són
+  netejes, registres de diagnòstic o alliberaments COM. Els que desen estat
+  (`informes-db.json`, `contactes-db.json`) ja passen per `Read-JsonFileStrict`
+  + `Backup-JsonFile`. L'únic que deixa perdre alguna cosa és la llista
+  d'esborranys pendents del correu (`CorreuVia.ps1`, `Add-CorreuEsborranysPendents`):
+  si no es pot desar, només es perd l'avís, no el correu.
+- **TLS 1.2** posat a tots els mòduls de xarxa; `Invoke-WebRequest` sempre amb
+  `-UseBasicParsing`; els fitxers compartits, amb mutex.
+- **Duplicació**: amb finestres de 8 línies normalitzades, pràcticament cap. Les
+  finestres de progrés de `PdfSignar` i `CopiaInformes` s'assemblen a
+  `Show-ProgresCancel` però **ja està escrit per què no es fonen** (comentari a
+  `UiComuns.ps1`, regla 2 de `CLAUDE.md`).
+- **Funcions que només criden les proves** (`_CopiaAutoVenciment`,
+  `Set-CorreuVia`, `Save-DriveJson`, `_FotoGiraEixos`, `_EsDePrimerNivell`,
+  `Test-ProgramacioValida`, `Get-PdfDescripcio`, `Test-GeoCacheEntryValida`,
+  `Get-PitjorEstatPlanol`, `_SgResumDeText`): són peces pures que les proves
+  fan servir per fixar un comportament. No s'han esborrat; si un dia en
+  sobra alguna, abans cal treure'n la prova i mirar què vigilava.
+
+### 6.4 Propostes, per benefici / risc (cap feta sense confirmació)
+
+1. **Partir els 7 fitxers que toquen el límit** (benefici mitjà, risc baix: el
+   moviment de funcions és neutre i té les dues comprovacions de la regla 3).
+   Si no, el pròxim canvi a qualsevol d'ells obligarà a partir-lo enmig d'una
+   altra feina.
+2. **`+=` sobre arrays dins de bucles a les eines de dades grans** (95 llocs;
+   els que recorren totes les activitats: `rutes/PlanolDades.ps1`,
+   `rutes/Coordenades.ps1`, `rutes/Ruta.ps1`, `mobil/ExportaDades.ps1`). A la
+   PowerShell 7.5 de les proves és ràpid; a la **5.1 del PC** és quadràtic.
+   Mesurat a la 7.5: 8.000 elements, 706 ms contra 22 ms amb una `List`. A la
+   5.1 no s'ha pogut mesurar. Benefici: el Plànol i les Coordenades més ràpids;
+   risc baix si es fa amb la regla de la coma (`return ,@($l)`).
+3. **Tornar a aprimar `CLAUDE.md`** (1.849 línies; ja es va partir un cop per
+   aquest motiu): moure les seccions de la capçalera, la safata, els favorits i
+   l'avís d'actualització als documents de `documentacio/`.
+4. **Restringir els orígens d'EmailJS** al tauler d'EmailJS (`docs/config.js`
+   és públic per disseny: la clau pública, el servei i la plantilla hi són a la
+   vista de tothom, i qualsevol web podria gastar la quota d'enviaments). No és
+   codi: és una opció de seguretat del compte d'EmailJS.
+5. **`Select-Mode` (837 línies)**: no partir-lo per partir. Només si s'hi ha de
+   tocar alguna cosa gran, separar-ne el pintat de les rajoles i el rellotge.
+6. Les propostes 3.2 (PdfSignar) i 3.3 (proves creuades PC ↔ mòbil de
+   `docs/app.js`) segueixen pendents i igual de vàlides.

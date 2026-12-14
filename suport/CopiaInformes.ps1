@@ -388,8 +388,6 @@ function Invoke-CopiarInformesAuto {
 
 # Registre de diagnòstic del mode automàtic (com el dels recordatoris: si no es
 # veu res, l'única manera de saber què ha passat és aquest fitxer).
-function _CopiaAutoLogPath { return (Get-AutoLogPath 'copia-informes-log.txt') }
-
 function _CopiaAutoLog([string]$msg) { Write-AutoLog 'copia-informes-log.txt' $msg }
 
 # Llança la passada automàtica EN SEGON PLA i torna de seguida. El menú no es

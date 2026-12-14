@@ -1121,6 +1121,37 @@ if (Test-Path -LiteralPath $capDocx) {
         AssertEq (@($capDelDisc.nodes).Count) 2 'capcalera: el JSON porta els dos blocs'
     }
 }
+# APPLY-CAPCALERAJSON: SENSE COPIA DE SEGURETAT NO S'ESCRIU. Es l'unica
+# plantilla que no es pot refer, i el catch de la copia era buit (auditoria de
+# desembre 2026). Es fa sobre una copia del .docx real en una carpeta temporal.
+if (Test-Path -LiteralPath $capDocx) {
+    $capTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('cap-bak-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $capTmp | Out-Null
+    try {
+        $capTmpDocx = Join-Path $capTmp '0 CAPCALERA.docx'
+        $capTmpJson = Join-Path $capTmp '0 CAPCALERA.json'
+        Copy-Item -LiteralPath $capDocx -Destination $capTmpDocx
+        $capJB = (_CapModelAJson (_CapBlocsDelXml (_CapLlegeixDocumentXml $capTmpDocx)) | ConvertTo-Json -Depth 20) | ConvertFrom-Json
+        foreach ($nC in @($capJB.nodes)) { foreach ($fC in @($nC.fills)) { if ([string]$fC.clau -eq 'p2') { $fC.titol = 'Expedient: ' } } }
+        [System.IO.File]::WriteAllText($capTmpJson, ($capJB | ConvertTo-Json -Depth 20))
+        $capHashAbans = (Get-FileHash -LiteralPath $capTmpDocx).Hash
+        # La copia falla: un Copy-Item que peta (una funcio tapa el cmdlet).
+        function global:Copy-Item { throw 'disc ple (prova)' }
+        try { $rB = Apply-CapcaleraJson $capTmpJson $capTmpDocx }
+        finally { Remove-Item -Path Function:\Copy-Item -ErrorAction SilentlyContinue }
+        AssertEq ([bool]$rB.Ok) $false 'capcalera: sense copia de seguretat, Apply-CapcaleraJson no escriu'
+        AssertEq ((Get-FileHash -LiteralPath $capTmpDocx).Hash) $capHashAbans 'capcalera: ...i el .docx queda intacte'
+        Assert ([string]$rB.Motiu -like '*copia de seguretat*') 'capcalera: ...i ho diu'
+        # Amb la copia possible, s'escriu i la copia hi es.
+        $rB2 = Apply-CapcaleraJson $capTmpJson $capTmpDocx
+        AssertEq ([bool]$rB2.Ok) $true 'capcalera: amb copia, Apply-CapcaleraJson escriu'
+        Assert (Test-Path -LiteralPath ($capTmpDocx + '.bak')) 'capcalera: ...i deixa la copia al costat'
+    } catch {
+        Assert $false ('capcalera: la prova de la copia de seguretat ha petat: ' + $_.Exception.Message)
+    } finally {
+        Remove-Item -LiteralPath $capTmp -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
 # EL JSON MANA I EL .docx ES DERIVA: afegir una linia al JSON l'ha de fer
 # apareixer al document, amb el format de les altres. Aixi les tres capcaleres
 # deixen de ser tres copies a mantenir a ma.
