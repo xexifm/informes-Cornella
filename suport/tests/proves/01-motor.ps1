@@ -506,6 +506,21 @@ try {
     AssertEq $rC.Source 'primary'                       'C: primary guanya sobre fallback'
     AssertEq $rC.File.Name '2024-08-01 ACTIVITATS.xlsx' 'C: agafa el mes recent del primary'
 
+    # Cas C2 (desembre 2026): la local en te un de MES NOU (la baixada
+    # automatica del GIA) -> guanya la local, i no es cap respatller.
+    Set-Content -LiteralPath (Join-Path $tmpFallback 'ExportacioActivitats_20241001.xls') -Value 'x'
+    $rC2 = Find-LatestActivitatsExcel
+    AssertEq $rC2.File.Name 'ExportacioActivitats_20241001.xls' 'C2: la local mes nova guanya'
+    AssertEq $rC2.Source 'local' 'C2: Source = local (no fallback: la xarxa tambe en te)'
+    # A la mateixa data, mana la xarxa.
+    Set-Content -LiteralPath (Join-Path $tmpPrimary 'ExportacioActivitats_20241001.xls') -Value 'x'
+    AssertEq (Find-LatestActivitatsExcel).Source 'primary' 'C2: a la mateixa data, la xarxa'
+    # ESTABLIMENTS pel mateix cami (el Planol, rutes\Ruta.ps1).
+    Set-Content -LiteralPath (Join-Path $tmpFallback 'ExportacioEstabliments_20241002.xls') -Value 'x'
+    $rE = Find-LatestBaseExcel @($tmpPrimary, $tmpFallback) 'ESTABLIMENTS'
+    AssertEq $rE.File.Name 'ExportacioEstabliments_20241002.xls' 'C2: establiments, de la local'
+    AssertEq $rE.Source 'fallback' 'C2: establiments: la xarxa no en te cap -> fallback'
+
     # Cas D: primary inaccessible -> cau al fallback
     Remove-Item -LiteralPath $tmpPrimary -Recurse -Force
     $rD = Find-LatestActivitatsExcel

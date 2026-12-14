@@ -1683,7 +1683,7 @@ Assert (-not $srcCfgG.Contains('$cbRem') -and -not $srcCfgG.Contains('Show-Corre
 # L'ordre dels automatismes: el de les eines de la finestra del correu.
 AssertEq ((_ConfigOrdreAutomatismes @('informesdb', 'copiarinformes', 'planol', 'controlsperiodics', 'seguimentgia', 'excelerrors', 'recordatoris') @('mobil', 'rec-requeriments', 'rec-precintes', 'controls', 'seguiment', 'excelerrors')) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,informesdb,copiarinformes,planol' '_ConfigOrdreAutomatismes: primer els del correu (en el seu ordre), despres la resta'
 AssertEq ((_ConfigOrdreAutomatismes @('planol', 'excelerrors') @('excelerrors', 'seguiment', 'inventada')) -join ',') 'excelerrors,planol' '_ConfigOrdreAutomatismes: nomes els automatismes que hi ha'
-AssertEq ((_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,informesdb,copiarinformes,planol' 'Configuracio: els automatismes de debo, en l''ordre de la finestra del correu'
+AssertEq ((_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,informesdb,copiarinformes,planol,giabase' 'Configuracio: els automatismes de debo, en l''ordre de la finestra del correu'
 Assert ($srcCfgG.Contains('foreach ($k in @(_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)))')) 'Configuracio: les files dels automatismes surten amb _ConfigOrdreAutomatismes'
 # El Desar de Configuracio reescriu settings.json: la via i el remitent s'hi
 # conserven tal com son ARA (es poden haver canviat a la finestra del correu).

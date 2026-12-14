@@ -50,7 +50,7 @@ Assert ($colsMenu -ge 4 -and $twMenu -gt 0) ('menu: es troben les columnes i la 
 AssertEq (@($rajGrups | Where-Object { $_ -gt $colsMenu }).Count) 0 ('menu: cap grup passa de ' + $colsMenu + ' rajoles, l''ample de la graella (' + ($rajGrups -join ',') + ')')
 $ampleMenu = ($colsMenu * $twMenu) + (($colsMenu - 1) * $tgMenu)
 $posH = _MenuDisposaGrups $rajGrups $ampleMenu $twMenu $tgMenu
-AssertEq (@($posH | ForEach-Object { [int]$_.Fila }) -join ',') '0,1,2,3,3' 'menu: CARRER, TITULARS i BASE D''INFORMES una fila cada un; GIA i NORMATIVA comparteixen la quarta'
+AssertEq (@($posH | ForEach-Object { [int]$_.Fila }) -join ',') '0,1,2,3,4' 'menu: CARRER, TITULARS, BASE D''INFORMES i GIA una fila cada un (des de la rajola Baixar base GIA, desembre 2026, GIA ja no hi cap amb NORMATIVA)'
 # El text mes llarg d'una rajola ha de cabre en dues linies sense trencar cap
 # paraula: amb 76 px de text hi cap 'requeriments' (~64 px a Segoe UI 8). No es
 # pot mesurar el GDI aqui; es vigila que la rajola no s'estrenyi mes.
@@ -1112,14 +1112,15 @@ Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?Show-Avis
 # SiToca i fa UNA pregunta; i tots els automatismes del rellotge passen per la
 # porta (si un la saltes, enviaria sense preguntar).
 Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?RellotgeGanxos\.Abans.*?-eq \$false\) \{ return \}.*?SiToca.*?RellotgeGanxos\.Despres.*?\n\}') 'el rellotge: els ganxos d''abans (poden aturar la volta) i els de despres dels SiToca'
-AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { $_.ToString().Trim() }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca'
+AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { $_.ToString().Trim() }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-GiaBaixadaAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca'
 foreach ($avPar in @(@('ExcelErrorsAutomatic.ps1', 'excelerrors', 'Start-ExcelErrorsAuto'), @('SeguimentGiaAutomatic.ps1', 'seguimentgia', 'Start-SeguimentAuto'),
                      @('ControlsPeriodicsAutomatic.ps1', 'controlsperiodics', 'Start-ControlsPeriodicsAuto'), @('PlanolAutomatic.ps1', 'planol', 'Start-PlanolAuto'),
-                     @('CopiaInformes.ps1', 'copiarinformes', 'Start-CopiaInformesAuto'), @('InformesEscaneig.ps1', 'informesdb', 'Start-InformesDbAuto'))) {
+                     @('CopiaInformes.ps1', 'copiarinformes', 'Start-CopiaInformesAuto'), @('InformesEscaneig.ps1', 'informesdb', 'Start-InformesDbAuto'),
+                     @('GiaBaixada.ps1', 'giabase', 'Start-GiaBaixada $false'))) {
     $avSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' $avPar[0]))
-    Assert ($avSrc.Contains("return (Invoke-AutoConfirmat '" + $avPar[1] + "' { " + $avPar[2] + " })") -and -not ($avSrc -match ('return \(' + $avPar[2] + '\)'))) ($avPar[0] + ': el SiToca passa per l''avis (Invoke-AutoConfirmat)')
+    Assert ($avSrc.Contains("return (Invoke-AutoConfirmat '" + $avPar[1] + "' { " + $avPar[2] + " })") -and -not ($avSrc -match ('return \(' + [regex]::Escape($avPar[2]) + '\)'))) ($avPar[0] + ': el SiToca passa per l''avis (Invoke-AutoConfirmat)')
 }
-AssertEq (@($Script:ModesAuto.Keys | Where-Object { $_ -ne 'recordatoris' }) | Sort-Object) (@('controlsperiodics', 'copiarinformes', 'excelerrors', 'informesdb', 'planol', 'seguimentgia')) 'els automatismes del rellotge son els sis de la porta (un de nou s''hi ha d''afegir)'
+AssertEq (@($Script:ModesAuto.Keys | Where-Object { $_ -ne 'recordatoris' }) | Sort-Object) (@('controlsperiodics', 'copiarinformes', 'excelerrors', 'giabase', 'informesdb', 'planol', 'seguimentgia')) 'els automatismes del rellotge son els set de la porta (un de nou s''hi ha d''afegir)'
 $cfgAvSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' 'Configuracio.ps1'))
 Assert ($cfgAvSrc.Contains("`$overrides['AvisAbansAuto'] = `$avis") -and $cfgAvSrc.Contains("`$overrides['AvisAbansMinuts'] = [int]`$nudMin.Value")) 'Configuracio desa l''avis de cada automatisme i els minuts'
 

@@ -62,6 +62,7 @@ function Main([switch]$SegonPla) {
             'plaverificacio' { Invoke-PlaVerificacio }   # indicadors de la Memoria del Pla de verificacio
             'copiarinformes' { Invoke-CopiarInformes }   # copia incremental dels Word a la carpeta de copia
             'comprovarexcel' { Invoke-ComprovarExcel }   # "Inf → GIA Comprovar": l'Excel reflecteix els precintes i les visites
+            'giabase'        { Invoke-GiaBaixadaEina }   # "Baixar base GIA": usuari, estat i "Baixar ara"
             'excelerrors'    { Invoke-ExcelErrors }      # "Excel Errors": les dades que falten o no son bones a l'Excel
             'seguimentgia'   { Invoke-SeguimentGia }     # llistats de seguiment del GIA (Excel o PDF)
             'revisarmobil'   { Invoke-RevisarMobil }     # revisa el mobil un sol cop; torna al menu

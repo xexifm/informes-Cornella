@@ -58,6 +58,9 @@
                         (Dades, Blocs, Pantalles i l'orquestrador, com Llicencia)
     Normativa*.ps1      eina Normativa: Dades (cataleg, noms, index; pur) i les baixades
     Revisio*.ps1        eina Revisar requeriments (vigencia, enllacos, fitxes)
+    DevTools.ps1        governar un Edge sense finestra (protocol DevTools)
+    GiaBaixada*.ps1     "Baixar base GIA": entrar al GIA i baixar-ne els Excels
+                        (sol, cada dia), la contrasenya xifrada i la finestra
     Enllacos.ps1        els enllacos dels catalegs i si responen (tambe per consola)
     PdfUnio.ps1         ajuntar l'informe de llicencia amb els PDF dels organismes
     PdfText.ps1         el text d'un PDF generat (Tj/TJ, ToUnicode), per als contactes
@@ -623,6 +626,14 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 . (Join-Path $ScriptRoot 'ExcelErrorsLlistats.ps1')
 . (Join-Path $ScriptRoot 'ExcelErrorsPantalla.ps1')
 . (Join-Path $ScriptRoot 'ExcelErrorsAutomatic.ps1')
+
+# BAIXAR LA BASE DEL GIA SOLA (desembre 2026): l'Edge sense finestra governat
+# pel protocol DevTools, la baixada (i el seu automatic, que fa esperar els que
+# llegeixen la base) i la finestra de la rajola. DESPRES d'AvisAbansAuto.ps1
+# (s'apunta als seus ganxos) i dels altres automatismes (va l'ultim del rellotge).
+. (Join-Path $ScriptRoot 'DevTools.ps1')
+. (Join-Path $ScriptRoot 'GiaBaixada.ps1')
+. (Join-Path $ScriptRoot 'GiaBaixadaPantalla.ps1')
 
 # Eina "Recordatoris": avisos periodics als titulars amb tramits pendents, a
 # partir de l'estat de la base d'informes. Nomes defineix funcions.

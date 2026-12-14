@@ -756,13 +756,9 @@ function _RutaFindLatestIn($dir, [string]$nom = 'ACTIVITATS') {
     return (Find-LatestBaseExcelIn $dir $nom)
 }
 
-# Xarxa de la feina primer; despres fallback local del clone.
+# La mes recent de la xarxa de la feina i de la local (Find-LatestBaseExcel).
 function Find-LatestRutaExcel([string]$nom = 'ACTIVITATS') {
-    $r = _RutaFindLatestIn $ActivitatsDir $nom
-    if ($null -ne $r) { Add-Member -InputObject $r -NotePropertyName Source -NotePropertyValue 'primary' -Force; return $r }
-    $r = _RutaFindLatestIn $LocalActivitatsDir $nom
-    if ($null -ne $r) { Add-Member -InputObject $r -NotePropertyName Source -NotePropertyValue 'fallback' -Force; return $r }
-    return $null
+    return (Find-LatestBaseExcel @($ActivitatsDir, $LocalActivitatsDir) $nom)
 }
 
 # Llegeix TOTA la fulla "Estes" i retorna una hashtable [string ID] ->

@@ -170,6 +170,13 @@ Obre el programa i **fes captura**. Comprova-hi:
       posar al dia sola (el registre `recordatoris-log.txt` ho diu).
 14. GIA → «Inf → GIA Comprovar», GIA → «Excel Errors» (marca i desmarca tipus,
     Exportar a Excel) i GIA → «Seguiment».
+    GIA → «⬇ Baixar base GIA» (desembre 2026): **l'usuari i la contrasenya els
+    escriu l'usuari, mai tu**. Amb ells desats, «Baixar ara» i espera que la
+    finestra digui «Última baixada bona»: a `local\base-dades-activitats\` hi
+    han de ser els dos Excels d'avui, i cap `msedge.exe` amb
+    `informes-gia-edge-` a la línia d'ordres quan acaba. Si falla, el motiu és a
+    `%LOCALAPPDATA%\InformesCornella\gia-baixada-log.txt` (vegeu
+    `documentacio/eines.md`, «Baixar base GIA»).
 15. **Al Gestor de tasques: cap `EXCEL.EXE` corrent** després de tot això.
     ```powershell
     Get-Process EXCEL -ErrorAction SilentlyContinue

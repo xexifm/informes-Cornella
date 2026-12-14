@@ -380,6 +380,35 @@ function Find-LatestBaseExcelIn($dir, [string]$tipus = 'ACTIVITATS') {
     return $cands[0]
 }
 
+# EL MES RECENT DE DIVERSES CARPETES, en ordre: la primera es la de la xarxa
+# ($ActivitatsDir) i la segona la local del programa ($LocalActivitatsDir).
+# Fins al desembre de 2026 manava la primera si hi havia res, i la local era
+# nomes el respatller de fora de la feina. Pero ara el programa BAIXA SOL l'Excel
+# del GIA a la local (GiaBaixada.ps1, l'usuari: "que es descarregui a una
+# carpeta de local del programa i es llegeixi des d'alla"): si la xarxa en te
+# un de fa una setmana, el d'avui de la local ha de guanyar. Ara mana la DATA;
+# a la mateixa data, la primera carpeta. Source:
+#   'primary'   es de la primera carpeta
+#   'local'     es d'una altra, mes nou que el de la primera (no es cap avis)
+#   'fallback'  la primera no en te cap (o no s'hi arriba): el respatller de
+#               sempre, amb el seu avis
+# Abans hi havia aquesta logica DUES vegades (Activitats.ps1 i rutes/Ruta.ps1).
+function Find-LatestBaseExcel($dirs, [string]$tipus = 'ACTIVITATS') {
+    $millor = $null; $idx = -1; $primer = $false; $i = 0
+    foreach ($d in @($dirs)) {
+        $r = Find-LatestBaseExcelIn $d $tipus
+        if ($null -ne $r) {
+            if ($i -eq 0) { $primer = $true }
+            if ($null -eq $millor -or $r.Date -gt $millor.Date) { $millor = $r; $idx = $i }
+        }
+        $i++
+    }
+    if ($null -eq $millor) { return $null }
+    $font = if ($idx -eq 0) { 'primary' } elseif ($primer) { 'local' } else { 'fallback' }
+    Add-Member -InputObject $millor -NotePropertyName Source -NotePropertyValue $font -Force
+    return $millor
+}
+
 # Com es diu el fitxer que es busca, per als missatges ("no s'ha trobat..."). PURA.
 function _ExcelBaseNomText([string]$tipus = 'ACTIVITATS') {
     $t = [string]$Script:ExcelBaseNoms[$tipus.ToUpperInvariant()]

@@ -328,12 +328,12 @@ function Write-AutoLog([string]$fitxer, [string]$msg) {
 # volta de Main), no se'n llanca una altra. $clau separa les eines.
 $Script:ProcAuto = @{}
 
-function Start-ProcesAutoUnic([string]$clau, [string]$script) {
+function Start-ProcesAutoUnic([string]$clau, [string]$script, [string[]]$arguments = @()) {
     try {
         $p = $Script:ProcAuto[$clau]
         if ($null -ne $p -and -not $p.HasExited) { return $false }
     } catch { }
-    $Script:ProcAuto[$clau] = Start-ScriptSegonPla $script
+    $Script:ProcAuto[$clau] = Start-ScriptSegonPla $script $arguments
     return ($null -ne $Script:ProcAuto[$clau])
 }
 
@@ -391,7 +391,10 @@ function Invoke-AmbMutexUnic([string]$nom, [scriptblock]$feina, [scriptblock]$si
 #   - els Word i Excel oberts PER UN PROGRAMA (/Automation, -Embedding: els que
 #     fa servir aquest programa per COM). Els que ha obert l'usuari no porten
 #     aquestes opcions a la linia d'ordres i no es toquen. L'Outlook, mai.
-$Script:ScriptsSegonPla = @('BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1', 'SeguimentGiaAuto.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAuto.ps1', 'RecordatorisAuto.ps1', 'GeneraVistes.ps1')
+$Script:ScriptsSegonPla = @('BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1', 'SeguimentGiaAuto.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAuto.ps1', 'RecordatorisAuto.ps1', 'GeneraVistes.ps1', 'GiaBaixadaAuto.ps1')
+# L'Edge SENSE FINESTRA de la baixada del GIA (GiaBaixada.ps1) porta aquesta
+# marca al perfil: si s'atura el PowerShell, ell es quedaria viu.
+$Script:NavegadorsSegonPla = @('informes-gia-edge-')
 
 # 'segonpla', 'office' o '' per a un proces (nom de l'executable i linia
 # d'ordres). PURA.
@@ -400,6 +403,10 @@ function _ProcesEsDelSegonPla([string]$nom, [string]$linia) {
     $l = ([string]$linia).ToLowerInvariant()
     if ($n -eq 'powershell.exe' -or $n -eq 'pwsh.exe') {
         foreach ($s in $Script:ScriptsSegonPla) { if ($l.Contains($s.ToLowerInvariant())) { return 'segonpla' } }
+        return ''
+    }
+    if ($n -eq 'msedge.exe' -or $n -eq 'chrome.exe') {
+        foreach ($s in $Script:NavegadorsSegonPla) { if ($l.Contains($s.ToLowerInvariant())) { return 'segonpla' } }
         return ''
     }
     if ($n -eq 'winword.exe' -or $n -eq 'excel.exe') {
@@ -413,7 +420,7 @@ function _ProcesEsDelSegonPla([string]$nom, [string]$linia) {
 function Get-ProcessosSegonPla {
     $out = New-Object System.Collections.ArrayList
     $ps = @()
-    try { $ps = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe' OR Name='WINWORD.EXE' OR Name='EXCEL.EXE'" -ErrorAction Stop) } catch { $ps = @() }
+    try { $ps = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe' OR Name='pwsh.exe' OR Name='WINWORD.EXE' OR Name='EXCEL.EXE' OR Name='msedge.exe' OR Name='chrome.exe'" -ErrorAction Stop) } catch { $ps = @() }
     foreach ($p in $ps) {
         if ([int]$p.ProcessId -eq $PID) { continue }
         $t = _ProcesEsDelSegonPla ([string]$p.Name) ([string]$p.CommandLine)

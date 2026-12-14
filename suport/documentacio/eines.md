@@ -2840,29 +2840,89 @@ cap de N minuts (per defecte 5).
   següent, sense avís) i guards a `06-guards.ps1` (els ganxos del rellotge, els
   sis `SiToca`, el desat de Configuració), validats injectant el defecte.
 
-## La base del GIA sense baixar-la a mà: estudi (desembre 2026, pendent)
+## Baixar base GIA: la base del GIA sense baixar-la a mà (desembre 2026)
 
-L'usuari: «no haver-me de descarregar la base de dades… mira si és possible».
-Ara l'Excel (`ExportacioActivitats_AAAAMMDD.xls` / `ExportacioEstabliments_…`)
-el baixa ell del GIA i el deixa a la carpeta; si fa dies que no ho fa, Seguiment
-i Excel Errors treballen amb dades velles (per això hi ha l'avís abans d'enviar,
-`AvisAbansAuto.ps1`).
+L'usuari: «no haver-me de descarregar la base de dades»; «estaria bé que es
+descarregués a una carpeta de local del programa (i es llegís des d'allà).
+Això pot ser un automatisme… Si falla la web que s'intenti a l'hora següent.»
 
-Què s'ha vist des del núvol (sense entrar-hi: només les pàgines públiques):
+**Fitxers:** `DevTools.ps1` (l'Edge sense finestra pel protocol DevTools),
+`GiaBaixada.ps1` (el camí, l'acces xifrat, l'estat, quan toca, el registre A/M),
+`GiaBaixadaAuto.ps1` (el procés en segon pla), `GiaBaixadaPantalla.ps1` (la
+rajola). Proves: `tests/proves/18-gia-baixada.ps1`, amb **un GIA de mentida**
+(`tests/dades/gia-simulat.ps1`, HttpListener) i **un Chromium de debò** quan n'hi
+ha (en aquest contenidor, el de Playwright; al PC de la feina no hi ha pwsh 7).
 
-- **L'entrada és el VUS**: `https://dibaaps.diba.cat/vus/login.asp`, un
-  formulari ASP clàssic (`POST login.asp`, camps `uid` i `pwd`), sense captcha.
-- **El GIA** (`https://aplicacions.diba.cat/gia/jsp/pInici.iface`) és
-  **ICEfaces 1.x (D2D)**: tot va per AJAX (`/gia/block/send-receive-updates`) i
-  els identificadors dels controls són generats (`FormulariMenu:j_id16`). Sense
-  sessió ensenya el menú buit, i si la sessió caduca envia a `eConnexio.jsp`, que
-  torna al VUS.
+**Per què un navegador i no `Invoke-WebRequest`.** L'entrada (VUS) és un
+formulari ASP normal, però el GIA és **ICEfaces 1.x**: tot va per AJAX i els
+noms dels controls són generats (`FormulariMenu:j_id16`). Reproduir-ho a mà
+seria fràgil. Un navegador fa exactament el que fa l'usuari, i **es clica pel
+TEXT que es veu** (`Invoke-ClicTextDevTools`), com a les captures:
 
-**Conclusió: és possible, però no amb `Invoke-WebRequest`** (reproduir l'AJAX
-d'ICEfaces a mà seria fràgil). El camí és el que ja fa servir l'eina Normativa:
-un **Edge sense finestra governat pel protocol DevTools**, que entra al VUS, va
-al GIA, clica l'exportació **pel text visible** (no pels `j_id`) i espera la
-descàrrega. Falta, de l'usuari: el camí de clics des del VUS fins a l'Excel
-(captures de cada pantalla). **La contrasenya no ha de passar mai per aquí ni
-pel repositori**: es desaria al PC xifrada amb DPAPI (lligada a l'usuari de
-Windows), des d'una pantalla de Configuració.
+1. `dibaaps.diba.cat/vus/login.asp`: `uid`, `pwd`, «Inicia la sessió».
+2. `menu.asp`: «GIA - Gestor d'Informació d'Activitats».
+3. `gia/portal/portada.asp`: «GIA».
+4. `aplicacions.diba.cat/gia/jsp/pInici.iface`, per a cada tipus: menú
+   «Activitats» → espera «Activitats: Llistat» (si el menú només es desplega,
+   «Llistat») → «Exportar XLS» → «Exportar» → «Descarregar» (uns segons; s'hi
+   espera fins a 5 min) → «Tornar». Igual amb «Establiments».
+
+**DevTools.ps1, el que no és evident:**
+- **Una sola connexió**, la del navegador (el port surt de `DevToolsActivePort`
+  al perfil, amb `--remote-debugging-port=0`): les pestanyes es governen amb
+  `Target.attachToTarget` *flatten*. Res per HTTP al port (podria anar pel proxy).
+- **Una finestra que s'obre sola** (un `window.open`): `Find-TextDevTools`, si no
+  troba el text a la pestanya actual, el busca a les altres i s'hi passa. Un
+  `<a target=_blank>` amb adreça de debò s'obre a la mateixa pestanya.
+- `Runtime.evaluate` amb **`userGesture`**: sense, el navegador bloqueja les
+  finestres que obre un clic fet des del codi.
+- **La cerca del text**: primer entre el clicable; si no, l'element **més
+  interior** que el porta, sigui quin sigui. La primera versió tenia una llista
+  d'etiquetes i el títol «Activitats: Llistat» (un `<h2>` al simulat) no sortia:
+  la prova de debò ho va destapar.
+- La lectura del WebSocket que queda a mitges es guarda (`$s.Pendent`):
+  cancel·lar un `ReceiveAsync` tanca la connexió.
+- **Perfil nou a cada vegada** (`%TEMP%\informes-gia-edge-…`, s'esborra) i les
+  descàrregues a una carpeta temporal pròpia (`Browser.setDownloadBehavior`); el
+  botó **Aturar** reconeix l'Edge per la marca del perfil
+  (`$Script:NavegadorsSegonPla`).
+
+**On va el fitxer i quin es fa servir.** A `$LocalActivitatsDir`, amb el nom del
+GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`
+(`_GiaNomFitxer`). Abans de desar-los es comprova que tots dos són Excels
+(`_GiaMotiuFitxerDolent`: OLE, PK o un full en HTML; mai una pàgina d'entrada).
+Es guarden els 10 últims de cada tipus. **La cerca de la base ara agafa la MÉS
+NOVA de la xarxa i de la local** (`Find-LatestBaseExcel`, `Excel.ps1`; abans
+manava la xarxa si tenia res): `Source` és `primary`, `local` (més nova que la de
+la xarxa: cap avís) o `fallback` (la xarxa no en té cap: l'avís de sempre).
+
+**La contrasenya.** `%LOCALAPPDATA%\InformesCornella\gia-acces.json`, xifrada
+amb **DPAPI** (`ProtectedData`, `CurrentUser`, amb entropia pròpia): només la
+desxifra aquest usuari del Windows en aquest PC. Mai al repositori, al registre
+ni en text; el camp de la finestra no l'ensenya mai (buit = es conserva la
+desada). Al Linux de les proves no hi ha DPAPI: les proves redefineixen
+`_GiaXifra` / `_GiaDesxifra`.
+
+**Quan toca i quan falla** (`Test-GiaBaixadaToca`, pura). Per defecte **cada dia
+a les 12:30** (abans dels altres, a les 13:00). Toca si el venciment no s'ha
+servit amb una baixada **bona** (`ok_el`, no `auto_el`) i, si l'última va
+fallar, ja fa **una hora** (l'usuari: «que s'intenti a l'hora següent»). Els
+errors porten tipus (`_GiaError`): `web`, `pagina`, `navegador`, `disc` es tornen
+a provar; **`credencials` no** (provar cada hora una contrasenya dolenta podria
+bloquejar el compte) fins que l'usuari la torna a desar. S'avisa amb un
+`MessageBox` (ganxo del rellotge): a la primera per contrasenya, a la tercera
+fallada seguida per la resta, un sol cop per error.
+
+**Els altres automatismes s'esperen.** `$Script:AutoAbansDeLlancar`
+(`AvisAbansAuto.ps1`) és un registre de ganxos: mentre la baixada corre o toca,
+`seguimentgia`, `excelerrors`, `controlsperiodics` i `planol` no es llancen ni
+pregunten. I a `Invoke-AutoConfirmat`, **si la base és d'avui no es pregunta**.
+L'avís abans no s'aplica a la mateixa baixada (`$Script:AvisAbansNoAplica`).
+
+**El que NO s'ha pogut provar fora del PC de la feina:** la web real de la
+Diputació (no hi ha usuari aquí, ni n'hi ha d'haver). Si un dia falla amb
+«No surt «X» a la pàgina», el GIA ha canviat un text: és el que s'ha d'ajustar
+a `_GiaExportaTipus` / `Invoke-GiaBaixada`. Dues coses a mirar llavors: si el
+«Descarregar» del GIA obre l'Excel com a pàgina en lloc de baixar-lo, i si el
+Windows de la feina prohibeix governar l'Edge (directiva
+`RemoteDebuggingAllowed`: «El navegador no s'ha engegat a temps»).

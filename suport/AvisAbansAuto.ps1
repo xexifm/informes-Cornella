@@ -35,7 +35,17 @@
 # que envien dades de la base del GIA per correu.
 $Script:AvisAbansPerDefecte = @('seguimentgia', 'excelerrors')
 $Script:AvisAbansMinutsPerDefecte = 5
+# Els automatismes on l'avis no te sentit (no hi surt la casella): la baixada
+# de la base del GIA (preguntar si la base esta al dia abans de baixar-la).
+$Script:AvisAbansNoAplica = New-Object System.Collections.ArrayList
 $Script:AvisAbansMinutsMax = 240
+
+# ABANS DE LLANCAR (desembre 2026): ganxos { param($clau, $ara) } -> $true si
+# aquest automatisme s'ha d'esperar (no es llanca ni es pregunta res; es torna
+# a mirar a la volta seguent). La baixada automatica del GIA (GiaBaixada.ps1)
+# hi fa esperar els que llegeixen la base mentre la baixa. Un registre i no una
+# crida directa: la porta no ha de saber res de qui la fa esperar.
+$Script:AutoAbansDeLlancar = New-Object System.Collections.ArrayList
 
 # Pendents: clau -> @{ Llanca; Venc }. Confirmats: clau -> el venciment
 # confirmat. Propera: abans d'aquesta hora no es torna a preguntar.
@@ -43,6 +53,7 @@ $Script:AvisAbans = @{ Pendents = [ordered]@{}; Confirmats = @{}; Propera = [dat
 
 # Aquest automatisme demana avis? PURA (amb $settings donat).
 function Get-AvisAbansAuto([string]$clau, $settings = $null) {
+    if ($Script:AvisAbansNoAplica.Contains($clau)) { return $false }
     if ($null -eq $settings) { try { $settings = Load-AppSettings } catch { $settings = $null } }
     $m = $null
     try { if ($null -ne $settings) { $m = $settings.AvisAbansAuto } } catch { $m = $null }
@@ -66,9 +77,18 @@ function Get-AvisAbansMinuts($settings = $null) {
 
 # LA PORTA. La criden els SiToca quan toca. $llanca: el que es faria sense avis
 # (Start-...). Torna el que torni $llanca, o $false si es queda pendent.
-function Invoke-AutoConfirmat([string]$clau, [scriptblock]$llanca, $settings = $null, $ara = $null) {
+#
+# SI LA BASE ES D'AVUI (desembre 2026) no es pregunta: la pregunta es justament
+# si esta al dia, i ho esta (l'ha baixada el programa sol, o l'usuari). $baseData:
+# la data de l'Excel d'activitats (per a les proves; si no, es busca).
+function Invoke-AutoConfirmat([string]$clau, [scriptblock]$llanca, $settings = $null, $ara = $null, $baseData = $null) {
     if ($null -eq $ara) { $ara = Get-Date }
+    foreach ($g in @($Script:AutoAbansDeLlancar)) {
+        try { if ([bool](& $g $clau $ara)) { return $false } } catch { }
+    }
     if (-not (Get-AvisAbansAuto $clau $settings)) { return (& $llanca) }
+    if ($null -eq $baseData) { try { $l = Find-LatestActivitatsExcel; if ($null -ne $l) { $baseData = $l.Date } } catch { } }
+    if ($null -ne $baseData -and ([datetime]$baseData).Date -eq ([datetime]$ara).Date) { return (& $llanca) }
     $venc = Get-ProgramacioVenciment $clau $ara $settings
     $conf = $Script:AvisAbans.Confirmats[$clau]
     if ($null -ne $conf -and [datetime]$conf -eq $venc) { return (& $llanca) }

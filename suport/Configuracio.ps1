@@ -256,6 +256,8 @@ function Invoke-ConfiguracioScreen {
             $chk.Checked = [bool](& $modesAuto[$k].Actiu)
             $c.Chk = $chk; $c.Abans = $chk.Checked
             [void]$grpAuto.Controls.Add($chk)
+        }
+        if ($modesAuto.Contains($k) -and -not $Script:AvisAbansNoAplica.Contains($k)) {
             $chkAv = New-Object System.Windows.Forms.CheckBox
             $chkAv.Location = New-Object System.Drawing.Point(484, ($ya + 2))
             $chkAv.Size = New-Object System.Drawing.Size(20, 20)
@@ -263,7 +265,8 @@ function Invoke-ConfiguracioScreen {
             $ttAv.SetToolTip($chkAv, ("Abans de fer-ho, pregunta si la base de dades del GIA est" + [char]0x00E0 + " actualitzada (i diu la data de l'" + [char]0x00FA + "ltima). No es fa fins que ho confirmes."))
             $c.Avis = $chkAv
             [void]$grpAuto.Controls.Add($chkAv)
-        } else {
+        }
+        if (-not $modesAuto.Contains($k)) {
             # Els recordatoris s'engeguen a la seva eina (la tasca del Windows):
             # aqui nomes quan.
             $lbl = New-Object System.Windows.Forms.Label

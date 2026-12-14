@@ -43,26 +43,19 @@ function _FindLatestActivitatsIn($dir) {
     return (Find-LatestBaseExcelIn $dir 'ACTIVITATS')
 }
 
-# Cerca la base de dades en dues ubicacions, en ordre:
+# Cerca la base de dades a dues carpetes i torna LA MES RECENT (desembre 2026:
+# la baixada automatica del GIA la deixa a la local):
 #   1. $ActivitatsDir  (xarxa de la feina)
-#   2. $LocalActivitatsDir  (carpeta local del clone, fallback per a fora feina)
+#   2. $LocalActivitatsDir  (la local del programa: la baixada automatica i el
+#      respatller de fora de la feina)
 # Retorna un PSCustomObject amb:
 #   File   : System.IO.FileInfo
 #   Date   : data parsejada del nom
-#   Source : 'primary' (xarxa) o 'fallback' (local del clone)
-# Si no se'n troba a cap, retorna $null.
+#   Source : 'primary' (xarxa), 'local' (la local, mes nova que la de la xarxa)
+#            o 'fallback' (la xarxa no en te cap: el respatller, amb avis)
+# Si no se'n troba a cap, retorna $null. Vegeu Find-LatestBaseExcel (Excel.ps1).
 function Find-LatestActivitatsExcel {
-    $r = _FindLatestActivitatsIn $ActivitatsDir
-    if ($null -ne $r) {
-        Add-Member -InputObject $r -NotePropertyName Source -NotePropertyValue 'primary' -Force
-        return $r
-    }
-    $r = _FindLatestActivitatsIn $LocalActivitatsDir
-    if ($null -ne $r) {
-        Add-Member -InputObject $r -NotePropertyName Source -NotePropertyValue 'fallback' -Force
-        return $r
-    }
-    return $null
+    return (Find-LatestBaseExcel @($ActivitatsDir, $LocalActivitatsDir) 'ACTIVITATS')
 }
 
 # Cerca l'index (1-based) de la columna a la fila de capcalera (fila 1) el text

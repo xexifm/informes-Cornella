@@ -1139,6 +1139,41 @@ i envies tu.
   → *Controls periòdics* (la CCO «a triar» només quan ho fas a mà).
 - Registre: `%LOCALAPPDATA%\InformesCornella\controls-periodics-log.txt`.
 
+### La base del GIA es baixa sola cada dia (⬇ Baixar base GIA, també **A** / **M**)
+
+A la fila **GIA** hi ha la rajola **⬇ Baixar base GIA**. El programa fa el mateix
+que feies tu: entra a la Diputació amb el teu usuari, obre el GIA i, a
+**Activitats** i a **Establiments**, clica *Exportar XLS*, *Exportar* i
+*Descarregar*. Ho fa amb l'Edge **sense finestra**, o sigui que no veus res.
+
+- **La primera vegada** que cliques la rajola et demana l'**usuari i la
+  contrasenya** de l'entrada de la Diputació. Es desen **en aquest PC, xifrats
+  amb el teu usuari del Windows**: no van al GitHub ni enlloc més, i ningú més
+  no els pot llegir. Si canvies la contrasenya, torna-la a desar amb el botó
+  **Usuari i contrasenya** de la mateixa finestra.
+- **On es desen els Excels:** a la carpeta local del programa
+  (`local\base-dades-activitats`), amb el nom de sempre
+  (`ExportacioActivitats_AAAAMMDD.xls` i `ExportacioEstabliments_…`). El
+  programa fa servir **la més nova** entre aquesta carpeta i la de la xarxa, o
+  sigui que si algun dia la baixes tu a la xarxa també val. Se'n guarden les
+  10 últimes de cada.
+- **Baixar ara:** a la finestra de la rajola. Es fa en segon pla: pots tancar
+  la finestra i seguir treballant. La finestra diu què està fent i quan va ser
+  l'última baixada bona.
+- **En A**, es baixa sola **cada dia a les 12:30** (es canvia a ⚙ Configuració
+  → Automatismes). Si a aquella hora el PC estava apagat, es fa en obrir el
+  programa. En acabar, també puja les activitats al Drive per al mòbil.
+- **Si la web de la Diputació no respon**, ho torna a provar **al cap d'una
+  hora**, i a la tercera vegada seguida que falla t'avisa.
+- **Si l'usuari o la contrasenya no van**, **no** ho torna a provar sola (si ho
+  provés cada hora, el compte es podria bloquejar): t'avisa i espera que els
+  tornis a desar.
+- **Seguiment, Excel Errors, Controls periòdics i Plànol** s'esperen que acabi
+  la baixada si toquen a la mateixa hora. I l'**avís abans d'enviar** ja no
+  pregunta res quan la base és d'avui.
+- Registre: `%LOCALAPPDATA%\InformesCornella\gia-baixada-log.txt` (mai hi surt
+  la contrasenya).
+
 ### Correu en acabar un informe: ⚙ Configuració → Informes programa
 
 Just a sobre dels Automatismes hi ha **Informes programa**, amb la casella
@@ -1165,7 +1200,8 @@ la data de l'última que tens baixada. Amb **Sí, envia-ho** s'envia; amb
 **Encara no** et torna a preguntar al cap dels minuts que diu la fila de sota
 (per defecte 5), i **fins que no confirmis no s'envia res**. Ve marcada per al
 **Seguiment** i l'**Excel Errors**; si en toquen dos a la mateixa hora, surt
-una sola pregunta per a tots dos.
+una sola pregunta per a tots dos. **Si la base és d'avui** (l'ha baixada el
+programa sol o tu), no pregunta: ja està al dia.
 
 En desar, el canvi val **de seguida**, sense reiniciar el programa. *Restaura*
 torna a posar les hores de fàbrica. Els **Recordatoris** són una tasca del

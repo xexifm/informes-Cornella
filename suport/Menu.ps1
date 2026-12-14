@@ -144,6 +144,7 @@ $Script:AjudaEines = @{
     copiarinformes    = "Copia els informes nous a la carpeta de còpia, tots junts, sense esborrar mai res. L'interruptor A/M de sota ho fa sol [PROGRAMACIO]."
     convertirpdf      = "Converteix un informe de Word (o una carpeta sencera) a PDF i, si ho marques, el signa amb AutoFirma."
     comprovarexcel    = "Comprova que les activitats que la base d'informes té en Precinte / Cessament també ho tinguin marcat a l'Excel d'activitats, i que hi consti la data de la darrera visita d'inspecció. Et llista les que no."
+    giabase           = "Entra al GIA i baixa els Excel d'Activitats i d'Establiments a la carpeta del programa. En A, [PROGRAMACIO]; si la web no respon, ho torna a provar al cap d'una hora."
     excelerrors       = "Busca errors a l'Excel d'activitats (dades que falten, mal escrites o del tècnic) i els exporta per tipus. En A, [PROGRAMACIO] envia per correu els tres llistats."
     seguimentgia      = "Llistats de seguiment del GIA (precintes, denúncies, decret, sonometria, annex II) en Excel o PDF, i per correu. En A, cada dues setmanes s'envia sol."
     emailtextos       = "Edita l'assumpte i el text de TOTS els correus del programa: el de l'informe (mòbil i Enviar correu), els recordatoris, els controls periòdics i el seguiment."
@@ -600,6 +601,7 @@ function Select-Mode {
     $tiLupa    = [System.Char]::ConvertFromUtf32(0x1F50D) # 🔍
     $tiCases   = [System.Char]::ConvertFromUtf32(0x1F3D8) # 🏘
     $tiGrafic  = [System.Char]::ConvertFromUtf32(0x1F4C8) # 📈
+    $tiBaixa   = [System.Char]::ConvertFromUtf32(0x2B07)  # ⬇ (la base del GIA, baixada sola)
     # CARRER: preparar la inspeccio i el que es porta del carrer amb el mobil.
     $carrer = @(
         @{ Emoji = $tiCases; Label = ('Pl' + [char]0x00E0 + 'nol activitats'); Kind = 'action'; Action = 'planol'; Interruptor = $true }
@@ -629,11 +631,13 @@ function Select-Mode {
         @{ Emoji = $tiPdf;   Label = 'Word a PDF';       Kind = 'action'; Action = 'convertirpdf' }
     )
     # GIA: eines que parlen de la base de dades d'ACTIVITATS (el GIA), no dels
-    # informes. Comparteix fila amb NORMATIVA.
+    # informes. Fins al desembre de 2026 compartia fila amb NORMATIVA; amb
+    # "Baixar base GIA" ja no hi caben (5 columnes) i NORMATIVA va a la seva.
     $gia = @(
         @{ Emoji = $tiList;  Label = 'Seguiment';       Kind = 'action'; Action = 'seguimentgia'; Interruptor = $true }
         @{ Emoji = $tiCheck; Label = (_CxNomEina); Kind = 'action'; Action = 'comprovarexcel' }
         @{ Emoji = $tiAvis;  Label = 'Excel Errors';    Kind = 'action'; Action = 'excelerrors'; Interruptor = $true }
+        @{ Emoji = $tiBaixa; Label = 'Baixar base GIA'; Kind = 'action'; Action = 'giabase'; Interruptor = $true }
     )
     # NORMATIVA: la normativa dels requeriments i mantenir-los al dia.
     $normativaRow = @(
