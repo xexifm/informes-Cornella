@@ -1753,11 +1753,11 @@ Write-Host "`n--- Perque no torni a creixer: mida maxima per fitxer i noms de fu
 # necessites mes, parteix-lo per responsabilitats (mira LlicenciaDades/Blocs/
 # Pantalles) en lloc d'apujar el limit. Les EXCEPCIONS tenen sostre propi, un
 # pel damunt del que fan ara, perque tampoc no creixin sense pensar-hi:
-#   PdfSignar.ps1       tot el cicle de signar (AutoFirma, reintents, registre)
 #   EditorCatalegs.ps1  una sola finestra amb molts controls WinForms
+# (PdfSignar.ps1 n'era una altra fins al desembre de 2026: es va partir en
+# PdfCaixeti, PdfAutoFirma i PdfSignar.)
 $Script:MidaMaxFitxer = 1200
 $Script:MidaExcepcions = @{
-    'PdfSignar.ps1'         = 1600
     'EditorCatalegs.ps1'    = 1450
 }
 $arrelSuport = Join-Path $rootRepo 'suport'

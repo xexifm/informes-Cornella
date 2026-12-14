@@ -87,7 +87,11 @@ Per això no s'han fet sense la teva confirmació.
   Linux; guard: cap botó de peu fet a mà fora d'`UiFinestra.ps1`. La resta, al
   PC (i `_AvisaSolapaments` avisa sol si un botó en trepitja un altre).
 
-### 3.2 Partir `PdfSignar.ps1` (1.521 l.) — **proposat, toca la signatura**
+### 3.2 Partir `PdfSignar.ps1` (1.521 l.) — **fet** (desembre 2026, amb el vist-i-plau de l'usuari)
+Ara són `PdfCaixeti.ps1` (382 l.), `PdfAutoFirma.ps1` (343 l.) i `PdfSignar.ps1`
+(696 l.); el sostre propi de `PdfSignar` s'ha tret del guard. Funcions i fitxers
+d'or idèntics. El text original de la proposta:
+
 Word → PDF, AutoFirma (amb els reintents) i el registre són tres coses. Seria un
 tall mecànic com els altres, però la regla és preguntar abans de tocar la
 signatura, i les sis rondes de diagnòstic de `signatura-pdf.md` aconsellen fer-ho
@@ -194,18 +198,18 @@ d'estil; i les de compatibilitat contra el perfil de **Windows PowerShell 5.1**)
 
 ### 6.4 Propostes, per benefici / risc (cap feta sense confirmació)
 
-1. **Partir els 7 fitxers que toquen el límit** (benefici mitjà, risc baix: el
+1. **Partir els 7 fitxers que toquen el límit** — *l'usuari: no, de moment* (benefici mitjà, risc baix: el
    moviment de funcions és neutre i té les dues comprovacions de la regla 3).
    Si no, el pròxim canvi a qualsevol d'ells obligarà a partir-lo enmig d'una
    altra feina.
-2. **`+=` sobre arrays dins de bucles a les eines de dades grans** (95 llocs;
+2. **Fet** (desembre 2026): **`+=` sobre arrays dins de bucles a les eines de dades grans** (95 llocs;
    els que recorren totes les activitats: `rutes/PlanolDades.ps1`,
    `rutes/Coordenades.ps1`, `rutes/Ruta.ps1`, `mobil/ExportaDades.ps1`). A la
    PowerShell 7.5 de les proves és ràpid; a la **5.1 del PC** és quadràtic.
    Mesurat a la 7.5: 8.000 elements, 706 ms contra 22 ms amb una `List`. A la
    5.1 no s'ha pogut mesurar. Benefici: el Plànol i les Coordenades més ràpids;
    risc baix si es fa amb la regla de la coma (`return ,@($l)`).
-3. **Tornar a aprimar `CLAUDE.md`** (1.849 línies; ja es va partir un cop per
+3. **Fet** (desembre 2026, 1.849 → 584 línies): **Tornar a aprimar `CLAUDE.md`** (1.849 línies; ja es va partir un cop per
    aquest motiu): moure les seccions de la capçalera, la safata, els favorits i
    l'avís d'actualització als documents de `documentacio/`.
 4. **Restringir els orígens d'EmailJS** al tauler d'EmailJS (`docs/config.js`

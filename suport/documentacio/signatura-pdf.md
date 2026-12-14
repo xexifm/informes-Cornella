@@ -1,7 +1,16 @@
 # Word a PDF i signatura electrònica
 
 > Ve de `suport/CLAUDE.md`, que s'havia fet massa gros per llegir-lo
-> sencer. **Llegeix-lo ABANS de tocar `suport/PdfSignar.ps1` o `suport/PdfCms.ps1`**
+> sencer. **Llegeix-lo ABANS de tocar `suport/PdfSignar.ps1`, `suport/PdfCaixeti.ps1`,
+> `suport/PdfAutoFirma.ps1` o `suport/PdfCms.ps1`**
+>
+> Des del desembre de 2026 el que abans era tot `PdfSignar.ps1` són tres fitxers
+> (només es van moure funcions: la llista de noms de tot `suport/` i els fitxers
+> d'or, idèntics): **`PdfCaixeti.ps1`** (el caixetí: text, posició, estil,
+> intents, la imatge), **`PdfAutoFirma.ps1`** (el separador dels extraParams, la
+> compatibilitat, els arguments i on és l'executable) i **`PdfSignar.ps1`**
+> (l'estat, el registre, el diàleg i l'execució). Quan aquí es diu «a
+> `PdfSignar.ps1`», mira la funció pel nom.
 
 Aquesta secció és llarga perquè hi ha SIS rondes de diagnòstic amb l'usuari, i
 cada una descarta una hipòtesi. Val la pena llegir-la sencera abans de proposar

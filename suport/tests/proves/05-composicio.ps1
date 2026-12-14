@@ -1279,7 +1279,8 @@ if (Test-Path -LiteralPath $icoRepo) {
     Assert ($srcUi2.Contains('function _IconaDeIco')) 'UiComuns: hi ha _IconaDeIco'
     Assert ($srcUi2.Contains('_IconaDeIco $iconPath 32')) 'UiComuns: la icona de l''app es fa amb ella (no amb new Icon)'
     Assert (-not ($srcUi2 -match 'AppIcon\s*=\s*New-Object System\.Drawing\.Icon')) 'UiComuns: ja no es fa servir el constructor pelat'
-    $srcPdf2 = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'PdfSignar.ps1') -Raw
+    # El caixeti es a PdfCaixeti.ps1 des del desembre de 2026 (abans, PdfSignar.ps1).
+    $srcPdf2 = (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'PdfSignar.ps1') -Raw) + (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $TestsDir) 'PdfCaixeti.ps1') -Raw)
     Assert (-not ($srcPdf2.Contains('function _IcoTriaFrame'))) 'PdfSignar: _IcoTriaFrame ha passat a UiComuns (no hi es dues vegades)'
     Assert ($srcPdf2.Contains('_IcoTriaFrame $raw')) 'PdfSignar: ...i la segueix fent servir'
 }

@@ -53,6 +53,8 @@
     CatalegFavorits.ps1  els requeriments FAVORITS (en vermell al Pas 3)
     ComprovaActualitzacio.ps1  en obrir el menu: hi ha actualitzacio? la fa
     PdfSignar.ps1       Word a PDF + signar   ActExtr*.ps1      act. extraordinaries
+    PdfCaixeti.ps1      el caixeti de la signatura (text, posicio, imatge)
+    PdfAutoFirma.ps1    com es parla amb AutoFirma (arguments, compatibilitat)
                         (Dades, Blocs, Pantalles i l'orquestrador, com Llicencia)
     Normativa*.ps1      eina Normativa: Dades (cataleg, noms, index; pur) i les baixades
     Revisio*.ps1        eina Revisar requeriments (vigencia, enllacos, fitxes)
@@ -535,6 +537,8 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # El text d'un PDF (repas de contactes): compila amb PdfUnio, que en te el lector.
 . (Join-Path $ScriptRoot 'PdfText.ps1')
 . (Join-Path $ScriptRoot 'PdfCms.ps1')
+. (Join-Path $ScriptRoot 'PdfCaixeti.ps1')
+. (Join-Path $ScriptRoot 'PdfAutoFirma.ps1')
 . (Join-Path $ScriptRoot 'PdfSignar.ps1')
 
 # Eina "Normativa": el cataleg suport\normativa.json, el nom de cada fitxer i
