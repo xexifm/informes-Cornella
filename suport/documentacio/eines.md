@@ -2839,3 +2839,30 @@ cap de N minuts (per defecte 5).
 - Proves a `02-eines.ps1` (la porta, «després», el venciment confirmat, el dia
   següent, sense avís) i guards a `06-guards.ps1` (els ganxos del rellotge, els
   sis `SiToca`, el desat de Configuració), validats injectant el defecte.
+
+## La base del GIA sense baixar-la a mà: estudi (desembre 2026, pendent)
+
+L'usuari: «no haver-me de descarregar la base de dades… mira si és possible».
+Ara l'Excel (`ExportacioActivitats_AAAAMMDD.xls` / `ExportacioEstabliments_…`)
+el baixa ell del GIA i el deixa a la carpeta; si fa dies que no ho fa, Seguiment
+i Excel Errors treballen amb dades velles (per això hi ha l'avís abans d'enviar,
+`AvisAbansAuto.ps1`).
+
+Què s'ha vist des del núvol (sense entrar-hi: només les pàgines públiques):
+
+- **L'entrada és el VUS**: `https://dibaaps.diba.cat/vus/login.asp`, un
+  formulari ASP clàssic (`POST login.asp`, camps `uid` i `pwd`), sense captcha.
+- **El GIA** (`https://aplicacions.diba.cat/gia/jsp/pInici.iface`) és
+  **ICEfaces 1.x (D2D)**: tot va per AJAX (`/gia/block/send-receive-updates`) i
+  els identificadors dels controls són generats (`FormulariMenu:j_id16`). Sense
+  sessió ensenya el menú buit, i si la sessió caduca envia a `eConnexio.jsp`, que
+  torna al VUS.
+
+**Conclusió: és possible, però no amb `Invoke-WebRequest`** (reproduir l'AJAX
+d'ICEfaces a mà seria fràgil). El camí és el que ja fa servir l'eina Normativa:
+un **Edge sense finestra governat pel protocol DevTools**, que entra al VUS, va
+al GIA, clica l'exportació **pel text visible** (no pels `j_id`) i espera la
+descàrrega. Falta, de l'usuari: el camí de clics des del VUS fins a l'Excel
+(captures de cada pantalla). **La contrasenya no ha de passar mai per aquí ni
+pel repositori**: es desaria al PC xifrada amb DPAPI (lligada a l'usuari de
+Windows), des d'una pantalla de Configuració.
