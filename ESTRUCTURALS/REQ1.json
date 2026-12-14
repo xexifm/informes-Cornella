@@ -2556,13 +2556,13 @@
                                                           "tipus":  "item",
                                                           "titol":  "Insp. periòdica - fred industrial (10 anys)",
                                                           "ajuda":  {
-                                                                        "norma":  "Real Decreto 552/2019, de 27 de septiembre, Reglamento de seguridad para instalaciones frigoríficas, instrucció IF-14, art. 3. Gasos fluorats: RD 115/2017",
+                                                                        "norma":  "Real Decreto 552/2019, de 27 de septiembre, Reglamento de seguridad para instalaciones frigoríficas, instrucció IF-14, art. 3. Gasos fluorats: RD 115/2017 fins a l’1/01/2027 i, des del 2/01/2027, RD 1066/2026, de 26 de novembre (que el deroga), i Reglament (UE) 2024/573",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2019/09/27/552/con",
-                                                                        "criteri":  "La inspecció reglamentària de nivell 2 va cada 10 anys, però els controls de FUITES de gasos fluorats són molt més freqüents i es confonen sovint amb ella: són dues coses diferents i totes dues exigibles. La inspecció també comprova que es compleix la normativa de legionel·la (avui RD 487/2022, que va derogar el RD 865/2003) i els equips a pressió de la instal·lació.",
-                                                                        "vigencia":  "Inspecció: CADA 10 ANYS (nivell 2). Control de fuites: CADA 5 ANYS (50-500 t CO2e), CADA 2 (500-5.000) i ANUAL (\u003e5.000).",
+                                                                        "criteri":  "La inspecció reglamentària de nivell 2 va cada 10 anys, però amb refrigerants fluorats la inspecció és més freqüent segons la càrrega, i els controls de FUITES (de l’empresa frigorista) es confonen sovint amb ella: són dues coses diferents i totes dues exigibles. Des del 2/01/2027 la certificació dels frigoristes i el registre del control de fuites passen al RD 1066/2026; els certificats emesos amb el RD 115/2017 continuen sent vàlids, però els frigoristes han de fer la formació d’actualització abans del 12/03/2029 (disposició transitòria primera). La inspecció també comprova que es compleix la normativa de legionel·la (avui RD 487/2022, que va derogar el RD 865/2003) i els equips a pressió de la instal·lació.",
+                                                                        "vigencia":  "Inspecció per OCA: CADA 10 ANYS (nivell 2); amb refrigerants fluorats, CADA 5 ANYS (50-500 t CO2e), CADA 2 (500-5.000) i ANUAL (5.000 o més) (IF-14, ap. 3.1). Control de fuites per empresa frigorista (IF-17, ap. 2.5.2): cada 12, 6 o 3 mesos segons la càrrega (5, 50 o 500 t CO2e o més), el doble de temps si hi ha detecció de fuites.",
                                                                         "aplica":  "Instal·lacions frigorífiques en ús.",
                                                                         "competencia":  "Indústria (Generalitat). L’Ajuntament comprova que el certificat existeix, és vigent i va a nom del titular.",
-                                                                        "revisat":  "2026-09"
+                                                                        "revisat":  "2026-12"
                                                                     },
                                                           "cos":  [
                                                                       {
@@ -8774,13 +8774,13 @@
                                                           "tipus":  "subitem",
                                                           "titol":  "Doc - control de plagues",
                                                           "ajuda":  {
-                                                                        "norma":  "Reglament (CE) 852/2004, del 29 d’abril, relatiu a la higiene dels productes alimentaris, annex II, capítol IX, ap. 4. Biocides: RD 830/2010",
+                                                                        "norma":  "Reglament (CE) 852/2004, del 29 d’abril, relatiu a la higiene dels productes alimentaris, annex II, capítol IX, ap. 4. Biocides: RD 830/2010 fins al 30/06/2027 i, des de l’1/07/2027, RD 952/2026, de 4 de novembre (que el deroga)",
                                                                         "enllac":  "https://eur-lex.europa.eu/legal-content/CA/TXT/?uri=CELEX:32004R0852",
-                                                                        "criteri":  "El pla de control de plagues forma part de l’AUTOCONTROL (APPCC) i ha de ser proporcionat a la mida de l’establiment: en un bar petit pot ser un pla propi amb mesures preventives, no cal per força un contracte amb empresa. Si s’apliquen biocides, l’empresa ha d’estar inscrita al ROESB i el personal ha de tenir la capacitació del RD 830/2010.",
+                                                                        "criteri":  "El pla de control de plagues forma part de l’AUTOCONTROL (APPCC) i ha de ser proporcionat a la mida de l’establiment: en un bar petit pot ser un pla propi amb mesures preventives, no cal per força un contracte amb empresa. Si s’apliquen biocides, l’empresa ha d’estar inscrita al ROESB i el personal ha de tenir la capacitació del RD 830/2010. Des de l’1/07/2027 la capacitació és la dels articles 15 a 17 del RD 952/2026, i el servei biocida ha de lliurar el certificat del tractament segons el model del seu annex (art. 11.5).",
                                                                         "vigencia":  "El pla s’ha de mantenir viu; els tractaments, amb la periodicitat que fixi el propi pla.",
                                                                         "aplica":  "Establiments alimentaris en funcionament.",
                                                                         "competencia":  "Ajuntament (competència pròpia).",
-                                                                        "revisat":  "2026-09"
+                                                                        "revisat":  "2026-12"
                                                                     },
                                                           "cos":  [
                                                                       {

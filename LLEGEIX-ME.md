@@ -677,10 +677,13 @@ programa al dia. Tria què vols revisar i prem **Revisar**:
   encara no en tenen.
 - **Enllaços que no funcionen**, de tots els catàlegs: els del text dels punts i
   els del botó «Obre la norma» de les fitxes.
-- **Normativa que ja no és vigent**: mira la pàgina de cada norma **que cita
-  algun punt** al BOE i al Portal Jurídic (la que no cita ningú no es revisa: va
-  a `derogades`). Si una està derogada, diu **quina la substitueix** i **quins
-  punts de REQ1 la citen**.
+- **Normativa que ja no és vigent**: mira cada norma **que cita algun punt**
+  al BOE i, les catalanes, a les **dades obertes de la Generalitat** (i, si no
+  hi són, al Portal Jurídic). La que no cita ningú no es revisa: va a
+  `derogades`. Si una està derogada, diu **quina la substitueix** i **quins
+  punts de REQ1 la citen**. Si el BOE ja la dona per derogada però **amb
+  efectes més endavant**, surt com a **«Derogació prevista»**, amb la data fins
+  a la qual val.
 - **Baixar la normativa nova i les versions noves** (desmarcat per defecte): fa
   el mateix que l'eina Normativa.
 
@@ -693,7 +696,8 @@ Les normes que no se sap si són vigents surten com a «mira-ho a mà», amb
 l'enllaç i **el motiu** (per exemple, que l'Edge no ha pogut obrir la pàgina del
 Portal Jurídic).
 
-Si moltes normes del Portal Jurídic surten «no s'ha pogut saber», fes doble clic
+Des del desembre de 2026 les del Portal Jurídic es miren a les dades obertes i
+ja no haurien de sortir «mira-ho a mà». Si moltes encara hi surten, fes doble clic
 a **`suport\Provar-Vigencia.bat`**: desa el que responen el Portal Jurídic i el
 BOE per a unes quantes normes en un `.zip` a `local\revisions` (no toca res).
 Passa'm el `.zip` i ho arreglem.

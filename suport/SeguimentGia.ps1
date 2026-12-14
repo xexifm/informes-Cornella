@@ -220,12 +220,13 @@ function _SgCampInfoCoincident($pairs, $fila, [string]$camp) {
 # Criteri de la pestanya ANNEX II: classificacio 'II', i PROU. La plantilla de
 # l'usuari demanava a mes la 'Descripcio lliure' amb contingut, i en quedaven
 # fora una tercera part (a l'Excel del 17/11/2026, 49 de 71); l'usuari (novembre
-# 2026): "que apareguin tots". $descripcio ja no compta (es deixa el parametre
-# perque la crida no canvia). La classificacio es llegeix de la SEGONA columna
+# 2026): "que apareguin tots". Un APARCAMENT (apartat 12.46) no hi surt: no es
+# annex II encara que el GIA el classifiqui aixi (l'usuari, desembre 2026: "els
+# aparcaments no han de sortir a ANNEX II"). La classificacio es llegeix de la SEGONA columna
 # 'Classificacio general annex' (DG) i ES MOSTRA la primera (CZ), com a la
 # plantilla; a les dades reals les dues son identiques.
-function _SgAnnexCoincideix([string]$classificacio, [string]$descripcio = '') {
-    return ((_NormalitzaText $classificacio) -eq 'ii')
+function _SgAnnexCoincideix([string]$classificacio, [string]$apartat = '') {
+    return ((_NormalitzaText $classificacio) -eq 'ii' -and -not (_EsAparcament $apartat))
 }
 
 # Criteri de LLICENCIES PROVISIONALS: al GIA no hi ha cap camp per a la
@@ -349,7 +350,6 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
     # ANNEX II: la classificacio del CRITERI es la SEGONA columna amb aquest nom.
     # LLICENCIES PROVISIONALS te les mateixes columnes i les mateixes marques.
     $iClassCrit = 0
-    $iDescr = 0
     $ambControls = ($def.Tipus -eq 'annex' -or $def.Tipus -eq 'llicprov')
     $iExp = _SgColIndex $headers ('N' + [char]0x00FA + 'm. expedient')
     if ($ambControls) {
@@ -363,7 +363,6 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
             }
         }
         if ($iClassCrit -eq 0) { $iClassCrit = _SgColIndex $headers ('Classificaci' + [char]0x00F3 + ' general annex') }
-        $iDescr = _SgColIndex $headers ('Descripci' + [char]0x00F3 + ' lliure')
         # Les columnes de les marques (la periodicitat no es mostra, pero cal).
         $nomIni = 'Data control inicial/verificaci' + [char]0x00F3
         $nomPer = 'Data control peri' + [char]0x00F2 + 'dic'
@@ -393,7 +392,7 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
 
         $ciPair = $null
         if ($def.Tipus -eq 'annex') {
-            if (-not (_SgAnnexCoincideix (& $cel $fila $iClassCrit) (& $cel $fila $iDescr))) { continue }
+            if (-not (_SgAnnexCoincideix (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) { continue }
         } elseif ($def.Tipus -eq 'llicprov') {
             if (-not (_SgLlicProvCoincideix (& $cel $fila $iExp))) { continue }
         } else {
@@ -418,9 +417,9 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
         if ($ambControls) {
             $vPer = & $cel $fila $iPer; $vPeriodicitat = & $cel $fila $iPeriodicitat; $vProper = & $cel $fila $iProper
             # Llicencia provisional que no es annex II, III ni recreativa, o un
-            # APARCAMENT a qualsevol pestanya: nomes control inicial. El periodic
-            # i el proper no hi pinten res (ni es marquen).
-            if (($def.Tipus -eq 'llicprov' -or (_EsAparcament (& $cel $fila $iApart))) -and -not (_SgAmbControlPeriodic (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) {
+            # APARCAMENT: nomes control inicial. El periodic i el proper no hi
+            # pinten res (ni es marquen). A ANNEX II els aparcaments ni hi surten.
+            if ($def.Tipus -eq 'llicprov' -and -not (_SgAmbControlPeriodic (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) {
                 $vPer = ''; $vPeriodicitat = ''; $vProper = ''
                 if ($oPer -ge 0) { $rec[$oPer + 1] = '' }
                 if ($oProper -ge 0) { $rec[$oProper + 1] = '' }

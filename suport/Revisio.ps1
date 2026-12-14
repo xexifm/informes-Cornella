@@ -13,14 +13,23 @@
     4. (opcional) Baixar la normativa nova i les versions noves.
 #>
 
-# La vigencia d'UNA norma: @{ Estat; Detall; Substituta; SubstitutaId }. BOE:
-# la pagina tal qual; Portal Juridic: el DOM que dibuixa l'Edge (l'etiqueta
-# VIGENT es posa amb JavaScript). La resta ('?'): no hi ha manera fiable de
-# saber-ho i val mes dir-ho.
+# La vigencia d'UNA norma: @{ Estat; Detall; Substituta; SubstitutaId; Efecte }.
+# BOE: la pagina tal qual. Una norma catalana: primer les dades obertes de la
+# Generalitat (desembre 2026: amb nomes la pagina, ~35 normes del Portal
+# Juridic sortien "mira-ho a ma"); si no la recullen, el Portal Juridic (ELI,
+# servidor i, al final, el DOM que dibuixa l'Edge). La resta ('?'): no hi ha
+# manera fiable de saber-ho i val mes dir-ho.
 function _RevVigenciaDe($e) {
     $u = [string]$e.Url
     try {
         if ((_NormativaFont $u) -eq 'boe') { return (_RevEstatBoe ([string](_NormativaGet $u).Content)) }
+        $pref = _RevPrefixDadesObertes $e
+        if ($pref) {
+            try {
+                $v = _RevEstatDadesObertes ([string](_NormativaGet (_RevUrlDadesObertes $pref) 'application/json').Content) $pref
+                if ($v.Estat -ne '?') { return $v }
+            } catch { }
+        }
         if ($u -match '(?i)portaljuridic\.gencat\.cat') {
             # Primer SENSE navegador: les metadades ELI i la pagina del servidor.
             # L'Edge nomes si no ho diuen (al PC de l'usuari es penjava).
@@ -40,9 +49,9 @@ function _RevVigenciaDe($e) {
             return $v
         }
     } catch {
-        return @{ Estat = '?'; Detall = ('no s''ha pogut obrir: ' + $_.Exception.Message); Substituta = ''; SubstitutaId = '' }
+        return @{ Estat = '?'; Detall = ('no s''ha pogut obrir: ' + $_.Exception.Message); Substituta = ''; SubstitutaId = ''; Efecte = '' }
     }
-    return @{ Estat = 'n/a'; Detall = ''; Substituta = ''; SubstitutaId = '' }
+    return @{ Estat = 'n/a'; Detall = ''; Substituta = ''; SubstitutaId = ''; Efecte = '' }
 }
 
 function Get-RevisionsDir {
@@ -121,7 +130,7 @@ function Invoke-RevisioRequeriments {
         foreach ($c in $chk.Values) { $c.Enabled = $false }
         $log.Clear()
         $files = New-Object System.Collections.ArrayList
-        $n = @{ Fitxes = 0; Enllacos = 0; Derogades = 0; Dubte = 0 }
+        $n = @{ Fitxes = 0; Enllacos = 0; Derogades = 0; Previstes = 0; Dubte = 0 }
         try {
             _NormativaPreparaXarxa
             $req1Json = Read-JsonFile (Join-Path $EstructuralsDir 'REQ1.json')
@@ -181,9 +190,17 @@ function Invoke-RevisioRequeriments {
                     $v = _RevVigenciaDe $e
                     $id = [string]$e.Id
                     $pp = if ($punts.ContainsKey($id)) { (@($punts[$id]) -join '; ') } else { '(la cita un altre catàleg, no REQ1)' }
-                    if ($v.Estat -eq 'derogada') {
+                    $subst = if ($v.Substituta) { ' Substituïda per: ' + $v.Substituta + $(if ($v.SubstitutaId) { ' (' + $v.SubstitutaId + ')' } else { '' }) + '.' } else { '' }
+                    if (_RevDerogacioPrevista $v (Get-Date)) {
+                        # Derogada al BOE pero amb efectes mes endavant: avui
+                        # encara mana. No es el mateix que una de ja derogada.
+                        $n.Previstes++
+                        $fins = ([datetime]::ParseExact([string]$v.Efecte, 'yyyy-MM-dd', $null)).AddDays(-1).ToString('dd/MM/yyyy')
+                        & $fn.Log ('   DEROGACIÓ PREVISTA ' + $id + ' (vigent fins al ' + $fins + ')' + $subst)
+                        $fer = if (_RevSubstitutaCitada $v $normes) { "La nova ja és a la normativa i algun catàleg la cita: comprova que les fitxes diuen fins quan val cadascuna. La fila deixarà de sortir quan es tregui la vella." } elseif ($punts.ContainsKey($id)) { "Abans d'aquesta data, revisar els punts de REQ1 que la citen i les seves fitxes, i afegir la nova a la normativa (demana-ho a Claude)." } else { "Abans d'aquesta data, treure-la de la normativa o marcar-la com a antiga (demana-ho a Claude)." }
+                        [void]$files.Add((_RevFila 'Derogació prevista' 'REQ1' $pp ($id + ': vigent fins al ' + $fins + '. ' + $v.Detall + $subst) ([string]$e.Url) $fer))
+                    } elseif ($v.Estat -eq 'derogada') {
                         $n.Derogades++
-                        $subst = if ($v.Substituta) { ' Substituïda per: ' + $v.Substituta + $(if ($v.SubstitutaId) { ' (' + $v.SubstitutaId + ')' } else { '' }) + '.' } else { '' }
                         & $fn.Log ('   DEROGADA ' + $id + $subst)
                         $fer = if ($punts.ContainsKey($id)) { 'Revisar els punts de REQ1 que la citen i canviar-hi la norma; afegir la nova a la normativa (demana-ho a Claude).' } else { 'Treure-la de la normativa o marcar-la com a antiga (demana-ho a Claude).' }
                         [void]$files.Add((_RevFila 'Normativa derogada' 'REQ1' $pp ($id + ': ' + $v.Detall + $subst) ([string]$e.Url) $fer))
@@ -193,7 +210,7 @@ function Invoke-RevisioRequeriments {
                     }
                     & $fn.Pas
                 }
-                & $fn.Log ('   ' + $normes.Count + ' normes mirades: ' + $n.Derogades + ' derogades, ' + $n.Dubte + ' sense poder-ho saber.')
+                & $fn.Log ('   ' + $normes.Count + ' normes mirades: ' + $n.Derogades + ' derogades, ' + $n.Previstes + ' amb la derogació prevista, ' + $n.Dubte + ' sense poder-ho saber.')
             }
 
             # 4. BAIXAR LA NORMATIVA NOVA

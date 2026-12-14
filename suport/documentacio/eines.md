@@ -2284,6 +2284,50 @@ què passa i on; canviar un requeriment es fa llegint la norma.
   - La revisió mira la vigència del Portal Jurídic primer a les metadades ELI
     (`_RevEstatEli`: `InForce-inForce` / `notInForce` / `partiallyInForce`) i a
     la pàgina del servidor; l'Edge només si no ho diuen.
+- **Sisena ronda (desembre 2026): la vigència que «no es podia comprovar»**.
+  La revisió de l'usuari (`Revisio_2026-12-10_1538.xlsx`) tenia dues derogades
+  (RD 115/2017 i RD 830/2010) i ~35 «mira-ho a mà», quasi totes del Portal
+  Jurídic (l'etiqueta no surt sense JavaScript) i dues del BOE sense text
+  consolidat.
+  - **Dades obertes de la Generalitat**: el conjunt «Normativa del DOGC i del
+    Portal Jurídic de Catalunya» (`n6hn-rmy7`, Socrata) té la columna
+    `vig_ncia_de_la_norma` (Vigent / Derogada). `_RevPrefixDadesObertes` (el
+    títol comença per «DECRET 130/2003,»: tipus + número + coma, perquè el
+    13/2003 no trobi el 130/2003), `_RevUrlDadesObertes` (es compara amb
+    `upper()`: n'hi ha d'escrits «Decret 203/2026») i `_RevEstatDadesObertes`.
+    `_RevVigenciaDe` hi pregunta **primer** per a tota norma catalana que no és
+    del BOE; si no hi surt (l'Ordre ISP/17/2025), el camí de sempre (ELI,
+    servidor, Edge). Comprovat el 14/12/2026 amb totes les del catàleg: totes
+    menys l'Ordre ISP/17/2025 hi surten.
+  - **BOE sense text consolidat** (`doc.php`, on porta `act.php`): no hi ha
+    capçalera d'estat; es llegeix l'**anàlisi** del final. Una derogació
+    sencera hi surt com «SE DEROGA, por…» o «SE DEROGA, con efectos…» (en
+    majúscules; la parcial, «SE DEROGA el art. …»). Sense cap → vigent.
+  - **Derogacions amb data futura**: el BOE marca «Norma derogada, con efectos
+    de 2 enero de 2027» abans que faci efecte. `_RevDataEfecte` (també
+    «10/05/2025») i `_RevDerogacioPrevista`: si encara no fa efecte, la fila és
+    **«Derogació prevista»** («vigent fins al…»), no «Normativa derogada». Si la
+    nova ja és a la normativa i algun catàleg la cita (`_RevSubstitutaCitada`,
+    pel número), l'acció diu que només cal comprovar les fitxes.
+  - El **detall** ara és la frase sencera, de «Norma derogada» fins al «Ref.
+    BOE-A-…» (abans 260 caràcters des de 40 abans: «ANEXO V ANEXO VI Norma…»),
+    i la substituta surt de la mateixa frase (sense parèntesi i sense la cua
+    «sin perjuicio de…»).
+  - **Les dues derogades**: RD 115/2017 (gasos fluorats) → **RD 1066/2026**, en
+    vigor el 02/01/2027 (els certificats vells valen, amb formació d'actualització
+    abans del 12/03/2029); RD 830/2010 (biocides) → **RD 952/2026**, en vigor
+    l'01/07/2027. Cap text de requeriment els citava: només dues fitxes de REQ1
+    (fred industrial i control de plagues), que ara diuen fins quan val cada
+    una. A la del fred industrial, a més, el que deia «control de fuites» eren
+    els terminis de la **inspecció** de l'IF-14; ara hi són les dues coses. Les
+    dues normes noves són a `normativa.json`.
+  - **Quatre discrepàncies amb `normativa.json`** que no s'han tocat (són
+    `Derogada` o no citades, i no es revisen): les dades obertes diuen
+    **Vigent** el Decret 136/1999, el Decret 143/2003 i la Llei 16/2015, i
+    **Derogada** la Llei 13/2017 i el Decret 137/2008.
+  - Entorn de núvol: per arribar al BOE i a les dades obertes des d'aquí, un
+    entorn propi (`informes-cornella`) amb `www.boe.es`, `boe.es`,
+    `portaljuridic.gencat.cat` i `analisi.transparenciacatalunya.cat`.
 - **Cinquena ronda** (índex de la segona passada de l'usuari: 207 baixades, 54
   errors). Les del Portal Jurídic que es van baixar ho van fer **amb l'Edge**
   (el DOM dibuixat): el número de versió no surt sense navegador. El que va
@@ -2557,6 +2601,10 @@ trobava l'eina; faltaven aquests.
   ANNEX II hi segueixen amb el control inicial, i la periodicitat i el proper
   CP en blanc, sense cap vermell). L'usuari: «treu també els aparcaments del
   Seguiment GIA i Controls periòdics».
+  **I després, fora d'ANNEX II del tot** (l'usuari: «els aparcaments no han de
+  sortir a ANNEX II perquè no son Annex II»): `_SgAnnexCoincideix` rep també
+  l'apartat i torna `$false` per a un aparcament. Prova a `05-composicio`
+  (12.46 i 12,46 fora; 112.46 dins).
 - Les diferències que queden amb la llista de l'usuari són activitats que han
   canviat entre els dos Excels o que ja no hi són.
 

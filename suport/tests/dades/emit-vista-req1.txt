@@ -716,13 +716,13 @@ AJUDA|Competencia: Indústria (Generalitat). L’Ajuntament comprova que el cert
 AJUDA|Revisat: 2026-09
 AIRE|item
 ITEM|68.|Instal·lacions de fred industrial. L’activitat està inclosa dins l’article 3 de la //INSTRUCCIÓN IF-14 del Real Decreto 552/2019, de 27 de septiembre, por el que se aprueban el Reglamento de seguridad para instalaciones frigoríficas y sus instrucciones técnicas complementarias//. S’ha de presentar la inspecció periòdica de la instal·lació de fred industrial per part d’un organisme de control habilitat (vigència 10 anys).
-AJUDA|Norma: Real Decreto 552/2019, de 27 de septiembre, Reglamento de seguridad para instalaciones frigoríficas, instrucció IF-14, art. 3. Gasos fluorats: RD 115/2017
+AJUDA|Norma: Real Decreto 552/2019, de 27 de septiembre, Reglamento de seguridad para instalaciones frigoríficas, instrucció IF-14, art. 3. Gasos fluorats: RD 115/2017 fins a l’1/01/2027 i, des del 2/01/2027, RD 1066/2026, de 26 de novembre (que el deroga), i Reglament (UE) 2024/573
 URL|https://www.boe.es/eli/es/rd/2019/09/27/552/con
-AJUDA|Criteri: La inspecció reglamentària de nivell 2 va cada 10 anys, però els controls de FUITES de gasos fluorats són molt més freqüents i es confonen sovint amb ella: són dues coses diferents i totes dues exigibles. La inspecció també comprova que es compleix la normativa de legionel·la (avui RD 487/2022, que va derogar el RD 865/2003) i els equips a pressió de la instal·lació.
-AJUDA|Vigencia: Inspecció: CADA 10 ANYS (nivell 2). Control de fuites: CADA 5 ANYS (50-500 t CO2e), CADA 2 (500-5.000) i ANUAL (>5.000).
+AJUDA|Criteri: La inspecció reglamentària de nivell 2 va cada 10 anys, però amb refrigerants fluorats la inspecció és més freqüent segons la càrrega, i els controls de FUITES (de l’empresa frigorista) es confonen sovint amb ella: són dues coses diferents i totes dues exigibles. Des del 2/01/2027 la certificació dels frigoristes i el registre del control de fuites passen al RD 1066/2026; els certificats emesos amb el RD 115/2017 continuen sent vàlids, però els frigoristes han de fer la formació d’actualització abans del 12/03/2029 (disposició transitòria primera). La inspecció també comprova que es compleix la normativa de legionel·la (avui RD 487/2022, que va derogar el RD 865/2003) i els equips a pressió de la instal·lació.
+AJUDA|Vigencia: Inspecció per OCA: CADA 10 ANYS (nivell 2); amb refrigerants fluorats, CADA 5 ANYS (50-500 t CO2e), CADA 2 (500-5.000) i ANUAL (5.000 o més) (IF-14, ap. 3.1). Control de fuites per empresa frigorista (IF-17, ap. 2.5.2): cada 12, 6 o 3 mesos segons la càrrega (5, 50 o 500 t CO2e o més), el doble de temps si hi ha detecció de fuites.
 AJUDA|A qui s'aplica: Instal·lacions frigorífiques en ús.
 AJUDA|Competencia: Indústria (Generalitat). L’Ajuntament comprova que el certificat existeix, és vigent i va a nom del titular.
-AJUDA|Revisat: 2026-09
+AJUDA|Revisat: 2026-12
 AIRE|item
 ITEM|69.|Equips a pressió. L’activitat està inclosa dins el //Real Decreto 809/2021, de 21 de septiembre, por el que se aprueba el Reglamento de equipos a presión y sus instrucciones técnicas complementarias//. S’ha de presentar la inspecció periòdica de l’equip a pressió per part d’un organisme de control habilitat (vigència 10 anys).
 AJUDA|Norma: Real Decreto 809/2021, de 21 de septiembre, por el que se aprueba el Reglamento de equipos a presión
@@ -2663,13 +2663,13 @@ AJUDA|A qui s'aplica: Activitats de restauració i obradors en funcionament.
 AJUDA|Competencia: Ajuntament (competència pròpia).
 AJUDA|Revisat: 2026-09
 BULLET/CH|El certificat de control de plagues.
-AJUDA|Norma: Reglament (CE) 852/2004, del 29 d’abril, relatiu a la higiene dels productes alimentaris, annex II, capítol IX, ap. 4. Biocides: RD 830/2010
+AJUDA|Norma: Reglament (CE) 852/2004, del 29 d’abril, relatiu a la higiene dels productes alimentaris, annex II, capítol IX, ap. 4. Biocides: RD 830/2010 fins al 30/06/2027 i, des de l’1/07/2027, RD 952/2026, de 4 de novembre (que el deroga)
 URL|https://eur-lex.europa.eu/legal-content/CA/TXT/?uri=CELEX:32004R0852
-AJUDA|Criteri: El pla de control de plagues forma part de l’AUTOCONTROL (APPCC) i ha de ser proporcionat a la mida de l’establiment: en un bar petit pot ser un pla propi amb mesures preventives, no cal per força un contracte amb empresa. Si s’apliquen biocides, l’empresa ha d’estar inscrita al ROESB i el personal ha de tenir la capacitació del RD 830/2010.
+AJUDA|Criteri: El pla de control de plagues forma part de l’AUTOCONTROL (APPCC) i ha de ser proporcionat a la mida de l’establiment: en un bar petit pot ser un pla propi amb mesures preventives, no cal per força un contracte amb empresa. Si s’apliquen biocides, l’empresa ha d’estar inscrita al ROESB i el personal ha de tenir la capacitació del RD 830/2010. Des de l’1/07/2027 la capacitació és la dels articles 15 a 17 del RD 952/2026, i el servei biocida ha de lliurar el certificat del tractament segons el model del seu annex (art. 11.5).
 AJUDA|Vigencia: El pla s’ha de mantenir viu; els tractaments, amb la periodicitat que fixi el propi pla.
 AJUDA|A qui s'aplica: Establiments alimentaris en funcionament.
 AJUDA|Competencia: Ajuntament (competència pròpia).
-AJUDA|Revisat: 2026-09
+AJUDA|Revisat: 2026-12
 BULLET/CH|El certificat de formació d’aliments de tots i cadascun dels treballadors de l’establiment (vigència 4 anys).
 AJUDA|Norma: Reglament (CE) 852/2004, del 29 d’abril, relatiu a la higiene dels productes alimentaris, annex II, capítol XII. Comerç al detall: RD 1021/2022
 URL|https://eur-lex.europa.eu/legal-content/CA/TXT/?uri=CELEX:32004R0852

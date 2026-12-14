@@ -56,6 +56,77 @@ AssertEq (_RevEstatBoe '<h3>Real Decreto 1836/1999 ... radiactivas. [Disposició
 Assert ([string](_RevEstatBoe '<p>Res</p>').Detall).Contains('no diu l') 'BOE: si no se sap, diu per que'
 AssertEq (_RevEstatBoe '').Estat '?' 'BOE: sense pagina -> ?'
 
+Write-Host "`n--- vigencia: derogacions amb data (BOE, desembre 2026) ---"
+# Les capcaleres de debo del RD 115/2017 i del RD 830/2010 (BOE, 14/12/2026).
+$rvGf = '<h3>ANEXO V</h3><blockquote class="notaInicial"><p class="siempreSeVe">Norma derogada, con efectos de 2 enero de 2027, excepto el art. 9.8 en los t' + [char]0x00E9 + 'rminos establecidos en la disposici' + [char]0x00F3 + 'n transitoria quinta, por la disposici' + [char]0x00F3 + 'n derogatoria ' + [char]0x00FA + 'nica del Real Decreto 1066/2026, de 26 de noviembre. <a href="/buscar/act.php?id=BOE-A-2026-24928#dd">Ref. BOE-A-2026-24928</a></p></blockquote><p>Texto consolidado</p><p>Articulo 1 ... (Ref. BOE-A-2019-1)</p>'
+$rvV = _RevEstatBoe $rvGf
+AssertEq "$($rvV.Estat)|$($rvV.Efecte)|$($rvV.SubstitutaId)" 'derogada|2027-01-02|BOE-A-2026-24928' 'BOE: "con efectos de 2 enero de 2027" -> la data de l''efecte'
+AssertEq $rvV.Substituta 'Real Decreto 1066/2026, de 26 de noviembre' 'BOE: la que la substitueix, de la mateixa frase (sense parentesi)'
+Assert ($rvV.Detall.StartsWith('Norma derogada') -and $rvV.Detall.EndsWith('BOE-A-2026-24928')) 'BOE: el detall es la frase sencera, sense el que hi ha al davant ("ANEXO V")'
+$rvBi = '<blockquote class="notaInicial"><p class="siempreSeVe">Norma derogada, con efectos de 1 de julio de 2027, por la disposici' + [char]0x00F3 + 'n derogatoria ' + [char]0x00FA + 'nica.e) del Real Decreto 952/2026, de 4 de noviembre, sin perjuicio de lo establecido para la disposici' + [char]0x00F3 + 'n final cuarta. <a href="#">Ref. BOE-A-2026-23267</a></p></blockquote>'
+$rvV2 = _RevEstatBoe $rvBi
+AssertEq "$($rvV2.Efecte)|$($rvV2.Substituta)|$($rvV2.SubstitutaId)" '2027-07-01|Real Decreto 952/2026, de 4 de noviembre|BOE-A-2026-23267' 'BOE: "1 de julio de 2027" i la que la substitueix, sense la cua "sin perjuicio..."'
+AssertEq (_RevEstatBoe '<div><p>Norma derogada, con efectos de 10/05/2025, por el Real Decreto 164/2025, de 4 de marzo (Ref. BOE-A-2025-7036).</p></div>').Efecte '2025-05-10' 'BOE: la data tambe en xifres'
+AssertEq (_RevDataEfecte 'Norma derogada por la Ley 5/2020') '' 'efecte: sense data -> buit'
+AssertEq (_RevDataEfecte 'con efectos de 31 de febrero de 2027') '' 'efecte: una data impossible -> buit (no peta)'
+Assert (_RevDerogacioPrevista $rvV ([datetime]'2026-12-14')) 'prevista: derogada amb efectes el 2027, avui (des. 2026) encara mana'
+Assert (-not (_RevDerogacioPrevista $rvV ([datetime]'2027-01-02'))) 'prevista: el mateix dia de l''efecte ja es derogada'
+Assert (-not (_RevDerogacioPrevista (_RevEstatBoe ('<p>[Disposici' + [char]0x00F3 + 'n derogada]</p>')) ([datetime]'2026-12-14'))) 'prevista: sense data, derogada de sempre'
+Assert (-not (_RevDerogacioPrevista @{ Estat = 'vigent'; Efecte = '2030-01-01' } ([datetime]'2026-12-14'))) 'prevista: nomes si es derogada'
+$rvNsSub = @([pscustomobject]@{ Id = 'RD 1066/2026'; Num = '1066/2026' })
+Assert (_RevSubstitutaCitada $rvV $rvNsSub) 'prevista: la nova ja es a la normativa (pel numero)'
+Assert (-not (_RevSubstitutaCitada $rvV2 $rvNsSub)) 'prevista: i si no hi es, no'
+
+Write-Host "`n--- vigencia: el BOE sense text consolidat (doc.php) ---"
+# RD 1562/1998 i RD 1002/2002: act.php porta a doc.php, sense capcalera d'estat.
+$rvDoc = '<p>Articulo 1. Se deroga el Real Decreto 2/1980.</p><h4>AN' + [char]0x00C1 + 'LISIS</h4><ul><li>Rango: Real Decreto</li></ul><h5 id="refpost">Referencias posteriores</h5><ul><li>CORRECCI' + [char]0x00D3 + 'N de errores (Ref. BOE-A-1998-26736).</li></ul><h5>Materias</h5>'
+$rvVd = _RevEstatBoe $rvDoc
+AssertEq $rvVd.Estat 'vigent' 'BOE doc.php: l''analisi sense cap "SE DEROGA" -> vigent (el "Se deroga" del text no compta)'
+Assert ($rvVd.Detall.Contains('no consolidat')) 'BOE doc.php: diu que el text no es consolidat'
+AssertEq (_RevEstatBoe ($rvDoc.Replace('<h5>Materias', '<ul><li>SE DEROGA el art. 5, por Real Decreto 9/2010 (Ref. BOE-A-2010-1).</li></ul><h5>Materias'))).Estat 'vigent' 'BOE doc.php: "SE DEROGA el art. 5" es parcial -> vigent'
+$rvVd2 = _RevEstatBoe ($rvDoc.Replace('<h5>Materias', '<ul><li>SE DEROGA, con efectos de 1 de enero de 2030, por Real Decreto 9/2029, de 3 de mayo (Ref. BOE-A-2029-77).</li></ul><h5>Materias'))
+AssertEq "$($rvVd2.Estat)|$($rvVd2.Efecte)|$($rvVd2.SubstitutaId)" 'derogada|2030-01-01|BOE-A-2029-77' 'BOE doc.php: "SE DEROGA, con efectos..." -> derogada, amb data i substituta'
+AssertEq (_RevEstatBoe '<p>Se deroga el Real Decreto 2/1980.</p>').Estat '?' 'BOE: sense analisi ni estat, segueix sent ?'
+
+Write-Host "`n--- vigencia: les dades obertes del Portal Juridic ---"
+AssertEq (_RevPrefixDadesObertes ([pscustomobject]@{ Tipus = 'Decret legislatiu'; Num = '3/2003' })) 'DECRET LEGISLATIU 3/2003,' 'dades obertes: el prefix porta el tipus sencer i la coma'
+AssertEq (_RevPrefixDadesObertes ([pscustomobject]@{ Tipus = 'Ordre'; Num = 'int/358/2011' })) 'ORDRE INT/358/2011,' 'dades obertes: les ordres, en majuscules'
+AssertEq (_RevPrefixDadesObertes ([pscustomobject]@{ Tipus = 'RD'; Num = '115/2017' })) '' 'dades obertes: una norma estatal no hi es'
+AssertEq (_RevPrefixDadesObertes ([pscustomobject]@{ Tipus = 'Decret'; Num = '' })) '' 'dades obertes: sense numero, res'
+$rvDoU = _RevUrlDadesObertes 'DECRET 130/2003,'
+Assert ($rvDoU.StartsWith('https://analisi.transparenciacatalunya.cat/resource/n6hn-rmy7.json?') -and $rvDoU.Contains('DECRET%20130%2F2003%2C')) 'dades obertes: l''adreca, amb el prefix escapat'
+$rvJs = '[{"t_tol_de_la_norma":"DECRET 130/2003, de 13 de maig, pel qual...","vig_ncia_de_la_norma":"Vigent"},{"t_tol_de_la_norma":"DECRET 13/2003, de 2 de gener","vig_ncia_de_la_norma":"Derogada"}]'
+AssertEq (_RevEstatDadesObertes $rvJs 'DECRET 130/2003,').Estat 'vigent' 'dades obertes: Vigent -> vigent (i el 13/2003 no s''hi barreja)'
+AssertEq (_RevEstatDadesObertes '[{"t_tol_de_la_norma":"Decret 241/1994, de 26 de juliol","vig_ncia_de_la_norma":"Derogada"}]' 'DECRET 241/1994,').Estat 'derogada' 'dades obertes: Derogada -> derogada (titol en minuscules)'
+AssertEq (_RevEstatDadesObertes '[{"t_tol_de_la_norma":"DECRET 1/2000, a","vig_ncia_de_la_norma":"Vigent"},{"t_tol_de_la_norma":"DECRET 1/2000, b","vig_ncia_de_la_norma":"Derogada"}]' 'DECRET 1/2000,').Estat '?' 'dades obertes: dos registres que no diuen el mateix -> ?'
+AssertEq (_RevEstatDadesObertes '[]' 'ORDRE ISP/17/2025,').Estat '?' 'dades obertes: no hi surt -> ? (es mira per l''altre cami)'
+AssertEq (_RevEstatDadesObertes 'no es json' 'DECRET 1/2000,').Estat '?' 'dades obertes: una resposta que no es JSON no peta'
+
+# El cami sencer (_RevVigenciaDe) amb una xarxa de mentida: les dades obertes
+# van PRIMER i, si diuen l'estat, no es toca ni el Portal Juridic ni l'Edge.
+$rvGetOrig = ${function:_NormativaGet}
+$rvEdgeOrig = ${function:_NormativaDomEdge}
+$rvCrides = New-Object System.Collections.ArrayList
+try {
+    ${function:_NormativaGet} = { param($url, $accept) [void]$rvCrides.Add([string]$url); if ($url -like '*n6hn-rmy7*') { return @{ Content = '[{"t_tol_de_la_norma":"LLEI 20/2009, del 4 de desembre","vig_ncia_de_la_norma":"Vigent"}]' } }; throw 'no hauria de sortir de les dades obertes' }
+    ${function:_NormativaDomEdge} = { param($u) throw 'l''Edge no s''hauria d''obrir' }
+    $rvVw = _RevVigenciaDe ([pscustomobject]@{ Id = 'Llei 20/2009'; Tipus = 'Llei'; Num = '20/2009'; Url = 'https://portaljuridic.gencat.cat/eli/es-ct/l/2009/12/04/20' })
+    AssertEq "$($rvVw.Estat)|$($rvCrides.Count)" 'vigent|1' 'vigencia: una llei del Portal Juridic es resol amb una sola consulta a les dades obertes'
+    $rvCrides.Clear()
+    ${function:_NormativaGet} = { param($url, $accept) [void]$rvCrides.Add([string]$url); if ($url -like '*n6hn-rmy7*') { return @{ Content = '[]' } }; return @{ Content = '<p>res</p>' } }
+    ${function:_NormativaDomEdge} = { param($u) return '<p>res</p>' }
+    $rvVo = _RevVigenciaDe ([pscustomobject]@{ Id = 'Ordre ISP/17/2025'; Tipus = 'Ordre'; Num = 'ISP/17/2025'; Url = 'https://dogc.gencat.cat/ca/document-del-dogc/?documentId=1007433' })
+    AssertEq "$($rvVo.Estat)|$(@($rvCrides | Where-Object { $_ -like '*n6hn-rmy7*' }).Count)" 'n/a|1' 'vigencia: una del DOGC que les dades obertes no recullen -> com abans (n/a), pero s''ha preguntat'
+    $rvCrides.Clear()
+    $rvVb = _RevVigenciaDe ([pscustomobject]@{ Id = 'RD 115/2017'; Tipus = 'RD'; Num = '115/2017'; Url = 'https://www.boe.es/eli/es/rd/2017/02/17/115/con' })
+    AssertEq "$(@($rvCrides | Where-Object { $_ -like '*n6hn-rmy7*' }).Count)" '0' 'vigencia: una norma del BOE no pregunta a les dades obertes'
+} catch {
+    Assert $false ('vigencia amb xarxa de mentida: ' + $_.Exception.Message)
+} finally {
+    ${function:_NormativaGet} = $rvGetOrig
+    ${function:_NormativaDomEdge} = $rvEdgeOrig
+}
+
 Write-Host "`n--- vigencia: el Portal Juridic ---"
 $rvPj = '<div>Descarrega PDF RDF TTL (Turtle) XML Desa Copia la URI ELI</div><span class="badge">VIGENT</span><h1>LLEI 3/2010, del 18 de febrer</h1><p>Article 5 (DEROGAT)</p>'
 AssertEq (_RevEstatPjur $rvPj).Estat 'vigent' 'Portal Juridic: l''etiqueta VIGENT del costat del titol'
@@ -85,6 +156,7 @@ Assert (($rvAct -contains 'RD 1217/2024') -and ($rvRet -contains 'RD 1836/1999')
 Assert (($rvAct -contains 'RD 919/2006') -and ($rvAct -contains 'RD 842/2002')) 'real: el gas i el REBT (falses alarmes) es queden'
 Assert (($rvRet -contains 'Ley 34/1998') -and ($rvRet -contains 'Llei 13/2017')) 'real: les que no cita ningu, fora'
 Assert ($rvAct -contains 'Decret 64/2014') 'real: la que nomes cita Llicencia es queda (es miren tots els catalegs)'
+Assert (($rvAct -contains 'RD 1066/2026') -and ($rvAct -contains 'RD 952/2026') -and ($rvAct -contains 'RD 115/2017') -and ($rvAct -contains 'RD 830/2010')) 'real: les fitxes citen la norma vella i la nova (gasos fluorats i biocides, desembre 2026)'
 AssertEq (@($rvReal.Actives | Where-Object { $_.Derogada }).Count) 0 'real: cap derogada a la llista (tot el tema Antic va a derogades)'
 $rvGuies = @(Get-NormativaCataleg | Where-Object { $_.Guia -and -not $_.Derogada }).Count
 AssertEq (@($rvReal.Actives | Where-Object { $_.Guia }).Count) $rvGuies 'real: totes les guies (no derogades) es queden'
