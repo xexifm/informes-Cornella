@@ -89,7 +89,9 @@ function _RevEstatBoe([string]$html) {
     # preambul en parla sovint d'ALTRES normes ("la version de la norma anulada",
     # "la Directiva 95/16/CE fue derogada por..."): el REBT, el reglament del gas,
     # el d'alta tensio i el d'ascensors sortien derogats (octubre 2026).
-    $derog = [regex]::Match($t, '(?i)\bnorma\s+(derogada|anulada)\s*,?\s+con\s+efectos\b|\[\s*disposici[oó]n\s+(derogada|anulada)\s*\]|\bestado\s*:?\s*derogad[ao]\b')
+    # "Norma declarada inconstitucional y nula" (desembre 2026: la Llei
+    # 13/2017 del cannabis; abans sortia vigent pel "texto consolidado").
+    $derog = [regex]::Match($t, '(?i)\bnorma\s+declarada\s+inconstitucional\b|\bnorma\s+(derogada|anulada)\s*,?\s+con\s+efectos\b|\[\s*disposici[oó]n\s+(derogada|anulada)\s*\]|\bestado\s*:?\s*derogad[ao]\b')
     $ini = -1
     if ($derog.Success) { $ini = $derog.Index }
     else {
@@ -211,6 +213,24 @@ function _RevEstatPjur([string]$html) {
 # Parcialment vigent vol dir que la norma segueix: es 'vigent'.
 function _RevEstatEli([string]$text) {
     $out = @{ Estat = '?'; Detall = ''; Substituta = ''; SubstitutaId = '' }
+    # La pagina del Portal Juridic tal com la dona el servidor (sense l'Edge)
+    # ja porta l'estat en una etiqueta <meta> ELI: content="in force" / "not in
+    # force". No es llegia (desembre 2026: per aixo ~35 normes sortien "mira-ho
+    # a ma"). N'hi ha una per a la norma i una per versio (".../dof",
+    # ".../con/...", ".../cer"): mana la de la norma, la que no porta sufix.
+    $tria = $null
+    foreach ($tag in [regex]::Matches([string]$text, '(?i)<meta\b[^>]*ontology#in_force[^>]*>')) {
+        $c = [regex]::Match($tag.Value, '(?i)\bcontent\s*=\s*"([^"]*)"')
+        if (-not $c.Success -or -not $c.Groups[1].Value.Trim()) { continue }
+        $ab = [regex]::Match($tag.Value, '(?i)\babout\s*=\s*"([^"]*)"').Groups[1].Value
+        $esNorma = ($ab -notmatch '/(dof|con|cer|ofi)(/|$)')
+        if ($null -eq $tria -or ($esNorma -and -not $tria.EsNorma)) { $tria = @{ Valor = $c.Groups[1].Value.Trim(); EsNorma = $esNorma } }
+    }
+    if ($null -ne $tria) {
+        $out.Estat = if ($tria.Valor -match '(?i)\bnot\b') { 'derogada' } else { 'vigent' }
+        $out.Detall = 'ELI (Portal Jurídic): ' + $tria.Valor
+        return $out
+    }
     $m = [regex]::Match([string]$text, '(?i)InForce-(notInForce|partiallyInForce|inForce)')
     if ($m.Success) {
         $v = $m.Groups[1].Value

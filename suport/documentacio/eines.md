@@ -2321,10 +2321,31 @@ què passa i on; canviar un requeriment es fa llegint la norma.
     una. A la del fred industrial, a més, el que deia «control de fuites» eren
     els terminis de la **inspecció** de l'IF-14; ara hi són les dues coses. Les
     dues normes noves són a `normativa.json`.
-  - **Quatre discrepàncies amb `normativa.json`** que no s'han tocat (són
-    `Derogada` o no citades, i no es revisen): les dades obertes diuen
-    **Vigent** el Decret 136/1999, el Decret 143/2003 i la Llei 16/2015, i
-    **Derogada** la Llei 13/2017 i el Decret 137/2008.
+  - **Les metadades ELI que ja hi eren**: la pàgina del Portal Jurídic tal
+    com la dona el servidor porta `<meta … ontology#in_force content="in
+    force" | "not in force">`, una per a la norma i una per versió (`/dof`,
+    `/con/…`, `/cer`). `_RevEstatEli` només buscava les URI `InForce-…`, o
+    sigui que **la dada hi era i no es llegia**: d'aquí venien la majoria de
+    «mira-ho a mà». Ara la llegeix (mana la de la norma, la que no porta sufix).
+    Si les dades obertes no responen, aquest és el respatller.
+  - BOE: «Norma declarada inconstitucional y nula» també compta com a
+    derogada (Llei 13/2017; abans sortia vigent pel «texto consolidado»).
+  - **Cinc discrepàncies entre `normativa.json` i les dades obertes** (cap no
+    la cita cap catàleg i per això no es revisaven). Mirades una a una a
+    l'usuari (14/12/2026):
+    - **Llei 13/2017** (cànnabis): declarada inconstitucional i nul·la per la
+      STC 100/2018 (BOE-A-2018-13998); no vigent des de l'11/10/2018 → ara
+      `Derogada`.
+    - **Decret 137/2008** (CCAE-2009): no vigent des del 15/05/2025, el
+      substitueix el **Decret 99/2025** (CCAE-2025) → ara `Derogada`. REQ1
+      (DUCA, abocaments) parla de «CCAE-2009» sense citar el decret: no s'ha
+      tocat, perquè els grups els fixa la normativa de l'aigua.
+    - **Llei 16/2015**: segueix vigent en part, però la Llei 18/2020 en va
+      derogar els títols I i II (el règim d'activitats) → es queda `Derogada`.
+    - **Decret 136/1999** i **Decret 143/2003** (reglament de la Llei 3/1998):
+      la Llei 3/1998 està derogada; la Llei 20/2009 (DF 1a) deixa aplicar els
+      reglaments vells en el que no la contradiguin mentre no tingui el seu.
+      Formalment vigents, a la pràctica substituïts → es queden `Derogada`.
   - Entorn de núvol: per arribar al BOE i a les dades obertes des d'aquí, un
     entorn propi (`informes-cornella`) amb `www.boe.es`, `boe.es`,
     `portaljuridic.gencat.cat` i `analisi.transparenciacatalunya.cat`.

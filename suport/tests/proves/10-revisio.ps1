@@ -55,6 +55,8 @@ AssertEq (_RevEstatBoe '<p>Texto consolidado.</p><p>Téngase en cuenta que esta 
 AssertEq (_RevEstatBoe '<h3>Real Decreto 1836/1999 ... radiactivas. [Disposición derogada]</h3><p>Publicado en: BOE</p>').Estat 'derogada' 'BOE: l''etiqueta [Disposicion derogada] del costat del titol -> derogada'
 Assert ([string](_RevEstatBoe '<p>Res</p>').Detall).Contains('no diu l') 'BOE: si no se sap, diu per que'
 AssertEq (_RevEstatBoe '').Estat '?' 'BOE: sense pagina -> ?'
+AssertEq (_RevEstatBoe '<blockquote class="notaInicial"><p>Norma declarada inconstitucional y nula por Sentencia del TC 100/2018, de 19 de septiembre. Ref. BOE-A-2018-13998</p></blockquote><p>Texto consolidado</p>').Estat 'derogada' 'BOE: "Norma declarada inconstitucional y nula" -> derogada (Llei 13/2017)'
+AssertEq (_RevEstatBoe '<p>Texto consolidado.</p><p>Se declara inconstitucional el art. 3 por Sentencia 5/2019.</p>').Estat 'vigent' 'BOE: un article declarat inconstitucional no fa nul·la la norma'
 
 Write-Host "`n--- vigencia: derogacions amb data (BOE, desembre 2026) ---"
 # Les capcaleres de debo del RD 115/2017 i del RD 830/2010 (BOE, 14/12/2026).
@@ -166,6 +168,12 @@ AssertEq (_RevEstatEli '<eli:in_force rdf:resource="http://data.europa.eu/eli/on
 AssertEq (_RevEstatEli 'eli:in_force <http://data.europa.eu/eli/ontology#InForce-notInForce> .').Estat 'derogada' 'ELI: InForce-notInForce -> derogada'
 AssertEq (_RevEstatEli '#InForce-partiallyInForce').Estat 'vigent' 'ELI: parcialment vigent -> vigent'
 AssertEq (_RevEstatEli '<p>res</p>').Estat '?' 'ELI: sense la dada -> ?'
+# Les etiquetes <meta> de debo del Portal Juridic (14/12/2026).
+$rvMeta = '<meta about="https://portaljuridic.gencat.cat/eli/es-ct/l/2017/07/06/13" property="http://data.europa.eu/eli/ontology#in_force" content="not in force"/><meta about="https://portaljuridic.gencat.cat/eli/es-ct/l/2017/07/06/13/dof" property="http://data.europa.eu/eli/ontology#in_force" content="in force"/>'
+AssertEq (_RevEstatEli $rvMeta).Estat 'derogada' 'ELI meta: content="not in force" de la norma -> derogada (la versio /dof no mana)'
+AssertEq (_RevEstatEli ('<meta about="https://portaljuridic.gencat.cat/eli/es-ct/l/2009/12/04/20/dof" property="http://data.europa.eu/eli/ontology#in_force" content="not in force"/>' + $rvMeta.Replace('not in force', 'in force'))).Estat 'vigent' 'ELI meta: la de la norma mana encara que vingui despres'
+AssertEq (_RevEstatEli '<meta property="http://data.europa.eu/eli/ontology#in_force" content="in force"/>').Estat 'vigent' 'ELI meta: sense about, la que hi hagi'
+AssertEq (_RevEstatEli '<meta about="x" property="http://data.europa.eu/eli/ontology#in_force" content=""/>').Estat '?' 'ELI meta: buida -> ?'
 
 Write-Host "`n--- l'informe i la rajola ---"
 $rvFila = _RevFila 'Enllaç trencat' 'REQ1' 'Incendis' 'No respon' 'https://x.cat' 'Canvia-la'
