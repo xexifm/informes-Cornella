@@ -311,6 +311,13 @@ marcar-ne cap.
 - **Sense cap** → diu «…sense més observacions en relació a aquest tràmit.», sense
   cap número i sense el «Vist l'anterior, cal requerir l'esmena…».
 
+**Favorable o desfavorable.** Si has marcat algun punt, just abans de generar
+l'informe et pregunta com l'informes: **Favorablement** (si les observacions són
+menors; és el que surt marcat) o **Desfavorablement**. L'únic que canvia és la
+paraula de la frase: «S’informa **DESFAVORABLEMENT** de la Modificació… amb les
+següents observacions:». La resta del document, el nom del fitxer (`Req1`) i les
+conclusions són els mateixos. Sense cap punt no pregunta res: és un favorable.
+
 El fitxer es diu `AAAA-MM-DD_MNS_…`, `MNS18_…`, `MS18_…` o `Trans_…` (`Req1` amb
 punts, `Fav` sense), seguit de `_GIA n.docx`.
 

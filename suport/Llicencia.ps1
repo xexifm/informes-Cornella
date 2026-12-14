@@ -124,7 +124,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
              CondActors = $null
              # Els de la MNS van a part: no son els de la llicencia (que
              # Restore-LlicenciaState recupera de la fitxa).
-             MnsCondActors = $null; MnsAdjunts = @()
+             MnsCondActors = $null; MnsAdjunts = @(); MnsDesfavorable = $false
              Fields = [ordered]@{}
              # El que s'havia triat a cada pantalla de documentacio, per no
              # perdre-ho quan l'usuari torna ENRERE (era exactament el que
@@ -252,7 +252,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # octubre 2026).
                     $st.MnsAdjunts = @()
                     if (_MnsAdmetCondicions ([string]$st.Fase)) { $step = 21; break }
-                    $step = 22
+                    $step = 23
                 }
                 21 {
                     # Surten SENSE marcar (no hi ha bloc ABANS d'on proposar-ne):
@@ -273,6 +273,19 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     }
                     $st.CondPdfs = $cp.Pdfs
                     $st.MnsAdjunts = @($cp.Llista)
+                    $step = 23
+                }
+                23 {
+                    # FAVORABLE O DESFAVORABLE, AL FINAL (l'usuari, desembre
+                    # 2026). Nomes amb observacions: sense cap punt de REQ1 es
+                    # un favorable i no hi ha res a triar.
+                    $tornar = if (_MnsAdmetCondicions ([string]$st.Fase)) { 21 } else { 20 }
+                    if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -eq 0) { $st.MnsDesfavorable = $false; $step = 22; break }
+                    $pre = if ([bool]$st.MnsDesfavorable) { 'desfav' } else { 'fav' }
+                    $r = Select-LlicFase $pre $false (_MnsOpcionsSentit) ((_MnsNomMenu) + ' - Sentit de l' + [char]0x2019 + 'informe') `
+                            (_MnsNomMenu) ('Amb aquestes observacions, com informes la sol' + [char]0x00B7 + 'licitud?') 'Favorable o desfavorable'
+                    if ($r.Nav -ne 'fwd') { $step = $tornar; break }
+                    $st.MnsDesfavorable = ([string]$r.Fase -eq 'desfav')
                     $step = 22
                 }
                 22 {
@@ -285,6 +298,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         Punts = @($st.ProjSel)
                         Cataleg = $st.MnsCataleg
                         CondicionsActors = $actorsMns
+                        Desfavorable = [bool]$st.MnsDesfavorable
                     }
                     # Per al "Recuperar dades ultim informe" del pas 2, amb el
                     # seu tipus (MNS, MNS18, MS18, TRANS). Abans aquests

@@ -18,7 +18,11 @@
 # $null les ensenya totes (compatibilitat).
 # $marca: el text de la banda granat (per defecte, el de Llicencia). Abans el
 # menu de les modificacions tambe hi deia "Llicencia (Annex II / LL Prov)".
-function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = '', [string]$marca = '') {
+# $pregunta / $subtitol: la mateixa pantalla fa tambe la tria del final de les
+# modificacions (favorable o desfavorable, _MnsOpcionsSentit): son radios amb
+# un subtitol, i una tercera pantalla igual seria una copia.
+function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = '', [string]$marca = '',
+                         [string]$pregunta = '', [string]$subtitol = '') {
     $llista = if ($null -ne $fases) { @($fases) } else { @(_LlicTotesLesFases) }
     $form = _NewForm
     $form.Text = if ($titol) { $titol } else { 'Llic' + [char]0x00E8 + 'ncia - Pas 1' }
@@ -29,7 +33,7 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
     $lbl = New-Object System.Windows.Forms.Label
     $lbl.Location = New-Object System.Drawing.Point(20, 72)
     $lbl.Size = New-Object System.Drawing.Size(480, 20)
-    $lbl.Text = 'Quin informe vols fer?'
+    $lbl.Text = if ($pregunta) { $pregunta } else { 'Quin informe vols fer?' }
     [void]$form.Controls.Add($lbl)
 
     $y = 98
@@ -117,7 +121,8 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
     $btnBack.add_Click({ $form.Close() }.GetNewClosure())
 
     $textMarca = if ($marca) { $marca } else { 'Llic' + [char]0x00E8 + 'ncia (Annex II / LL Prov)' }
-    [void](_AddBrandHeader $form $textMarca 'Tria quin informe vols fer' 56)
+    $textSub = if ($subtitol) { $subtitol } else { 'Tria quin informe vols fer' }
+    [void](_AddBrandHeader $form $textMarca $textSub 56)
     [void]$form.ShowDialog()
     $form.Dispose()
     return $res

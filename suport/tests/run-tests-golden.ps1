@@ -203,6 +203,10 @@ if ((Test-Path -LiteralPath $llicJson) -and (Test-Path -LiteralPath $req1Json)) 
                 [void](Build-MnsDocument $wordD $model)
                 Assert-Golden ($fase + $(if ($amb) { '-amb-punts' } else { '-sense-punts' })) $global:emitCalls
             }
+            # DESFAVORABLE (desembre 2026): nomes hi ha tria amb observacions.
+            _GdNet
+            [void](Build-MnsDocument $wordD @{ Fase = $fase; Header = $capcal; Fields = [ordered]@{}; Cataleg = $mnsCat; Punts = $puntsReq1; Desfavorable = $true })
+            Assert-Golden ($fase + '-desfavorable') $global:emitCalls
         }
     }
 }

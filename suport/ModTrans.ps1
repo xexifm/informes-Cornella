@@ -261,11 +261,33 @@ function _MnsLiniesNode($cat, [string]$fase, [string]$clau) {
     return $null
 }
 
+# FAVORABLE O DESFAVORABLE (l'usuari, desembre 2026): amb observacions es pot
+# informar DESFAVORABLEMENT ("pero tambe favorablement si les observacions son
+# menors"), i "la resta del text sera el mateix". Per aixo NO hi ha una segona
+# frase al cataleg: es la mateixa de 'amb-observacions' amb una sola paraula
+# canviada, i si l'usuari la retoca a l'editor, el desfavorable el segueix.
+# Funcio PURA. Nomes la paraula en MAJUSCULES i sencera: un "favorablement" en
+# minuscules dins d'una altra frase no es la decisio.
+function _MnsDesfavorable([string]$linia) {
+    return ($linia -creplace '(?<![A-Za-z])FAVORABLEMENT(?![A-Za-z])', 'DESFAVORABLEMENT')
+}
+
+# Les dues opcions de la tria del final (Select-LlicFase), en l'ordre de la
+# pantalla. PURA.
+function _MnsOpcionsSentit {
+    return @(
+        @{ Clau = 'fav';    Nom = 'Informar FAVORABLEMENT';    Sub = 'Les observacions s' + [char]0x00F3 + 'n menors' },
+        @{ Clau = 'desfav'; Nom = 'Informar DESFAVORABLEMENT'; Sub = 'Les observacions no permeten informar-la favorablement' }
+    )
+}
+
 # ELS PARAGRAFS d'un informe, en ordre i ja decidits. Funcio PURA: retorna
 # @{ Tipus; Linies } amb Tipus 'text' (paragraf normal) o 'llista' (paragraf de
 # llista de Word). Es el que escriu el document i tambe el que ensenya la vista
 # en Word del cataleg: no hi pot haver dues versions del mateix.
-function _MnsParagrafs($cat, [string]$fase, [bool]$ambObservacions, [bool]$ambCondicions = $false) {
+# $desfavorable nomes compta amb observacions; Desfav diu a quin paragraf s'ha
+# canviat la paraula (Build-MnsBlocs peta si no n'hi ha cap).
+function _MnsParagrafs($cat, [string]$fase, [bool]$ambObservacions, [bool]$ambCondicions = $false, [bool]$desfavorable = $false) {
     $out = New-Object System.Collections.ArrayList
     $sec = _MnsSeccio $cat $fase
     if ($null -eq $sec) { return $out.ToArray() }
@@ -277,7 +299,14 @@ function _MnsParagrafs($cat, [string]$fase, [bool]$ambObservacions, [bool]$ambCo
         foreach ($p in @($nd.cos)) { [void]$linies.Add((_JsonParaToBodyLine $p)) }
         $esCond = (([string]$nd.clau).Trim().ToLower() -eq 'sense-observacions-condicions')
         if ($esCond) { $teFraseCond = $true }
-        [void]$out.Add(@{ Tipus = $tipus; Linies = $linies.ToArray(); Condicions = $esCond })
+        $desf = $false
+        if ($desfavorable -and $ambObservacions -and ([string]$nd.clau).Trim().ToLower() -eq 'amb-observacions') {
+            for ($i = 0; $i -lt $linies.Count; $i++) {
+                $nova = _MnsDesfavorable ([string]$linies[$i])
+                if ($nova -cne [string]$linies[$i]) { $linies[$i] = $nova; $desf = $true }
+            }
+        }
+        [void]$out.Add(@{ Tipus = $tipus; Linies = $linies.ToArray(); Condicions = $esCond; Desfav = $desf })
     }
     # Un cataleg d'abans sense la frase de les condicions: la d'aqui.
     if ($ambCondicions -and -not $ambObservacions -and -not $teFraseCond) {
@@ -360,12 +389,22 @@ function Build-MnsBlocs($model) {
     $amb = ($seccions.Count -gt 0)
     $actorsCond = @(@($model.CondicionsActors) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
     $ambCond = ($actorsCond.Count -gt 0 -and (_MnsAdmetCondicions ([string]$model.Fase)))
+    # DESFAVORABLE nomes amb observacions: sense, no hi ha res a triar.
+    $desf = ($amb -and [bool]$model.Desfavorable)
+    $paragrafs = @(_MnsParagrafs $model.Cataleg ([string]$model.Fase) $amb $ambCond $desf)
+    # Si el cataleg ja no diu FAVORABLEMENT a la frase d'amb observacions, el
+    # desfavorable no tindria on posar-se i sortiria un FAVORABLE sense dir-ho
+    # ningu. Val mes petar amb el motiu.
+    if ($desf -and -not (@($paragrafs | Where-Object { [bool]$_.Desfav }).Count -gt 0)) {
+        throw ("La frase 'amb observacions' de MODTRANS.json no diu FAVORABLEMENT: no en puc fer la versi" + [char]0x00F3 +
+               ' desfavorable. Revisa-la a l' + [char]0x2019 + 'editor de cat' + [char]0x00E0 + 'legs.')
+    }
 
     # CADA PARAGRAF DEL CATALEG ES UN ITEM, sigui text o llista, i despres de
     # cada un hi va l'aire d'un item (Format-Aire 'item': la bandera
     # SpacerAfterItem de Format.ps1). Una sola regla per a tots: abans el de
     # llista se la saltava i el "1." quedava enganxat al paragraf de sota.
-    foreach ($p in @(_MnsParagrafs $model.Cataleg ([string]$model.Fase) $amb $ambCond)) {
+    foreach ($p in $paragrafs) {
         if ([string]$p.Tipus -eq 'llista') {
             # El paragraf de llista va BUIT: l'omple l'usuari al Word. AMB PICS,
             # no numerada (l'usuari, novembre 2026, amb l'informe MNS del GIA

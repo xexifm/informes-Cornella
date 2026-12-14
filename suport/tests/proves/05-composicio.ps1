@@ -920,6 +920,27 @@ foreach ($secV in @($catVell.nodes)) { $secV.fills = @(@($secV.fills) | Where-Ob
 Assert ((& $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catVell; CondicionsActors = $actC })) -like '*aquest tr*mit i sota les condicions*') 'cataleg d''abans, sense observacions: la frase de les condicions surt igualment'
 Assert ((& $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catVell; CondicionsActors = $actC })) -like '*i sota les condicions*') 'cataleg d''abans, amb observacions: la linia "i sota les condicions" surt igualment'
 Assert ([bool](_MnsNodeEntra 'sense-observacions-condicions' $false $true) -and -not (_MnsNodeEntra 'sense-observacions' $false $true) -and -not (_MnsNodeEntra 'condicions' $true $true)) '_MnsNodeEntra: amb condicions, la frase de condicions en lloc de la de sense; "condicions" no surt al bucle'
+# FAVORABLE O DESFAVORABLE (desembre 2026): amb observacions es tria al final;
+# nomes canvia la paraula de la frase d'observacions, la resta es igual.
+AssertEq (_MnsDesfavorable ('S' + [char]0x2019 + 'informa FAVORABLEMENT de la X')) ('S' + [char]0x2019 + 'informa DESFAVORABLEMENT de la X') '_MnsDesfavorable: canvia la paraula'
+AssertEq (_MnsDesfavorable ('**S' + [char]0x2019 + 'informa FAVORABLEMENT**')) ('**S' + [char]0x2019 + 'informa DESFAVORABLEMENT**') '_MnsDesfavorable: amb la negreta del cataleg'
+AssertEq (_MnsDesfavorable 'informa favorablement; DESFAVORABLEMENT; FAVORABLEMENTX') 'informa favorablement; DESFAVORABLEMENT; FAVORABLEMENTX' '_MnsDesfavorable: ni minuscules, ni un DESFAVORABLEMENT que ja hi era, ni un tros de paraula'
+AssertEq (@(_MnsOpcionsSentit | ForEach-Object { $_.Clau }) -join ',') 'fav,desfav' 'la tria del final: Favorable (per defecte, la primera) i Desfavorable'
+foreach ($fD in @('mns', 'mns18', 'ms18', 'trans')) {
+    $tFav = & $txtDe @(Build-MnsBlocs @{ Fase = $fD; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = @() })
+    $tDes = & $txtDe @(Build-MnsBlocs @{ Fase = $fD; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = @(); Desfavorable = $true })
+    Assert ($tDes -clike '*informa DESFAVORABLEMENT de la*amb les seg*ents observacions:*' -and -not ($tDes -clike '* FAVORABLEMENT*')) ($fD + ' desfavorable: la frase d''observacions diu DESFAVORABLEMENT')
+    AssertEq ($tDes -creplace 'DESFAVORABLEMENT', 'FAVORABLEMENT') $tFav ($fD + ' desfavorable: la resta del document, identic al favorable')
+    $tSense = & $txtDe @(Build-MnsBlocs @{ Fase = $fD; Header = @{}; Fields = [ordered]@{}; Punts = @(); Cataleg = $catM; CondicionsActors = @(); Desfavorable = $true })
+    Assert (-not ($tSense -clike '*DESFAVORABLEMENT*')) ($fD + ' sense observacions: el desfavorable no hi compta (no hi ha res a triar)')
+}
+$tDesC = & $txtDe @(Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catM; CondicionsActors = $actC; Desfavorable = $true })
+Assert ($tDesC -clike '*DESFAVORABLEMENT*amb les seg*ents observacions:*i sota les condicions*') 'MNS desfavorable amb condicions: les condicions hi segueixen'
+$catSenseFav = ($catM | ConvertTo-Json -Depth 30 | ConvertFrom-Json)
+foreach ($secV in @($catSenseFav.nodes)) { foreach ($ndV in @($secV.fills)) { foreach ($pV in @($ndV.cos)) { foreach ($rV in @($pV.runs)) { $rV.t = ([string]$rV.t) -creplace 'FAVORABLEMENT', 'B' } } } }
+$errD = ''
+try { [void](Build-MnsBlocs @{ Fase = 'mns'; Header = @{}; Fields = [ordered]@{}; Punts = $secM; Cataleg = $catSenseFav; Desfavorable = $true }) } catch { $errD = $_.Exception.Message }
+Assert ($errD -like '*no diu FAVORABLEMENT*') 'un cataleg sense FAVORABLEMENT a la frase: el desfavorable peta amb el motiu (mai un favorable en silenci)'
 # Els ADJUNTS de la MNS: a l'historial de la llicencia, sense tocar-ne la fitxa.
 $dbH = [pscustomobject]@{ Llicencies = @([pscustomobject]@{ IdGia = '77'; Fase = 'favorable-pre'; Abans = @{ x = 1 }; Historial = @([ordered]@{ Data = '2026-01-01T00:00:00'; Fase = 'favorable-pre'; Fitxer = 'C:\i\2026-01-01_LlicFavPre_GIA 77.docx'; Adjunts = @('C:\a.pdf') }) }) }
 $stH = @{ Header = @{ ID_GIA = '77' }; Fase = 'mns' }
