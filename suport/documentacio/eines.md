@@ -2546,10 +2546,17 @@ trobava l'eina; faltaven aquests.
   comprovava que fos el darrer control + 8 anys; es va treure.
   **Els APARCAMENTS (apartat 12.46) no tenen control periòdic** (l'usuari,
   desembre 2026), i no en surt **cap** error: ni `cp_annex3` ni
-  `control_periodic` (proper o periodicitat buits). `_ExEsAparcament`, que no
+  `control_periodic` (proper o periodicitat buits). `_EsAparcament`, que no
   confon 112.46 ni 12.460. Primer només se'ls va treure el `cp_annex3`, i
   l'usuari ho va corregir: «no consideris cap error respecte els controls
   periòdics dels aparcaments».
+  **`_EsAparcament` ara és a `ControlsPeriodics.ps1`** (abans `_ExEsAparcament`)
+  i `_ControlPeriodicClassify` torna `Aparcament`, amb `Qualifies = $false`:
+  la mateixa regla treu els aparcaments de **Controls periòdics** (no surten
+  al llistat) i del **Seguiment GIA** (`_SgAmbControlPeriodic` → `$false`; a
+  ANNEX II hi segueixen amb el control inicial, i la periodicitat i el proper
+  CP en blanc, sense cap vermell). L'usuari: «treu també els aparcaments del
+  Seguiment GIA i Controls periòdics».
 - Les diferències que queden amb la llista de l'usuari són activitats que han
   canviat entre els dos Excels o que ja no hi són.
 
@@ -2727,3 +2734,39 @@ inclosos; i un camp d'informació nou s'havia de crear a la llista del GIA).
 - Al GIA del 17/11/2026 cap 561 tenia aforament 0 (241 amb aforament i 30 de
   buits, entre ells la ROSTISSERIA 1557 i la PIZZERIA PER EMPORTAR 874): fins
   que no s'hi posi el 0, el programa les tracta com sempre.
+
+## Avís ABANS D'ENVIAR: la base del GIA està al dia? (desembre 2026) — `AvisAbansAuto.ps1`
+L'usuari baixa l'Excel del GIA a mà i de vegades fa dies que no ho ha fet: el
+Seguiment i l'Excel Errors automàtics enviaven errors que ja estaven arreglats.
+Ara, quan toca un automatisme amb avís, **no s'envia res fins que l'usuari
+confirma** que la base està al dia; si respon «Encara no», torna a preguntar al
+cap de N minuts (per defecte 5).
+
+- **On es decideix**: el `SiToca` de cada automatisme (menys Recordatoris, que
+  és una tasca del Windows) llança per `Invoke-AutoConfirmat '<clau>' { Start-X }`.
+  Sense avís, llança com sempre. Amb avís, apunta el pendent i torna `$false`.
+  Una vegada confirmat, el venciment queda apuntat (`Confirmats`) i el mateix
+  venciment no torna a preguntar. Guard: els sis `SiToca` hi passen.
+- **Una sola pregunta per volta del rellotge**: si en una volta en toquen dos
+  (avui, Seguiment i Excel Errors a la mateixa hora), surt **un** diàleg que els
+  diu tots dos; si algun dia es programen diferent, cadascun surt el seu dia.
+- **El rellotge NO coneix l'avís**: `Invoke-RellotgeAutomatismes` (`Safata.ps1`)
+  recorre `$Script:RellotgeGanxos.Abans` (abans dels `SiToca`; un ganxo que
+  torna `$false` atura la volta) i `.Despres`. `AvisAbansAuto.ps1` s'hi registra
+  en carregar-se. Cridar-lo directament des de `Safata.ps1` feia un cicle de
+  dependències (`AvisAbansAuto → UiComuns → NormativaDades → Motor → Safata`),
+  i el guard de cicles el va aturar. Mentre el diàleg és obert (`Obert`), les
+  voltes del rellotge no toquen res.
+- **El text** (`_AvisAbansText`, pur): els automatismes pendents, **la data de
+  l'última base** (`Find-LatestActivitatsExcel`, amb «avui / ahir / fa N dies»
+  i el nom del fitxer) i la pregunta. L'usuari: «que em digui la data de
+  l'última base de dades».
+- **Configuració → Automatismes**: columna **Avís** (una casella per fila) i
+  la fila «torna a preguntar al cap de N min» (comuna). Es desa a
+  `AvisAbansAuto` (clau → bool) i `AvisAbansMinuts` dels settings. Per defecte,
+  amb avís **només** `seguimentgia` i `excelerrors`.
+- Si es tanca el programa sense confirmar, no s'envia: en tornar-lo a obrir, el
+  `SiToca` torna a veure el venciment pendent i torna a preguntar.
+- Proves a `02-eines.ps1` (la porta, «després», el venciment confirmat, el dia
+  següent, sense avís) i guards a `06-guards.ps1` (els ganxos del rellotge, els
+  sis `SiToca`, el desat de Configuració), validats injectant el defecte.

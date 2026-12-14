@@ -240,8 +240,9 @@ function _SgLlicProvCoincideix([string]$expedient) {
 # les recreatives (Decret 112/2010: el mateix criteri que l'Excel errors,
 # _ExEsD112). La resta, nomes el control inicial (l'usuari, novembre 2026:
 # "control inicial sempre o control inicial + periodic en cas que sigui Annex
-# III o Annex II", i a la guia: "O Recreatives"). PURA.
+# III o Annex II", i a la guia: "O Recreatives"). Mai un APARCAMENT (_EsAparcament). PURA.
 function _SgAmbControlPeriodic([string]$classificacio, [string]$apartat = '') {
+    if (_EsAparcament $apartat) { return $false }
     $t = (_NormalitzaText $classificacio) -replace '^annex\s*', ''
     if ($t -eq 'ii' -or $t -eq 'iii') { return $true }
     return [bool](_ExEsD112 $classificacio $apartat)
@@ -416,10 +417,10 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
         }
         if ($ambControls) {
             $vPer = & $cel $fila $iPer; $vPeriodicitat = & $cel $fila $iPeriodicitat; $vProper = & $cel $fila $iProper
-            # Llicencia provisional que no es annex II, III ni recreativa: nomes
-            # control inicial. El periodic i el proper no hi pinten res (ni es
-            # marquen).
-            if ($def.Tipus -eq 'llicprov' -and -not (_SgAmbControlPeriodic (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) {
+            # Llicencia provisional que no es annex II, III ni recreativa, o un
+            # APARCAMENT a qualsevol pestanya: nomes control inicial. El periodic
+            # i el proper no hi pinten res (ni es marquen).
+            if (($def.Tipus -eq 'llicprov' -or (_EsAparcament (& $cel $fila $iApart))) -and -not (_SgAmbControlPeriodic (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) {
                 $vPer = ''; $vPeriodicitat = ''; $vProper = ''
                 if ($oPer -ge 0) { $rec[$oPer + 1] = '' }
                 if ($oProper -ge 0) { $rec[$oProper + 1] = '' }

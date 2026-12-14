@@ -145,6 +145,15 @@ AssertEq ($sgAnx2[0][16]) '08/07/2025' 'ANNEX II: el Proper CP previst surt, com
 AssertEq ($sgAnx2[1][14]) 'PENDENT' 'ANNEX II: sense control inicial i registre vell -> PENDENT a la cel.la'
 AssertEq ((@($sgMq) | ForEach-Object { [string]$_.Fila + ':' + [string]$_.Col }) -join ' ') '1:17 2:15' 'ANNEX II: es marquen el proper vencut de la 1a fila (col 17 = Q) i el PENDENT de la 2a (col 15 = O)'
 AssertEq (@(_SgFilesPerFulla $sgDefs[0] $sgH2 $sgF2 $sgPairs $sgMq $sgAvui)).Count 1 'les altres pestanyes no fan servir les marques'
+# ELS APARCAMENTS (12.46) NO TENEN CONTROL PERIODIC (desembre 2026): a ANNEX II
+# hi surten, pero sense periodic ni proper i sense marcar el proper vencut.
+$sgFAp = @(@($sgFiles[0]) + @('2018-01-01 00:00:00.0', '6', '2025-07-08 00:00:00.0')); $sgFAp[11] = '12.46'
+$sgMqAp = New-Object System.Collections.ArrayList
+$sgAp = @(_SgFilesPerFulla $sgDefs[4] $sgH2 @(,$sgFAp) $sgPairs $sgMqAp $sgAvui)
+AssertEq "$($sgAp.Count)|$($sgAp[0][13])|$($sgAp[0][14])|$($sgAp[0][15])|$($sgAp[0][16])|$(@($sgMqAp).Count)" '1|12.46|15/03/2019|||0' 'ANNEX II, un aparcament: hi surt amb el control inicial, sense periodic ni proper, i res en vermell'
+AssertEq "$([bool](_SgAmbControlPeriodic 'II' '12.46'))|$([bool](_SgAmbControlPeriodic 'III' '12,46'))|$([bool](_SgAmbControlPeriodic 'II' '12.25'))" 'False|False|True' '_SgAmbControlPeriodic: un aparcament mai'
+$clAp = _ControlPeriodicClassify 'II' '12.46'; $clNo = _ControlPeriodicClassify 'III' '112.46'
+AssertEq "$($clAp.Qualifies)|$($clAp.Aparcament)|$($clAp.IsII)|$($clNo.Qualifies)|$($clNo.Aparcament)" 'False|True|True|True|False' 'Controls periodics: un aparcament no en passa (112.46 si)'
 $sgSrc = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'SeguimentGia.ps1'))
 # LLICENCIES PROVISIONALS: "LLIC PROV" davant de l'expedient; les columnes
 # d'ANNEX II; control inicial sempre i el periodic nomes als annexos II i III

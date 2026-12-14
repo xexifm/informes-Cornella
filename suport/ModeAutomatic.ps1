@@ -41,6 +41,13 @@
 # closure no es el de l'script (vegeu CLAUDE.md).
 $Script:ModesAuto = [ordered]@{}
 
+# ELS GANXOS DEL RELLOTGE (Invoke-RellotgeAutomatismes, Safata.ps1): el que s'ha
+# de fer ABANS de recorrer els SiToca (si un torna $false, aquesta volta no es fa
+# res) i DESPRES. Com $Script:ModesAuto, el rellotge els recorre sense saber-ne
+# res: l'avis abans d'un automatisme (AvisAbansAuto.ps1) porta una finestra, i
+# si el rellotge la cridés directament, Safata dependria de les pantalles.
+$Script:RellotgeGanxos = @{ Abans = (New-Object System.Collections.ArrayList); Despres = (New-Object System.Collections.ArrayList) }
+
 # L'HORA DE TOTS ELS MODES AUTOMATICS, en un sol lloc (octubre 2026, l'usuari:
 # "a les 13.00, a totes les eines que es llancen automaticament"). La fan servir
 # Copiar informes, Actualitzar base i la tasca del Windows dels Recordatoris.

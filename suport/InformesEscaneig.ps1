@@ -1129,7 +1129,7 @@ function Invoke-BaseAutoSiToca {
     $est = _BaseAutoEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (_BaseAutoToca (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-InformesDbAuto)
+    return (Invoke-AutoConfirmat 'informesdb' { Start-InformesDbAuto })
 }
 
 Register-ProgramacioAuto 'informesdb' 'Actualitzar base'

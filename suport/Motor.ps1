@@ -455,6 +455,9 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # l'estat, el registre i el proces a part. Nomes defineix, i va ABANS de les
 # eines perque cada una s'hi registra en carregar-se ($Script:ModesAuto).
 . (Join-Path $ScriptRoot 'ModeAutomatic.ps1')
+# L'avis abans d'un automatisme (la base del GIA esta al dia?): el criden els
+# SiToca de les eines i el rellotge (Safata.ps1).
+. (Join-Path $ScriptRoot 'AvisAbansAuto.ps1')
 
 # Carreguem el modul d'escaneig d'informes (Informes.ps1): construeix la base de
 # dades JSON (ID GIA + data + conclusio) a partir de la carpeta d'informes. Es

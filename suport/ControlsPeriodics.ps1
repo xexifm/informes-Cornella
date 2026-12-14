@@ -43,13 +43,23 @@ function _ControlPeriodicClassify([string]$annex, [string]$apartat, [string]$afo
     $is561 = [bool]([string]$apartat -match '(^|\D)561')
     $sensePublic = [bool](_SensePublic $aforament)
     if ($sensePublic) { $is561 = $false }
+    $aparc = [bool](_EsAparcament $apartat)
     return [pscustomobject]@{
         IsII        = $isII
         IsIII       = $isIII
         Is561       = $is561
         SensePublic = $sensePublic
-        Qualifies   = ($isII -or $isIII -or $is561)
+        Aparcament  = $aparc
+        Qualifies   = (($isII -or $isIII -or $is561) -and -not $aparc)
     }
+}
+
+# Un APARCAMENT: l'apartat 12.46 (o 12,46). No pas 112.46 ni 12.460. PURA.
+# ELS APARCAMENTS NO TENEN CONTROL PERIODIC (l'usuari, desembre 2026), siguin de
+# l'annex que siguin: ni a Controls periodics, ni als errors de l'Excel Errors,
+# ni al Seguiment GIA. Tots tres miren aqui (_ControlPeriodicClassify).
+function _EsAparcament([string]$apartat) {
+    return [bool](([string]$apartat).Trim() -match '(^|[^\d.,])12[.,]46($|\D)')
 }
 
 # Restauracio SENSE PUBLIC: aforament 0 a la pestanya Recreatives del GIA

@@ -93,9 +93,14 @@ function Test-ErrorMostrat($err) {
 # EL RELLOTGE DELS AUTOMATISMES, en un sol lloc: el criden el Timer del menu i
 # el repos. Cada eina decideix si li toca (Test-ProgramacioToca).
 function Invoke-RellotgeAutomatismes {
+    # Els ganxos (ModeAutomatic.ps1): l'avis abans d'un automatisme
+    # (AvisAbansAuto.ps1) atura la volta mentre la pregunta es oberta i, despres
+    # dels SiToca, fa UNA pregunta per a tots els pendents.
+    foreach ($g in @($Script:RellotgeGanxos.Abans)) { try { if ((& $g) -eq $false) { return } } catch { } }
     foreach ($m in @($Script:ModesAuto.Values)) {
         try { [void](& $m.SiToca) } catch { }
     }
+    foreach ($g in @($Script:RellotgeGanxos.Despres)) { try { [void](& $g) } catch { } }
     # Els recordatoris que la tasca del Windows ha deixat a Esborranys de
     # l'Outlook (CorreuVia.ps1): ningu no els veu si el programa no ho diu.
     try { Show-AvisEsborranysSiCal } catch { }

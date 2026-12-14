@@ -84,7 +84,7 @@ AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12,46'; PERIOD = ''; PRO
 AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) '' 'aparcament sense proper CP previst ni periodicitat: cap error (no tenen control periodic)'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'II'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) '' 'aparcament annex II sense proper CP ni periodicitat: tampoc'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'II'; APARTAT = '12.25'; PERIOD = ''; PROPER = '' })) 'control_periodic,control_periodic' 'un annex II que no es aparcament: els dos errors de control periodic, com sempre'
-AssertEq "$([bool](_ExEsAparcament '12.46'))|$([bool](_ExEsAparcament ' 12,46 '))|$([bool](_ExEsAparcament '12.46.a'))|$([bool](_ExEsAparcament '112.46'))|$([bool](_ExEsAparcament '12.460'))|$([bool](_ExEsAparcament '12.4'))" 'True|True|True|False|False|False' '_ExEsAparcament: 12.46 i 12,46 si; 112.46, 12.460 i 12.4 no'
+AssertEq "$([bool](_EsAparcament '12.46'))|$([bool](_EsAparcament ' 12,46 '))|$([bool](_EsAparcament '12.46.a'))|$([bool](_EsAparcament '112.46'))|$([bool](_EsAparcament '12.460'))|$([bool](_EsAparcament '12.4'))" 'True|True|True|False|False|False' '_EsAparcament: 12.46 i 12,46 si; 112.46, 12.460 i 12.4 no'
 Assert ((_ExEsD112 'L18-Proj. i Cert.' '5610') -and (_ExEsD112 'Recreativa cataleg' '') -and -not (_ExEsD112 'L18-Cert.' '855')) 'D112: _ExEsD112'
 # RESTAURACIO SENSE PUBLIC (l'usuari, novembre 2026: rostisseries, pizzeries
 # per emportar): es segueix posant 561 pero amb AFORAMENT 0 a la pestanya

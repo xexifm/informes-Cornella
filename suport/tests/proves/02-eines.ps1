@@ -1912,3 +1912,41 @@ try {
     Remove-Item -LiteralPath $avDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 }
+
+Write-Host "`n--- AvisAbansAuto.ps1: l'avis abans d'un automatisme (la base del GIA al dia?) ---"
+$avS0 = [pscustomobject]@{}
+AssertEq "$(Get-AvisAbansAuto 'seguimentgia' $avS0)|$(Get-AvisAbansAuto 'excelerrors' $avS0)|$(Get-AvisAbansAuto 'copiarinformes' $avS0)" 'True|True|False' 'avis per defecte: Seguiment i Excel Errors si, la resta no'
+$avS1 = [pscustomobject]@{ AvisAbansAuto = [pscustomobject]@{ seguimentgia = $false; planol = $true }; AvisAbansMinuts = 12 }
+AssertEq "$(Get-AvisAbansAuto 'seguimentgia' $avS1)|$(Get-AvisAbansAuto 'planol' $avS1)|$(Get-AvisAbansAuto 'excelerrors' $avS1)" 'False|True|True' 'avis: el de Configuracio mana; el que no hi es, el per defecte'
+AssertEq "$(Get-AvisAbansMinuts $avS0)|$(Get-AvisAbansMinuts $avS1)|$(Get-AvisAbansMinuts ([pscustomobject]@{ AvisAbansMinuts = 9999 }))" '5|12|240' 'avis: 5 minuts per defecte, el de Configuracio, i amb sostre'
+# LA PORTA: amb avis, es queda pendent i no es llanca fins que es diu que si.
+$avAra = [datetime]'2026-12-14T13:05:00'
+$avSet = [pscustomobject]@{ Automatismes = [pscustomobject]@{ excelerrors = [pscustomobject]@{ Cada = 1; Unitat = 'dies'; Dia = 1; Hora = '13:00' } } }
+$avLl = @{ N = 0 }
+$avLlanca = { $avLl.N++; $true }
+$Script:AvisAbans.Confirmats = @{}; Clear-AvisAbansPendents
+AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra)|$($avLl.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" 'False|0|excelerrors' 'amb avis: no es llanca, queda pendent'
+[void](Resolve-AvisAbans 'despres' $avAra 5)
+AssertEq "$($avLl.N)|$($Script:AvisAbans.Propera.ToString('HH:mm'))" '0|13:10' '"encara no": no es llanca i es torna a preguntar al cap dels minuts'
+$avPropera = $Script:AvisAbans.Propera
+Show-AvisAbansSiCal $avAra.AddMinutes(2)
+AssertEq $Script:AvisAbans.Propera $avPropera '...i abans d''hora no pregunta (ni obre res)'
+Clear-AvisAbansPendents
+[void](Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddMinutes(6))
+AssertEq (@(Resolve-AvisAbans 'si' $avAra.AddMinutes(6) 5) -join ',') 'excelerrors' '"si": es llancen els pendents'
+AssertEq "$($avLl.N)|$($Script:AvisAbans.Pendents.Count)" '1|0' '...una vegada, i ja no n''hi ha cap de pendent'
+AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddMinutes(7))|$($avLl.N)" 'True|2' 'el mateix venciment ja confirmat: el SiToca la torna a llancar sense preguntar (Start-ProcesAutoUnic no en fa dues)'
+Clear-AvisAbansPendents
+[void](Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddDays(1))
+AssertEq "$($avLl.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" '2|excelerrors' 'l''endema (un venciment nou) torna a preguntar'
+AssertEq "$(Invoke-AutoConfirmat 'copiarinformes' $avLlanca $avSet $avAra)|$($avLl.N)" 'True|3' 'sense avis: es llanca com sempre'
+$Script:AvisAbans.Confirmats = @{}; Clear-AvisAbansPendents; $Script:AvisAbans.Propera = [datetime]::MinValue
+# EL TEXT: la data de l'ultima base (l'usuari: "que em digui la data").
+$avTxt = _AvisAbansText @('Seguiment', 'Excel Errors') @{ Nom = 'ExportacioActivitats_20261209.xls'; Data = [datetime]'2026-12-09' } $avAra
+Assert ($avTxt.Contains('Seguiment') -and $avTxt.Contains('Excel Errors') -and $avTxt.Contains('09/12/2026 (fa 5 dies)') -and $avTxt.Contains('ExportacioActivitats_20261209.xls')) 'el text: els dos automatismes, i la data de l''ultima base i fa quants dies'
+Assert ((_AvisAbansText @('Seguiment') @{ Nom = 'x'; Data = [datetime]'2026-12-14' } $avAra).Contains('(avui)') -and (_AvisAbansText @('Seguiment') $null $avAra).Contains('No trobo cap Excel')) 'el text: avui, i sense cap Excel ho diu'
+$Script:AvisAbans.Obert = $true
+AssertEq "$(Start-AvisAbansVolta)" 'False' 'amb la pregunta oberta, el rellotge no fa la volta'
+$Script:AvisAbans.Obert = $false
+$Script:AvisAbans.Pendents['x'] = @{}
+AssertEq "$(Start-AvisAbansVolta)|$($Script:AvisAbans.Pendents.Count)" 'True|0' 'a cada volta, els pendents es tornen a omplir des de zero'

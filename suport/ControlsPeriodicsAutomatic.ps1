@@ -115,7 +115,7 @@ function Invoke-ControlsPeriodicsAutoSiToca {
     $est = _CpAutoEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (Test-ProgramacioToca 'controlsperiodics' (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-ControlsPeriodicsAuto)
+    return (Invoke-AutoConfirmat 'controlsperiodics' { Start-ControlsPeriodicsAuto })
 }
 
 # ----------------------------------------------------------------------------

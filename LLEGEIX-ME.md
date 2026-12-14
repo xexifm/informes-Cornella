@@ -1155,6 +1155,14 @@ activitats). A cada fila pots:
 - triar **cada dia** o **cada setmana**, i en aquest cas **quin dia**;
 - triar **l'hora**.
 
+**L'avís abans d'enviar.** La columna **Avís** fa que, quan toqui, el programa
+et pregunti abans de fer-ho si la base de dades del GIA està al dia, i et diu
+la data de l'última que tens baixada. Amb **Sí, envia-ho** s'envia; amb
+**Encara no** et torna a preguntar al cap dels minuts que diu la fila de sota
+(per defecte 5), i **fins que no confirmis no s'envia res**. Ve marcada per al
+**Seguiment** i l'**Excel Errors**; si en toquen dos a la mateixa hora, surt
+una sola pregunta per a tots dos.
+
 En desar, el canvi val **de seguida**, sense reiniciar el programa. *Restaura*
 torna a posar les hores de fàbrica. Els **Recordatoris** són una tasca del
 Windows: si canvies quan es fan, el programa la reescriu sol, però encendre'ls

@@ -42,8 +42,9 @@ function _ConfigGeometria([int]$nAuto) {
     $xEsq = 14; $xDre = 542; $amplCol = 514; $yTop = 66
     $fiCarp = 588
     $hCorreu = 44; $hInf = 106; $hMant = 96; $sep = 8
-    # Una fila de capcaleres (Cada, Dia, Hora) i la nota de baix, de tres linies.
-    $altAuto = 104 + 30 * $nAuto
+    # Una fila de capcaleres (Cada, Dia, Hora, Avis), la dels minuts de l'avis i
+    # la nota de baix, de tres linies.
+    $altAuto = 134 + 30 * $nAuto
     # "Informes programa" (octubre 2026), entre el correu i els automatismes.
     $yInf = $yTop + $hCorreu + $sep
     $yAuto = $yInf + $hInf + $sep
@@ -231,13 +232,16 @@ function Invoke-ConfiguracioScreen {
     $dies = @('dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge')
     # Les capcaleres de les columnes: "Cada [N] [hores|dies|setmanes]", el dia
     # (nomes per setmanes) i l'hora (per hores, des de quan es compten).
-    foreach ($cap in @(@('Cada', 186, 132), @('Dia', 322, 96), @('Hora', 422, 76))) {
+    # AVIS (desembre 2026, AvisAbansAuto.ps1): abans de fer-ho, preguntar si la
+    # base del GIA esta al dia. Per fer-hi lloc, el dia i l'hora s'estrenyen.
+    foreach ($cap in @(@('Cada', 176, 132), @('Dia', 312, 88), @('Hora', 404, 70), @(('Av' + [char]0x00ED + 's'), 476, 36))) {
         $lc = New-Object System.Windows.Forms.Label
         $lc.Text = [string]$cap[0]
         $lc.Location = New-Object System.Drawing.Point([int]$cap[1], 20); $lc.Size = New-Object System.Drawing.Size([int]$cap[2], 16)
         $lc.ForeColor = [System.Drawing.Color]::FromArgb(90, 90, 90)
         [void]$grpAuto.Controls.Add($lc)
     }
+    $ttAv = New-Object System.Windows.Forms.ToolTip
     $ya = 38
     foreach ($k in @(_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys))) {
         $def = $Script:ProgramacionsAuto[$k]
@@ -248,17 +252,24 @@ function Invoke-ConfiguracioScreen {
             $chk = New-Object System.Windows.Forms.CheckBox
             $chk.Text = [string]$def.Titol
             $chk.Location = New-Object System.Drawing.Point(12, $ya)
-            $chk.Size = New-Object System.Drawing.Size(170, 24)
+            $chk.Size = New-Object System.Drawing.Size(160, 24)
             $chk.Checked = [bool](& $modesAuto[$k].Actiu)
             $c.Chk = $chk; $c.Abans = $chk.Checked
             [void]$grpAuto.Controls.Add($chk)
+            $chkAv = New-Object System.Windows.Forms.CheckBox
+            $chkAv.Location = New-Object System.Drawing.Point(484, ($ya + 2))
+            $chkAv.Size = New-Object System.Drawing.Size(20, 20)
+            $chkAv.Checked = [bool](Get-AvisAbansAuto $k $current)
+            $ttAv.SetToolTip($chkAv, ("Abans de fer-ho, pregunta si la base de dades del GIA est" + [char]0x00E0 + " actualitzada (i diu la data de l'" + [char]0x00FA + "ltima). No es fa fins que ho confirmes."))
+            $c.Avis = $chkAv
+            [void]$grpAuto.Controls.Add($chkAv)
         } else {
             # Els recordatoris s'engeguen a la seva eina (la tasca del Windows):
             # aqui nomes quan.
             $lbl = New-Object System.Windows.Forms.Label
             $lbl.Text = [string]$def.Titol
             $lbl.Location = New-Object System.Drawing.Point(30, ($ya + 4))
-            $lbl.Size = New-Object System.Drawing.Size(152, 20)
+            $lbl.Size = New-Object System.Drawing.Size(142, 20)
             [void]$grpAuto.Controls.Add($lbl)
         }
         # Cada N (camp lliure, 1..$Script:AutoCadaMax) hores / dies / setmanes.
@@ -266,17 +277,17 @@ function Invoke-ConfiguracioScreen {
         $nud.Minimum = 1; $nud.Maximum = $Script:AutoCadaMax
         $nud.Value = [math]::Max(1, [math]::Min($Script:AutoCadaMax, [int]$pr.Cada))
         $nud.TextAlign = 'Right'
-        $nud.Location = New-Object System.Drawing.Point(186, ($ya + 1)); $nud.Size = New-Object System.Drawing.Size(44, 24)
+        $nud.Location = New-Object System.Drawing.Point(176, ($ya + 1)); $nud.Size = New-Object System.Drawing.Size(44, 24)
         $cbU = New-Object System.Windows.Forms.ComboBox
         $cbU.DropDownStyle = 'DropDownList'
         [void]$cbU.Items.AddRange(@($Script:UnitatsAuto))
         $cbU.SelectedIndex = _UnitatIndex ([string]$pr.Unitat)
-        $cbU.Location = New-Object System.Drawing.Point(234, $ya); $cbU.Size = New-Object System.Drawing.Size(84, 24)
+        $cbU.Location = New-Object System.Drawing.Point(224, $ya); $cbU.Size = New-Object System.Drawing.Size(84, 24)
         $cbD = New-Object System.Windows.Forms.ComboBox
         $cbD.DropDownStyle = 'DropDownList'
         [void]$cbD.Items.AddRange($dies)
         $cbD.SelectedIndex = [math]::Max(0, [math]::Min(6, [int]$pr.Dia - 1))
-        $cbD.Location = New-Object System.Drawing.Point(322, $ya); $cbD.Size = New-Object System.Drawing.Size(96, 24)
+        $cbD.Location = New-Object System.Drawing.Point(312, $ya); $cbD.Size = New-Object System.Drawing.Size(88, 24)
         # El dia de la setmana nomes compta "cada N setmanes" (l'ultim de la llista).
         $cbD.Enabled = ($cbU.SelectedIndex -eq 2)
         $cbU.add_SelectedIndexChanged({ $cbD.Enabled = ($cbU.SelectedIndex -eq 2) }.GetNewClosure())
@@ -284,12 +295,25 @@ function Invoke-ConfiguracioScreen {
         $dt.Format = 'Custom'; $dt.CustomFormat = 'HH:mm'; $dt.ShowUpDown = $true
         $hm = ([string]$pr.Hora).Split(':')
         $dt.Value = (Get-Date).Date.AddHours([int]$hm[0]).AddMinutes([int]$hm[1])
-        $dt.Location = New-Object System.Drawing.Point(422, $ya); $dt.Size = New-Object System.Drawing.Size(76, 24)
+        $dt.Location = New-Object System.Drawing.Point(404, $ya); $dt.Size = New-Object System.Drawing.Size(70, 24)
         $c.Cada = $nud; $c.Unitat = $cbU; $c.Dia = $cbD; $c.Hora = $dt
         [void]$grpAuto.Controls.Add($nud); [void]$grpAuto.Controls.Add($cbU); [void]$grpAuto.Controls.Add($cbD); [void]$grpAuto.Controls.Add($dt)
         $autoCtl[$k] = $c
         $ya += 30
     }
+    # Els minuts fins a tornar a preguntar: un sol valor per a tots (l'usuari).
+    $lblMin = New-Object System.Windows.Forms.Label
+    $lblMin.Text = ("Amb av" + [char]0x00ED + "s, si respons que encara no, torna a preguntar al cap de")
+    $lblMin.Location = New-Object System.Drawing.Point(12, ($ya + 6)); $lblMin.Size = New-Object System.Drawing.Size(392, 20)
+    $nudMin = New-Object System.Windows.Forms.NumericUpDown
+    $nudMin.Minimum = 1; $nudMin.Maximum = $Script:AvisAbansMinutsMax; $nudMin.TextAlign = 'Right'
+    $nudMin.Value = [int](Get-AvisAbansMinuts $current)
+    $nudMin.Location = New-Object System.Drawing.Point(404, ($ya + 3)); $nudMin.Size = New-Object System.Drawing.Size(50, 24)
+    $lblMin2 = New-Object System.Windows.Forms.Label
+    $lblMin2.Text = 'min'
+    $lblMin2.Location = New-Object System.Drawing.Point(458, ($ya + 6)); $lblMin2.Size = New-Object System.Drawing.Size(40, 20)
+    [void]$grpAuto.Controls.Add($lblMin); [void]$grpAuto.Controls.Add($nudMin); [void]$grpAuto.Controls.Add($lblMin2)
+    $ya += 30
     $lblAutoNota = New-Object System.Windows.Forms.Label
     $lblAutoNota.Text = ("Per hores, l'hora es des de quan es compten (cada 4 hores des de les 13:00: 13, 17, 21...). " +
         "Si a l'hora que toca el programa (o el PC) estava tancat, es fa en obrir-lo. Els recordatoris s'engeguen a la seva eina.")
@@ -357,6 +381,9 @@ function Invoke-ConfiguracioScreen {
         CopiaInformesDir = $Script:DefaultCopiaInformesDir
     }
 
+    # L'avis per defecte, capturat aqui pel mateix motiu ($Script: dins la closure).
+    $avisDefecte = @($Script:AvisAbansPerDefecte); $minDefecte = [int]$Script:AvisAbansMinutsPerDefecte
+
     # Els valors amb que s'ha obert la pantalla: si no se'n toca cap, no cal reiniciar.
     $inicials = @{
         InformesDir = $effInformesDir; ActivitatsDir = $effActivitatsDir; OutputDir = $effOutputDir
@@ -378,7 +405,9 @@ function Invoke-ConfiguracioScreen {
             $c.Dia.SelectedIndex = [math]::Max(0, [int]$d.Dia - 1)
             $hm = ([string]$d.Hora).Split(':')
             $c.Hora.Value = (Get-Date).Date.AddHours([int]$hm[0]).AddMinutes([int]$hm[1])
+            if ($null -ne $c.Avis) { $c.Avis.Checked = ($avisDefecte -contains $k) }
         }
+        $nudMin.Value = $minDefecte
     }.GetNewClosure())
 
     $btnTancar.add_Click({ $form.Close() }.GetNewClosure())
@@ -402,6 +431,11 @@ function Invoke-ConfiguracioScreen {
         }
         $autoSet = ConvertTo-AutomatismesSettings $progs
         if ($autoSet.Count -gt 0) { $overrides['Automatismes'] = $autoSet }
+        # L'avis abans de cada automatisme i els minuts (AvisAbansAuto.ps1).
+        $avis = [ordered]@{}
+        foreach ($k in @($autoCtl.Keys)) { if ($null -ne $autoCtl[$k].Avis) { $avis[$k] = [bool]$autoCtl[$k].Avis.Checked } }
+        $overrides['AvisAbansAuto'] = $avis
+        $overrides['AvisAbansMinuts'] = [int]$nudMin.Value
         # Aquest "Desar" reescriu settings.json sencer: la via dels correus i
         # el remitent hi han de ser, si no es perdrien. Es llegeixen ARA: s'han
         # pogut canviar a la finestra del correu amb aquesta oberta.

@@ -45,7 +45,7 @@ function Invoke-PlanolAutoSiToca {
     $est = _PlanolAutoEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (_PlanolAutoToca (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-PlanolAuto)
+    return (Invoke-AutoConfirmat 'planol' { Start-PlanolAuto })
 }
 
 Register-ProgramacioAuto 'planol' ('Pl' + [char]0x00E0 + 'nol activitats') 1 'setmanes' 1

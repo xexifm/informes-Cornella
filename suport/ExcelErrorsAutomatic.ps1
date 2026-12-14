@@ -53,7 +53,7 @@ function Invoke-ExcelErrorsAutoSiToca {
     $est = _ExAutoEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (Test-ProgramacioToca 'excelerrors' (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-ExcelErrorsAuto)
+    return (Invoke-AutoConfirmat 'excelerrors' { Start-ExcelErrorsAuto })
 }
 
 Register-ProgramacioAuto 'excelerrors' 'Excel Errors' 2 'setmanes' 1

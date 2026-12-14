@@ -409,7 +409,7 @@ function Invoke-CopiaAutoSiToca {
     $est = _CopiaInformesEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (_CopiaAutoToca (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-CopiaInformesAuto)
+    return (Invoke-AutoConfirmat 'copiarinformes' { Start-CopiaInformesAuto })
 }
 
 # L'interruptor A/M de la rajola (ModeAutomatic.ps1: el registre) i la seva

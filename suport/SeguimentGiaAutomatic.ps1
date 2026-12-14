@@ -63,7 +63,7 @@ function Invoke-SeguimentAutoSiToca {
     $est = _SgAutoEstat
     if (-not [bool]$est['auto']) { return $false }
     if (-not (Test-ProgramacioToca 'seguimentgia' (Get-Date) $est['auto_el'])) { return $false }
-    return (Start-SeguimentAuto)
+    return (Invoke-AutoConfirmat 'seguimentgia' { Start-SeguimentAuto })
 }
 
 # ----------------------------------------------------------------------------

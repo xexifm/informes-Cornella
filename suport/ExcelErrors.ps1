@@ -164,11 +164,6 @@ function _ExErr([string]$tipus, [string]$camp, [string]$valor, [string]$detall) 
 # $aforament: el de la fulla Recreatives. Aforament 0 = restauracio sense
 # public (rostisseria, pizzeria per emportar): FORA del Decret 112/2010, encara
 # que sigui 561 (_SensePublic).
-# Un APARCAMENT: l'apartat 12.46 (o 12,46). No pas 112.46 ni 12.460. PURA.
-function _ExEsAparcament([string]$apartat) {
-    return [bool](([string]$apartat).Trim() -match '(^|[^\d.,])12[.,]46($|\D)')
-}
-
 function _ExEsD112([string]$annex, [string]$apartat, [string]$aforament = '') {
     if (_SensePublic $aforament) { return $false }
     if ([bool](_ControlPeriodicClassify '' $apartat).Is561) { return $true }
@@ -283,10 +278,11 @@ function Get-ExcelErrorsFila($f, $col) {
     # ELS APARCAMENTS (apartat 12.46) NO TENEN CONTROL PERIODIC (l'usuari,
     # desembre 2026: "no consideris cap error respecte els controls periodics
     # dels aparcaments"). Cap dels tres errors: ni el Proper CP previst o la
-    # periodicitat buits, ni la periodicitat de l'annex III. Primer nomes se'ls
-    # va treure el de l'annex III, i l'usuari ho va corregir.
-    $aparc = _ExEsAparcament $apart
-    if ($cl.Qualifies -and -not $aparc) {
+    # periodicitat buits (ja no son Qualifies), ni la periodicitat de l'annex
+    # III. Primer nomes se'ls va treure el de l'annex III, i l'usuari ho va
+    # corregir.
+    $aparc = [bool]$cl.Aparcament
+    if ($cl.Qualifies) {
         $quin = (@($(if ($cl.IsII) { 'annex II' }), $(if ($cl.IsIII) { 'annex III' }), $(if ($cl.Is561) { 'apartat 561' })) | Where-Object { $_ }) -join ', '
         if ((& $hi 'PROPER') -and (& $v 'PROPER') -eq '') { [void]$out.Add((_ExErr 'control_periodic' 'Proper CP previst' '' ("buit, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
         # L'annex III i el Decret 112 tenen la seva regla (a sota): no es diu

@@ -200,6 +200,7 @@ el resum:
 | `PlanolAutomatic.ps1` · `PlanolAuto.ps1` | el mode automàtic (setmanal) del *Plànol activitats*: registre i quan toca / la passada en procés a part (genera i puja `Dades/planol.html`) |
 | `ModeAutomatic.ps1` | el comú dels interruptors A/M: quan toca, l'estat, el registre de diagnòstic, el procés a part, el mutex, el **registre `$Script:ModesAuto`** que recorre el menú i les **programacions** (`Register-ProgramacioAuto`, `Get-ProgramacioAuto`, `Test-ProgramacioToca`: cada N hores / dies / setmanes + dia + hora, configurables a ⚙ *Configuració → Automatismes*, `Automatismes` dels settings) |
 | `SegonPla.ps1` | `Start-ScriptSegonPla` |
+| `AvisAbansAuto.ps1` | l'**avís abans d'enviar** (desembre 2026): un automatisme amb avís (`Invoke-AutoConfirmat` al seu `SiToca`) no es llança fins que l'usuari confirma que la base del GIA està al dia; s'enganxa al rellotge pels ganxos `$Script:RellotgeGanxos` (`ModeAutomatic.ps1`), no amb crides des de `Safata.ps1` (cicle). Vegeu `documentacio/eines.md` |
 | `Safata.ps1` | el programa **RESIDENT** (desembre 2026): la icona de la safata, el repòs amb els automatismes i què vol dir «tancar» (vegeu més avall) |
 | `CatalegFavorits.ps1` | els requeriments **FAVORITS** (desembre 2026): el vermell i el clic dret a les pantalles de tria, i escriure-ho al catàleg (vegeu «Els requeriments FAVORITS») |
 | `ComprovaActualitzacio.ps1` | en obrir el menú, mira a GitHub si hi ha una actualització i pregunta si es fa (vegeu «L'avís d'actualització») |
@@ -239,7 +240,7 @@ només fa servir el codi nou no simplifica res.
 | llegir o desar **JSON** | `Read-JsonFile` / `Write-JsonFile` (atòmic, sense BOM) i `ConvertTo-Mapa` per passar-lo a hashtable (`Json.ps1`). **Una base que no es pot perdre** (`informes-db.json`, `contactes-db.json`): `Read-JsonFileStrict` (llança si hi és i no es pot llegir: mai una base nova en silenci) i `Backup-JsonFile` abans de desar (les 5 últimes `.bak`) |
 | una **carpeta** dins de `local/` | una clau nova a `Get-LocalSubdir` (`Migracio.ps1`), no un `Join-Path` a mà |
 | una **preferència** d'aquest PC | `Load-AppSettings` / `Save-AppSettings` (`Settings.ps1`) |
-| un **automatisme** nou (interruptor A/M) | `Register-ProgramacioAuto` (surt sol a *Configuració → Automatismes*) + una entrada a `$Script:ModesAuto` + `Interruptor = $true` a la rajola; quan toca, **només** `Test-ProgramacioToca` (mai una hora escrita a mà) |
+| un **automatisme** nou (interruptor A/M) | `Register-ProgramacioAuto` (surt sol a *Configuració → Automatismes*) + una entrada a `$Script:ModesAuto` + `Interruptor = $true` a la rajola; quan toca, **només** `Test-ProgramacioToca` (mai una hora escrita a mà); el llançament del `SiToca`, dins d'`Invoke-AutoConfirmat` (hi ha guard) |
 | una **dada d'una llicència** que s'ha de recordar | la fitxa de `LlicenciaDb.ps1` (`ConvertTo-LlicenciaRecord` / `Restore-LlicenciaState`) |
 | un **catàleg** o un text editable | el format estàndard de `CatalegJson.ps1` a `ESTRUCTURALS/`; les conclusions, a `0 CONCLUSIONS.json` |
 | una **funció pura** nova | proves a l'àrea que toca de `tests/proves/` (i una àrea nova, a la llista de `run-tests.ps1`) |
