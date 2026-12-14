@@ -1,8 +1,8 @@
 {
-    "GeneratedAt":  "2026-12-10T14:02:52.7500590+01:00",
-    "Font":  "ExportacioActivitats_20261209.xls",
-    "SourceDate":  "2026-12-09",
-    "Comptador":  13,
+    "GeneratedAt":  "2026-12-14T13:55:37.1467373+01:00",
+    "Font":  "ExportacioActivitats_20261214.xls",
+    "SourceDate":  "2026-12-14",
+    "Comptador":  15,
     "Activitats":  [
                        {
                            "id":  "1438",
@@ -40,6 +40,20 @@
                            "lon":  2.0760304512808609
                        },
                        {
+                           "id":  "467",
+                           "activitat":  "BAR",
+                           "adreca":  "C DOCTOR FERRAN 4",
+                           "lat":  41.362019466492427,
+                           "lon":  2.0738401630712091
+                       },
+                       {
+                           "id":  "410",
+                           "activitat":  "FERRETERIA",
+                           "adreca":  "C DOCTOR MARTI I JULIA 49",
+                           "lat":  41.353749403715362,
+                           "lon":  2.0664846308834095
+                       },
+                       {
                            "id":  "364",
                            "activitat":  "GIMNÀS",
                            "adreca":  "AV FAMA 12",
@@ -61,18 +75,18 @@
                            "lon":  2.0681125997587322
                        },
                        {
+                           "id":  "272",
+                           "activitat":  "BUGADERIA AUTOSERVEI",
+                           "adreca":  "C MARIA BENLLIURE 32",
+                           "lat":  41.364084400984083,
+                           "lon":  2.0727503650710344
+                       },
+                       {
                            "id":  "200",
                            "activitat":  "RESTAURANT",
                            "adreca":  "C PIUS XII 1",
                            "lat":  41.3560836626998,
                            "lon":  2.0696382961527249
-                       },
-                       {
-                           "id":  "186",
-                           "activitat":  "BAR MUSICAL",
-                           "adreca":  "C DELICIES (LES) 6",
-                           "lat":  41.359532453545,
-                           "lon":  2.0745858143859648
                        },
                        {
                            "id":  "122",
