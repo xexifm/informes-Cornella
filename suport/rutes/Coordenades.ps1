@@ -213,10 +213,10 @@ function Get-RegistresApilats($records) {
         $k = Get-ClauCoord ([double]$r.UtmX) ([double]$r.UtmY)
         if ($comptes.ContainsKey($k)) { $comptes[$k] = $comptes[$k] + 1 } else { $comptes[$k] = 1 }
     }
-    $out = @()
+    $out = [System.Collections.Generic.List[object]]::new()
     foreach ($r in $arr) {
         $k = Get-ClauCoord ([double]$r.UtmX) ([double]$r.UtmY)
-        if ($comptes[$k] -gt 1) { $out += $r }
+        if ($comptes[$k] -gt 1) { [void]$out.Add($r) }
     }
     return @($out)
 }
@@ -483,9 +483,9 @@ function Read-CoordenadesFromExcel($excelFile) {
 
         $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1)
 
-        $registres = @()
+        $registres = [System.Collections.Generic.List[object]]::new()
         $senseCoord = 0
-        $impossibles = @()
+        $impossibles = [System.Collections.Generic.List[object]]::new()
         for ($r = 2; $r -le $rows; $r++) {
             $idCell = if ($colId -ge 1 -and $colId -le $cols) { $data[$r, $colId] } else { $null }
             $id = Get-IdDeCella $idCell
@@ -502,7 +502,7 @@ function Read-CoordenadesFromExcel($excelFile) {
             # mil). Si es colessin, el mapa s'estiraria fins a l'Atlantic i
             # la resta de punts quedarien tots en un pixel.
             if (-not (Test-CoordPlausible $x $y)) {
-                $impossibles += [pscustomobject]@{ Id = $id; X = $x; Y = $y; Adreca = (Format-EmpAddress (& $get $r $colVia) $carrerRaw $numeroRaw '') }
+                [void]$impossibles.Add([pscustomobject]@{ Id = $id; X = $x; Y = $y; Adreca = (Format-EmpAddress (& $get $r $colVia) $carrerRaw $numeroRaw '') })
                 continue
             }
 
@@ -512,7 +512,7 @@ function Read-CoordenadesFromExcel($excelFile) {
                          elseif ($nomCom -ne '') { $nomCom }
                          else { $actPri }
 
-            $registres += [pscustomobject]@{
+            [void]$registres.Add([pscustomobject]@{
                 Id        = $id
                 Rc        = (& $get $r $colRc)
                 Adreca    = (Format-AdrecaSencera (Format-EmpAddress (& $get $r $colVia) $carrerRaw $numeroRaw (& $get $r $colLlet)) `
@@ -525,7 +525,7 @@ function Read-CoordenadesFromExcel($excelFile) {
                                 '' (& $get $r $colRao['Escala']) (& $get $r $colRao['Pis']) (& $get $r $colRao['Porta']))
                 UtmX      = $x
                 UtmY      = $y
-            }
+            })
         }
         return [pscustomobject]@{ Registres = @($registres); SenseCoord = $senseCoord; Impossibles = @($impossibles) }
     }
@@ -935,7 +935,7 @@ function Invoke-CoordenadesMain {
     if ($null -ne $fetC.Resultat -and $null -ne $fetC.Resultat.PSObject.Properties['Punts']) { $puntsCad = $fetC.Resultat.Punts }
 
     # 5. Muntar els punts del mapa.
-    $items = @()
+    $items = [System.Collections.Generic.List[object]]::new()
     $nAmagades = 0
     foreach ($r in $triats) {
         $rc = Get-RefcatParcel $r.Rc
@@ -944,7 +944,7 @@ function Invoke-CoordenadesMain {
         $pc = if ($rc -ne '' -and $puntsCad.ContainsKey($rc)) { $puntsCad[$rc] } else { $null }
         $it = New-ItemCoordenades $r $portals $pc
         if ($tria.AmagaCorregides -and $it.Corregida) { $nAmagades++; continue }
-        $items += $it
+        [void]$items.Add($it)
     }
     if ($items.Count -eq 0) {
         Show-EinaInfo "Totes les activitats triades ja estan corregides (no tenen el punt del Cadastre)." 'Coordenades' 'Information'
@@ -954,19 +954,19 @@ function Invoke-CoordenadesMain {
     # 5b. TOTS els portals de les parcel.les consultades, per pintar-los al mapa
     # amb el seu numero (com al planol del Cadastre). Ja els tenim demanats: fins
     # ara se'n feia servir un i la resta es llencaven.
-    $portalsMapa = @()
+    $portalsMapa = [System.Collections.Generic.List[object]]::new()
     foreach ($rc in @($portalsPerRc.Keys)) {
         foreach ($p in @($portalsPerRc[$rc])) {
             if ($null -eq $p) { continue }
             $px = [double]$p.X; $py = [double]$p.Y
             if (-not (Test-CoordPlausible $px $py)) { continue }
             $ll = Convert-UtmToLatLon $px $py 31 $true
-            $portalsMapa += [pscustomobject]@{
+            [void]$portalsMapa.Add([pscustomobject]@{
                 Numero = [string]$p.Numero
                 Via    = [string]$p.Via
                 Lat    = $ll.Lat
                 Lon    = $ll.Lon
-            }
+            })
         }
     }
 

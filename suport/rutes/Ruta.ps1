@@ -447,16 +447,16 @@ function ConvertFrom-OsrmTrip($resp, [int]$count) {
     $order = @($pairs | Sort-Object Visit | ForEach-Object { $_.Input })
 
     # Geometria GeoJSON: coordenades [lon,lat] -> [lat,lon] per a Leaflet.
-    $geom = @()
+    $geom = [System.Collections.Generic.List[object]]::new()
     if ($trip.geometry -and $trip.geometry.coordinates) {
         foreach ($c in $trip.geometry.coordinates) {
-            $geom += ,@([double]$c[1], [double]$c[0])
+            [void]$geom.Add(@([double]$c[1], [double]$c[0]))
         }
     }
 
     return [pscustomobject]@{
         Order        = $order
-        Geometry     = $geom
+        Geometry     = @($geom)
         DistanceM    = [double]$trip.distance
         DurationS    = [double]$trip.duration
     }

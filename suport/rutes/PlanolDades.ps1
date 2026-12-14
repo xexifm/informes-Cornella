@@ -177,13 +177,13 @@ function ConvertFrom-FullaEstabliments($data, [int]$rows, $headers) {
     if ($c.Rc -lt 1 -or $c.Act -lt 1) {
         throw "La fulla d'establiments no te les columnes 'Ref. cadastral' i 'ID Activitat'."
     }
-    $out = @()
+    $out = [System.Collections.Generic.List[object]]::new()
     for ($r = 2; $r -le $rows; $r++) {
         $id = Get-IdDeCella (_PlanolCel $data $r $c.Id)
         $rc = _PlanolRcNeta (_PlanolCel $data $r $c.Rc)
         if ($id -eq '' -and $rc -eq '') { continue }
         $buitTxt = _NormalitzaText (_PlanolValor (_PlanolCel $data $r $c.Buit))
-        $out += [pscustomobject]@{
+        [void]$out.Add([pscustomobject]@{
             IdEst       = $id
             Rc          = $rc
             IdActivitat = Get-IdDeCella (_PlanolCel $data $r $c.Act)
@@ -199,7 +199,7 @@ function ConvertFrom-FullaEstabliments($data, [int]$rows, $headers) {
             Carrer = _PlanolValor (_PlanolCel $data $r $c.Carrer)
             Numero = _PlanolValor (_PlanolCel $data $r $c.Num)
             Adreca = Format-EmpAddress (_PlanolValor (_PlanolCel $data $r $c.Via)) (_PlanolValor (_PlanolCel $data $r $c.Carrer)) (_PlanolValor (_PlanolCel $data $r $c.Num)) (_PlanolValor (_PlanolCel $data $r $c.Lletra))
-        }
+        })
     }
     return @($out)
 }
@@ -651,13 +651,13 @@ function Get-GrupsParceles($parceles, $geometries) {
         if (-not $grups.Contains($r)) { $grups[$r] = New-Object System.Collections.Generic.List[int] }
         $grups[$r].Add($i)
     }
-    $out = @()
+    $out = [System.Collections.Generic.List[object]]::new()
     foreach ($r in @($grups.Keys)) {
         $ix = $grups[$r]
         $membres = @($ix | ForEach-Object { $llista[$_] })
         $polys = @($ix | ForEach-Object { @($polysDe[$_]) })
         if ($ix.Count -gt 1) { $polys = @((Join-Poligons $polys).Polys) }
-        $out += [pscustomobject]@{ Membres = $membres; Polys = $polys }
+        [void]$out.Add([pscustomobject]@{ Membres = $membres; Polys = $polys })
     }
     return $out
 }
@@ -816,7 +816,7 @@ function ConvertTo-PlanolDadesMapa($model, $geometries, $portals = $null, $punts
     if ($null -eq $geometries) { $geometries = @{} }
     if ($null -eq $portals) { $portals = @{} }
     if ($null -eq $punts) { $punts = @{} }
-    $out = @()
+    $out = [System.Collections.Generic.List[object]]::new()
     $grups = @(Get-GrupsParceles @($model.Parceles) $geometries)
     $cases = Get-CasesActivitats $grups
     for ($gi = 0; $gi -lt $grups.Count; $gi++) {
@@ -888,7 +888,7 @@ function ConvertTo-PlanolDadesMapa($model, $geometries, $portals = $null, $punts
         if ($rcs.Count -gt 1) { $o['rcs'] = $rcs }
         $pa = @(Get-AdrecesCadastre $portals $rcs)
         if ($pa.Count -gt 0) { $o['pa'] = $pa }
-        $out += $o
+        [void]$out.Add($o)
     }
     return @($out)
 }
