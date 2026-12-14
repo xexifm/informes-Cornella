@@ -97,7 +97,8 @@ tall mecànic com els altres, però la regla és preguntar abans de tocar la
 signatura, i les sis rondes de diagnòstic de `signatura-pdf.md` aconsellen fer-ho
 en un moment tranquil i provar-ho al PC.
 
-### 3.3 Joc de proves compartit del format de catàleg PC ↔ mòbil (benefici mitjà, risc baix) — **proposat**
+### 3.3 Joc de proves compartit del format de catàleg PC ↔ mòbil (benefici mitjà, risc baix) — **fet** (desembre 2026)
+Fet d'una altra manera que la proposada: en lloc d'un fitxer d'entrades i sortides, el catàleg REQ1 sencer passa pels dos motors amb Node (`08-correu-format.ps1`). El text original:
 El format (`[CAMP:]`, `[OPCIO:]`, `**`, `//`, `[[URL]]`) està escrit dues vegades:
 `Camps.ps1`/`CatalegJson.ps1` (PowerShell) i `docs/app.js` (1.201 l.). No es pot
 fer una sola implementació, però sí un `docs/dades/proves-format.json` amb
@@ -218,8 +219,8 @@ d'estil; i les de compatibilitat contra el perfil de **Windows PowerShell 5.1**)
    codi: és una opció de seguretat del compte d'EmailJS.
 5. **`Select-Mode` (837 línies)**: no partir-lo per partir. Només si s'hi ha de
    tocar alguna cosa gran, separar-ne el pintat de les rajoles i el rellotge.
-6. Les propostes 3.2 (PdfSignar) i 3.3 (proves creuades PC ↔ mòbil de
-   `docs/app.js`) segueixen pendents i igual de vàlides.
+6. **Fetes** (desembre 2026): les propostes 3.2 (PdfSignar) i 3.3 (proves creuades PC ↔ mòbil de
+   `docs/app.js`).
 
 ## 7. Història: el codi clonat i els fitxers mal posats (setembre 2026)
 

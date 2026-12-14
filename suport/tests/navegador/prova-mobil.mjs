@@ -65,6 +65,10 @@ try {
   await ctx.route('**/dades/cataleg-REQ1.json', async (r) => {
     const resp = await r.fetch();
     const c = await resp.json();
+    // Primer es treuen les marques que l'usuari ja hi te (en te moltes i
+    // canvien): la prova ha de saber exactament quines n'hi ha.
+    const treu = (x) => { if (x && typeof x === 'object') { delete x.Favorit; Object.values(x).forEach(treu); } };
+    treu(c);
     c.Sections[0].Favorit = true;
     const it = c.Sections[0].Items.find((x) => x.Kind === 'item');
     it.Favorit = true;

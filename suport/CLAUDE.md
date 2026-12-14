@@ -283,22 +283,18 @@ d'inici, el plànol llegit del Drive i el «Fer informe». Serveix `docs/` amb u
 servidor local i canvia `drive.js` per un doble (el de debò demana el compte de
 Google).
 
-**I una cosa que cal saber de `docs/app.js`, perquè no se sàpiga per sorpresa:**
-diu que «replica EXACTAMENT» la lògica del PC, i la xarxa que ho vigila **no és
-la mateixa** que la de `correu.js`:
+**`docs/app.js` diu que «replica EXACTAMENT» la lògica del PC, i des del
+desembre de 2026 es comprova de debò**, com `correu.js`:
 
 | | com es comprova |
 |---|---|
-| `docs/correu.js` (275 l.) | **paritat de debò**: la mateixa selecció de REQ1 pels dos motors i es compara **caràcter a caràcter** (`04-correu.ps1`) |
-| `docs/app.js` (1.167 l.) | **guards TEXTUALS** (`$appJs.Contains('…')`, `06-guards.ps1`): comproven que una línia **hi és**, no que els dos motors **diguin el mateix** |
+| `docs/correu.js` | la mateixa selecció de REQ1 pels dos motors i es compara **caràcter a caràcter** (`08-correu-format.ps1`) |
+| `docs/app.js` | **prova creuada** (`08-correu-format.ps1`, «El MOBIL munta la SELECCIO i els CAMPS com el PC»): REQ1 sencer pels dos costats, i es compara la selecció que surt d'unes claus, els camps de **cada** punt (nom, tipus, opcions, per defecte) i el text un cop omplerts. Validada injectant tres defectes. A més, els guards textuals de `06-guards.ps1` |
 
-O sigui que **el fitxer gros té la xarxa fluixa**, i és el que decideix què va
-dins del paquet que el PC converteix en `.docx`. Els guards textuals hi són
-perquè van néixer d'uns defectes concrets i cadascun en vigila un; el que falta
-és la comparació creuada. Si algun dia hi toques de debò, el camí és el de
-`correu.js`: passar la mateixa entrada pels dos i comparar la sortida.
-Mentrestant, `docs/` **ja té sostre de mida** (1.200 línies, amb `app.js` com a
-excepció a 1.250) perquè no creixi sense que ningú se'n miri.
+Perquè Node el pugui carregar, `app.js` exporta aquestes funcions pures al final
+(`module.exports`, només si hi ha `module`: al navegador no fa res). Si n'afegeixes
+una que el PC també té, afegeix-la a l'export i a la prova. `docs/` té sostre de
+mida (1.200 línies, amb `app.js` com a excepció a 1.250).
 
 **Els fitxers d'or** (`tests/dades/emit-*.txt`) són la xarxa del motor de
 composició. Després d'un canvi **volgut** es refan amb

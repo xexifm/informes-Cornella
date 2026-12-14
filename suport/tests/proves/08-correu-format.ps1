@@ -282,3 +282,125 @@ fs.writeFileSync(process.argv[5], JSON.stringify({
         Assert $false ('creuat: la prova ha petat: ' + $_.Exception.Message)
     }
 }
+
+Write-Host "`n--- El MOBIL munta la SELECCIO i els CAMPS com el PC (docs/app.js, prova creuada amb Node) ---"
+# PER QUE (auditoria de desembre 2026). app.js diu que "replica EXACTAMENT" la
+# logica del PC, i fins ara nomes ho vigilaven guards TEXTUALS (que una linia hi
+# es). Aqui el cataleg REQ1 sencer passa pels dos motors i es compara el que
+# decideix que va al paquet: QUINS punts surten d'unes claus, QUINS camps hi ha a
+# cada punt (nom, tipus, opcions, valor per defecte) i el text quan s'omplen.
+if ($null -eq $cfNode) {
+    Write-Host '  OMES  sense Node en aquesta maquina: la prova creuada no s''ha fet' -ForegroundColor Yellow
+} else {
+    try {
+        $mcParsed = Get-ParsedCataleg -path (Join-Path $EstructuralsDir 'REQ1.json')
+        $mcSecs = @($mcParsed.Sections)
+        # Unes claus que toquen de tot: un de cada tres punts, i el primer fill
+        # dels punts senars (punt triat amb fill, punt NO triat amb fill).
+        $mcKeys = New-Object System.Collections.ArrayList
+        foreach ($sec in $mcSecs) {
+            $k = 0
+            foreach ($el in @($sec.Items)) {
+                if ($el.Kind -eq 'subsection' -or $el.Kind -eq 'intro') { continue }
+                if (($k % 3) -eq 0) { [void]$mcKeys.Add((_ItemKey $sec.Title $el.Short)) }
+                $fills = @($el.Children)
+                if (($k % 2) -eq 1 -and $fills.Count -gt 0) { [void]$mcKeys.Add((_ItemKey $sec.Title $el.Short $fills[0].Short)) }
+                $k++
+            }
+        }
+        # El text CANONIC d'una seleccio: el mateix als dos costats.
+        $mcSelTxt = {
+            param($sel)
+            $l = New-Object System.Collections.ArrayList
+            foreach ($s in @($sel)) {
+                [void]$l.Add('S|' + [string]$s.Title)
+                foreach ($i in @($s.Items)) {
+                    [void]$l.Add('I|' + [string]$i.Kind + '|' + [string]$i.Short + '|' + ([string]([bool]$i.Selected)).ToLower() + '|' + ((@($i.BodyLines) | ForEach-Object { [string]$_ }) -join '~'))
+                    foreach ($c in @($i.Children)) { [void]$l.Add('C|' + [string]$c.Short + '|' + ((@($c.BodyLines) | ForEach-Object { [string]$_ }) -join '~')) }
+                }
+            }
+            return ($l -join "`n")
+        }
+        $mcSelPc = & $mcSelTxt (Build-SelectionFromKeys $mcSecs @($mcKeys))
+        # ELS CAMPS DE CADA NODE (punt i fill) i el text omplert.
+        $mcCampsPc = New-Object System.Collections.ArrayList
+        $mcOmplertPc = New-Object System.Collections.ArrayList
+        $mcNodes = New-Object System.Collections.ArrayList
+        foreach ($sec in $mcSecs) {
+            foreach ($el in @($sec.Items)) {
+                if ($el.Kind -eq 'subsection') { continue }
+                [void]$mcNodes.Add($el)
+                foreach ($c in @($el.Children)) { [void]$mcNodes.Add($c) }
+            }
+        }
+        foreach ($n in $mcNodes) {
+            $f = [ordered]@{}
+            _AddFieldsFromText $f (@($n.BodyLines) -join [char]10)
+            $desc = @($f.Values | ForEach-Object { [string]$_.Name + ':' + [string]$_.Type + ':' + [string]$_.Hint + ':' + [string]$_.Value + ':' + ((@($_.Options) | ForEach-Object { [string]$_ }) -join '|') } | Sort-Object)
+            [void]$mcCampsPc.Add(($desc -join ' ; '))
+            # Omplir: els desplegables amb la DARRERA opcio (no la de defecte) i
+            # els camps amb un text que porta el nom.
+            foreach ($nom in @($f.Keys)) {
+                $ff = $f[$nom]
+                $ff.Value = if ($ff.Type -eq 'choice') { if (@($ff.Options).Count -gt 0) { [string]@($ff.Options)[-1] } else { '' } } else { 'VAL_' + $nom }
+            }
+            [void]$mcOmplertPc.Add(((Apply-FieldsToLines @($n.BodyLines) $f) -join '~'))
+        }
+        $mcTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('mobil-creuat-' + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $mcTmp -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $mcTmp 'in.json'), (([ordered]@{ Cat = [ordered]@{ Sections = $mcSecs }; Keys = @($mcKeys); Nodes = @($mcNodes) } | ConvertTo-Json -Depth 14)), (New-Object System.Text.UTF8Encoding($false)))
+        $mcJs = @"
+global.Correu = require(process.argv[3]);
+var A = require(process.argv[2]), fs = require('fs');
+var inp = JSON.parse(fs.readFileSync(process.argv[4], 'utf8'));
+function arr(x) { return x == null ? [] : (Array.isArray(x) ? x : [x]); }
+var cat = { Sections: arr(inp.Cat.Sections).map(function (s) { return { Title: s.Title, Items: arr(s.Items).map(function (i) {
+  return { Kind: i.Kind, Short: i.Short, BodyLines: arr(i.BodyLines),
+           Children: arr(i.Children).map(function (c) { return { Kind: c.Kind, Short: c.Short, BodyLines: arr(c.BodyLines) }; }) }; }) }; }) };
+var sel = A.reconstructSelection(cat, new Set(arr(inp.Keys)));
+var l = [];
+sel.forEach(function (s) { l.push('S|' + s.Title); s.Items.forEach(function (i) {
+  l.push('I|' + i.Kind + '|' + i.Short + '|' + (!!i.Selected) + '|' + arr(i.BodyLines).join('~'));
+  arr(i.Children).forEach(function (c) { l.push('C|' + c.Short + '|' + arr(c.BodyLines).join('~')); }); }); });
+// Els camps com els recull la pantalla: segmentRichText(richTextOf(node)) i el
+// valor per defecte d'ensureFieldValue (la primera opcio, o buit).
+var camps = [], omplert = [];
+arr(inp.Nodes).forEach(function (n) {
+  n = { BodyLines: arr(n.BodyLines) };
+  var vist = {}, d = [], vals = {};
+  A.segmentRichText(A.richTextOf(n)).forEach(function (sg) {
+    if (sg.kind === 'text' || !sg.name || vist[sg.name]) return;
+    vist[sg.name] = true;
+    var opts = arr(sg.options), tipus = sg.kind === 'opcio' ? 'choice' : 'text';
+    d.push(sg.name + ':' + tipus + ':' + (sg.hint || '') + ':' + (tipus === 'choice' && opts.length ? opts[0] : '') + ':' + opts.join('|'));
+    vals[sg.name] = tipus === 'choice' ? (opts.length ? opts[opts.length - 1] : '') : 'VAL_' + sg.name;
+  });
+  d.sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
+  camps.push(d.join(' ; '));
+  omplert.push(A.applyFieldsToLines(n.BodyLines, vals).join('~'));
+});
+fs.writeFileSync(process.argv[5], JSON.stringify({ sel: l.join('\n'), camps: camps, omplert: omplert }));
+"@
+        [System.IO.File]::WriteAllText((Join-Path $mcTmp 't.js'), $mcJs, (New-Object System.Text.UTF8Encoding($false)))
+        & $cfNode.Source (Join-Path $mcTmp 't.js') (Join-Path $cfRoot (Join-Path 'docs' 'app.js')) (Join-Path $cfRoot (Join-Path 'docs' 'correu.js')) (Join-Path $mcTmp 'in.json') (Join-Path $mcTmp 'out.json')
+        $mcOut = [System.IO.File]::ReadAllText((Join-Path $mcTmp 'out.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
+        Assert ($mcKeys.Count -gt 50) ('mobil creuat: les claus toquen tot el cataleg (' + $mcKeys.Count + ')')
+        AssertEq ([string]$mcOut.sel) $mcSelPc 'mobil creuat: les mateixes claus donen la MATEIXA seleccio al mobil i al PC'
+        $mcJsCamps = @($mcOut.camps); $mcJsOmp = @($mcOut.omplert)
+        AssertEq $mcJsCamps.Count $mcCampsPc.Count 'mobil creuat: els dos costats han mirat els mateixos punts'
+        $mcAmbCamps = 0; $mcDifC = New-Object System.Collections.ArrayList; $mcDifO = New-Object System.Collections.ArrayList
+        for ($i = 0; $i -lt [Math]::Min($mcJsCamps.Count, $mcCampsPc.Count); $i++) {
+            if ([string]$mcCampsPc[$i] -ne '') { $mcAmbCamps++ }
+            if ([string]$mcJsCamps[$i] -ne [string]$mcCampsPc[$i]) { [void]$mcDifC.Add(('[' + @($mcNodes)[$i].Short + '] PC: ' + $mcCampsPc[$i] + ' / mobil: ' + $mcJsCamps[$i])) }
+            if ([string]$mcJsOmp[$i] -ne [string]$mcOmplertPc[$i]) { [void]$mcDifO.Add(('[' + @($mcNodes)[$i].Short + '] PC: ' + $mcOmplertPc[$i] + ' / mobil: ' + $mcJsOmp[$i])) }
+        }
+        Assert ($mcAmbCamps -gt 5) ('mobil creuat: hi ha punts amb camps per comparar (' + $mcAmbCamps + ')')
+        foreach ($d in @($mcDifC | Select-Object -First 3)) { Write-Host ('    ' + $d) }
+        AssertEq $mcDifC.Count 0 'mobil creuat: a CADA punt, els mateixos camps (nom, tipus, opcions, per defecte)'
+        foreach ($d in @($mcDifO | Select-Object -First 3)) { Write-Host ('    ' + $d) }
+        AssertEq $mcDifO.Count 0 'mobil creuat: a CADA punt, el mateix text un cop omplerts els camps'
+        Remove-Item -LiteralPath $mcTmp -Recurse -Force -ErrorAction SilentlyContinue
+    } catch {
+        Assert $false ('mobil creuat: la prova ha petat: ' + $_.Exception.Message + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')')
+    }
+}

@@ -56,31 +56,9 @@
     return { name: name, options: opts };
   }
 
-  // _AddFieldsFromText: afegeix camps detectats (sense duplicar) a fields/order.
-  function addFieldsFromText(fields, order, text) {
-    if (!text) return;
-    var m;
-    RE_CAMP.lastIndex = 0;
-    while ((m = RE_CAMP.exec(text)) !== null) {
-      var raw = m[1].trim();
-      var name = raw, hint = "";
-      var p = raw.indexOf("(");
-      if (p >= 0) { name = raw.substring(0, p).trim(); hint = raw.substring(p).trim().replace(/^\(/, "").replace(/\)$/, ""); }
-      if (!fields[name]) { fields[name] = { name: name, type: "text", hint: hint, options: [], value: "" }; order.push(name); }
-    }
-    RE_OPCIO.lastIndex = 0;
-    while ((m = RE_OPCIO.exec(text)) !== null) {
-      var parsed = parseOpcio(m[1]);
-      if (!parsed.name) continue;
-      if (!fields[parsed.name]) {
-        fields[parsed.name] = {
-          name: parsed.name, type: "choice", hint: "",
-          options: parsed.options, value: parsed.options.length ? parsed.options[0] : ""
-        };
-        order.push(parsed.name);
-      }
-    }
-  }
+  // (El detector de camps del PC, _AddFieldsFromText, no te copia aqui: la
+  // pantalla els treu de segmentRichText. La prova creuada de
+  // 08-correu-format.ps1 comprova que tots dos en troben els mateixos.)
 
   // Apply-Fields: substitueix [OPCIO:] i [CAMP:] pels valors.
   function applyFields(text, values) {
@@ -1202,6 +1180,19 @@
     if (entrar === "deficiencies") prep = carregarCataleg().then(muntarDeficiencies);
     else if (entrar === "conclusions") muntarConclusions();
     prep.then(function () { anarA(ant); });
+  }
+
+  // PROVA CREUADA AMB EL PC (suport/tests/proves/08-correu-format.ps1): en Node
+  // no hi ha 'document', i la suite hi carrega aquest fitxer per comparar la
+  // seleccio, els camps i el resultat d'omplir-los amb els del PC. Al navegador
+  // 'module' no existeix i aquest bloc no fa res.
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      itemKey: itemKey, reconstructSelection: reconstructSelection,
+      segmentRichText: segmentRichText, richTextOf: richTextOf,
+      applyFieldsToLines: applyFieldsToLines
+    };
+    return;
   }
 
   // ------- Arrencada ----------------------------------------------------------
