@@ -74,7 +74,7 @@ function _CorreuFilaAppMobil($form, [int]$y, [int]$ampl, [int]$alt, $amplesDest,
     $btnT = & $mk 'Button' 'Editar el text' ([int]$gm.BotoText) 20 130 28
     $btnP = & $mk 'Button' 'Prompt...' ([int]$gm.Boto) 20 120 28
     _StyleSecondaryButton $btnT; _StyleSecondaryButton $btnP
-    $lq = & $mk 'Label' ("El mateix correu i el mateix text que la fila de dalt, per" + [char]0x00F2 + " l'envia l'app del m" + [char]0x00F2 + "bil. A qui va hi arriba amb Actualitzar.") 12 56 450 32
+    $lq = & $mk 'Label' ("El mateix correu i el mateix text que la fila de dalt, per" + [char]0x00F2 + " l'envia l'app del m" + [char]0x00F2 + "bil. A qui va s'hi publica sol en desar.") 12 56 450 32
     [void](& $mk 'Label' 'CCO sempre:' 476 61 92 20)
     $tbS = & $mk 'TextBox' '' 570 58 ($ampl - 28 - 570 - 16) 24
     [void](& $mk 'Label' 'CCO a triar:' 476 95 92 20)
@@ -106,9 +106,9 @@ function _CorreuCapGeometria([int]$ampl) {
     return @{ W = $w; X2 = (14 + $w + 12) }
 }
 
-# $publica: el que fa Actualitzar, per publicar a qui va el correu del mobil
-# (Configuracio hi passa Invoke-ActualitzarPrograma; aqui no es pot cridar
-# sense un cicle de dependencies).
+# $publica: el que publica a qui va el correu del mobil (Configuracio hi passa
+# Start-Publicacio, Publicacio.ps1; fins al desembre de 2026 era
+# Invoke-ActualitzarPrograma i calia actualitzar el programa sencer).
 function Show-CorreuEinesConfig([scriptblock]$publica = $null) {
     $cfg = Read-CorreuEines
     $eines = $Script:CorreuEines
@@ -371,15 +371,12 @@ function Show-CorreuEinesConfig([scriptblock]$publica = $null) {
         if (-not (& $desa)) { return }
         $txt = "Desat en aquest ordinador. Ja ho fan servir totes les eines."
         if ($st.MobText) { $txt += "`n`n" + [string]$st.MobText }
-        # A QUI VA el correu del mobil arriba a l'app amb Actualitzar (es a
-        # email-textos.json, que es publica): s'ofereix fer-ho ara.
+        # A QUI VA el correu del mobil es a email-textos.json, que l'app llegeix
+        # del GitHub: es publica sol, en segon pla.
         if ($st.MobDest -and $null -ne $publica) {
-            $rr = [System.Windows.Forms.MessageBox]::Show(($txt + "`n`nA qui va el correu del m" + [char]0x00F2 + "bil ha canviat i hi arriba amb Actualitzar. Vols actualitzar ara?"), $st.Titol, 'YesNo', 'Question')
-            $form.Close()
-            if ($rr -eq [System.Windows.Forms.DialogResult]::Yes) { & $publica }
-            return
-        }
-        if ($st.MobDest) { $txt += "`n`nA qui va el correu del m" + [char]0x00F2 + "bil hi arribar" + [char]0x00E0 + " la propera vegada que facis Actualitzar." }
+            [void](& $publica)
+            $txt += "`n`nA qui va el correu del m" + [char]0x00F2 + "bil es publica sol: a l'app hi arriba en un parell de minuts."
+        } elseif ($st.MobDest) { $txt += "`n`nA qui va el correu del m" + [char]0x00F2 + "bil hi arribar" + [char]0x00E0 + " la propera vegada que es publiqui." }
         [System.Windows.Forms.MessageBox]::Show($txt, $st.Titol, 'OK', $(if ($st.MobOk) { 'Information' } else { 'Warning' })) | Out-Null
         $form.Close()
     }.GetNewClosure())
@@ -397,7 +394,7 @@ function Show-CorreuEinesConfig([scriptblock]$publica = $null) {
 # ($Script:CorreuEines) i cada una obre el seu editor, que ja existia (tots
 # passen per Show-EditorAssumpteCos): aqui nomes es tria.
 $Script:CorreuTextosEditors = [ordered]@{
-    'mobil'            = @{ Desc = "El correu de l'informe al titular (el m" + [char]0x00F2 + "bil i Enviar correu). Es publica amb Actualitzar."; Obre = { Invoke-EmailTextos } }
+    'mobil'            = @{ Desc = "El correu de l'informe al titular (el m" + [char]0x00F2 + "bil i Enviar correu). Es publica sol en desar."; Obre = { Invoke-EmailTextos } }
     'rec-requeriments' = @{ Desc = "El recordatori a qui t" + [char]0x00E9 + " un requeriment pendent."; Obre = { [void](Invoke-RecordatorisTextos 'requeriments') } }
     'rec-precintes'    = @{ Desc = "El recordatori a qui t" + [char]0x00E9 + " l'activitat precintada o suspesa."; Obre = { [void](Invoke-RecordatorisTextos 'precintes') } }
     'controls'         = @{ Desc = "L'av" + [char]0x00ED + "s de control peri" + [char]0x00F2 + "dic pendent (esborranys a l'Outlook)."; Obre = { Invoke-ControlsCpEmailTextos } }

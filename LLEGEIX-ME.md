@@ -1168,7 +1168,8 @@ que feies tu: entra a la Diputació amb el teu usuari, obre el GIA i, a
   l'última baixada bona.
 - **En A**, es baixa sola **cada dia a les 12:30** (es canvia a ⚙ Configuració
   → Automatismes). Si a aquella hora el PC estava apagat, es fa en obrir el
-  programa. En acabar, també puja les activitats al Drive per al mòbil.
+  programa. En acabar, també puja les activitats al Drive per al mòbil i
+  publica el mapa públic de precintades i els catàlegs del mòbil.
 - **Si la web de la Diputació no respon**, ho torna a provar **al cap d'una
   hora**, i a la tercera vegada seguida que falla t'avisa.
 - **Si l'usuari o la contrasenya no van**, **no** ho torna a provar sola (si ho
@@ -1280,9 +1281,10 @@ desapareix i la **ⓘ** deixa de sortir al Pas 3.
 > i posar la data nova a *Revisat*. Les proves comproven que cap fitxa no es
 > queda sense norma ni sense criteri, i que la data té el format `AAAA-MM`.
 
-Quan deses, el programa **regenera les vistes en Word** i, en fer
-`Actualitzar.bat`, **puja els teus catàlegs al GitHub**. Els teus canvis
-sempre manen: si el repositori ha tocat el mateix fitxer, guanya la teva versió.
+Quan tanques l'editor, el programa **regenera les vistes en Word** i **publica
+el catàleg al mòbil** tot sol, en segon pla: al cap d'un parell de minuts el
+mòbil ja el té, sense haver de fer `Actualitzar.bat`. Els teus canvis sempre
+manen: si el repositori ha tocat el mateix fitxer, guanya la teva versió.
 
 ### La capçalera (`0 CAPCALERA`)
 
@@ -1374,6 +1376,21 @@ Doble clic a **`Actualitzar.bat`**. Fa, per aquest ordre:
 5. **Torna a aplicar els teus catàlegs**: la teva versió preval sempre.
 6. Regenera les vistes en Word i les dades del mòbil.
 7. Torna a obrir el programa.
+
+**El que ja no fa `Actualitzar.bat`** (desembre 2026), perquè no depèn
+d'actualitzar el programa i així va més de pressa:
+
+- **Les activitats al Drive per al mòbil** i **el mapa públic d'activitats
+  precintades**: es fan soles **després de cada baixada del GIA** (⬇ Baixar base
+  GIA), o sigui cada dia.
+- **Els catàlegs i els textos del correu del mòbil**: es publiquen sols quan
+  tanques l'editor de catàlegs o deses el text, i també cada dia després de la
+  baixada del GIA.
+
+Si un dia no es poden pujar (no hi ha xarxa, o al GitHub hi ha una actualització
+que encara no tens), no es perd res: es queden al PC i es pugen la vegada
+següent, o amb `Actualitzar.bat`. Registre:
+`%LOCALAPPDATA%\InformesCornella\publicacio-log.txt`.
 
 ---
 

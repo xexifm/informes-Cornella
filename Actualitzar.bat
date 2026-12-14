@@ -307,38 +307,13 @@ if not "%PENDENTS%"=="0" (
     )
 )
 
-REM --- 6. Refrescar la base de dades d'activitats al Drive (per al mobil) ---
-REM    Agafa l'Excel mes recent (xarxa I: si hi ets, o la carpeta local
-REM    BASE DE DADES ACTIVITATS) i el puja a Drive. Necessita haver autoritzat
-REM    el PC (Authorize-Drive.bat) i tenir Excel. Es fail-safe: si no pot, avisa.
-echo.
-echo Refrescant la base de dades d'activitats al Drive (per al mobil)...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0suport\mobil\ExportaDades.ps1" -Activitats
-if errorlevel 1 (
-    echo  Avis: no s'han pogut refrescar les activitats al Drive. Continuo.
-)
-
-REM --- 7. Refrescar el mapa public d'activitats precintades ---
-REM    Regenera docs\dades\precintades.json des de l'ultim Excel i, si ha
-REM    canviat, el puja a 'main' (GitHub Pages el serveix public). El JSON NO
-REM    conte dades personals (nomes activitat generica, adreca i coordenades).
-REM    Fail-safe: si no pot (sense Excel, etc.), avisa i continua.
-echo.
-echo Refrescant el mapa public d'activitats precintades ^(docs\dades^)...
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0suport\rutes\Precintades.ps1"
-if errorlevel 1 (
-    echo  Avis: no s'ha pogut regenerar el mapa de precintades. Continuo.
-) else (
-    git add "docs/dades/precintades.json"
-    git -c user.name="Generador d'informes" -c user.email="generador@local" commit -q -m "Mapa d'activitats precintades actualitzat des de Actualitzar.bat" >nul 2>&1
-    if errorlevel 1 (
-        echo  El mapa de precintades ja estava al dia ^(res a commitejar^).
-    ) else (
-        echo Pujant el mapa de precintades a GitHub...
-        git push origin main
-        if errorlevel 1 echo  No s'ha pogut pujar el mapa. Es queda en local fins la propera.
-    )
-)
+REM --- 6. (Ja no) les activitats al Drive i el mapa de precintades ---
+REM    Fins al desembre de 2026 es feien aqui. Ara no depenen d'actualitzar el
+REM    programa: les activitats es pugen al Drive i el mapa public de
+REM    precintades es refa i es puja despres de cada baixada del GIA
+REM    (GiaBaixada.ps1 + Publicacio.ps1), i les dades dels catalegs per al
+REM    mobil, tambe en tancar l'editor de catalegs. Treure-ho d'aqui fa que
+REM    actualitzar sigui mes rapid.
 
 echo.
 echo === Estat DESPRES ===

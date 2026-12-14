@@ -453,11 +453,16 @@ function Invoke-GiaBaixadaPassada([bool]$manual) {
         foreach ($c in @($r.Copies)) { _GiaLog ('  Copia setmanal: ' + (Split-Path -Leaf $c)) }
         foreach ($a in @($r.Avisos)) { _GiaLog ('  ' + $a) }
         # El mobil llegeix les activitats del Drive: si la base es mes nova, s'hi
-        # puja (el mateix que fa Actualitzar.bat).
-        try {
-            $sp = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $ScriptRoot (Join-Path 'mobil' 'ExportaDades.ps1')) + '"'), '-Activitats') -WindowStyle Hidden -PassThru
-            if (-not $sp.WaitForExit(900000)) { try { $sp.Kill() } catch { }; _GiaLog 'La pujada al Drive per al mobil no ha acabat a temps.' }
-        } catch { _GiaLog ("No s'ha pogut pujar al Drive per al mobil: " + $_.Exception.Message) }
+        # puja. Fins al desembre de 2026 tambe ho feia Actualitzar.bat; ara
+        # nomes aqui (la base nomes canvia aqui).
+        $c = Invoke-ScriptAmagat (Join-Path 'mobil' 'ExportaDades.ps1') @('-Activitats') 15
+        if ($c -ne 0) { _GiaLog ("La pujada de les activitats al Drive per al mobil no ha anat be (codi " + $c + ').') }
+        # I el que es publica (Publicacio.ps1): el mapa public de precintades
+        # amb la base nova, i les dades dels catalegs per al mobil. Un cop al
+        # dia, doncs, encara que el programa no s'actualitzi mai mes. En un
+        # proces a part: el Seguiment i l'Excel Errors esperen que acabi AQUEST
+        # (Test-GiaBaixadaCorrent), i el mapa no els cal.
+        if (-not (Start-Publicacio 'tot')) { _GiaLog "No s'ha pogut engegar la publicacio (mapa de precintades i dades del mobil)." }
         return $r
     }
     $est = Get-GiaBaixadaEstat

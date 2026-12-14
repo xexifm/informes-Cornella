@@ -1112,6 +1112,10 @@ $paths = @(_ParseGitStatusPaths $gs)
 AssertEq $paths.Count 4 '_ParseGitStatusPaths: 4 protegits (fora .bak i codi)'
 AssertEq ([bool]($paths -contains 'ESTRUCTURALS/0 CONCLUSIONS.json')) $true '_ParseGitStatusPaths: treu les cometes dels noms amb espais'
 AssertEq ([bool]($paths -contains 'ESTRUCTURALS/NOU.json')) $true '_ParseGitStatusPaths: inclou els fitxers nous (??)'
+# Els que van en commits sense pujar tambe es copien (desembre 2026).
+$unio = @(_CatalegsUnio @('ESTRUCTURALS/REQ1.json') @('ESTRUCTURALS/REQ1.json', '"docs/dades/precintades.json"', 'suport/Motor.ps1', 'ESTRUCTURALS/REQ1.json.bak'))
+AssertEq ($unio -join ',') 'ESTRUCTURALS/REQ1.json,docs/dades/precintades.json' '_CatalegsUnio: sense repetits, sense cometes i nomes els protegits'
+AssertEq (@(_CatalegsUnio @() @()).Count) 0 '_CatalegsUnio: res i res -> res'
 AssertEq ([bool]($paths -contains 'suport/Motor.ps1')) $false '_ParseGitStatusPaths: exclou el codi'
 AssertEq (@(_ParseGitStatusPaths @(' M ESTRUCTURALS/REQ1.json -> ESTRUCTURALS/NOU.json')).Count) 1 '_ParseGitStatusPaths: canvi de nom -> es queda amb el desti'
 AssertEq (_CatalegsBackupName ([datetime]'2026-07-28 11:39:41')) '20260728-113941' '_CatalegsBackupName: nom de carpeta per data'

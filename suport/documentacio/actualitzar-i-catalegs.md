@@ -1,4 +1,4 @@
-# Actualitzar.bat, els catàlegs de l'usuari i l'avís d'actualització
+﻿# Actualitzar.bat, els catàlegs de l'usuari i l'avís d'actualització
 
 Tret de `suport/CLAUDE.md` (desembre 2026). Llegeix-lo abans de tocar
 `Actualitzar.bat`, `Instalar.bat`, `SincronitzaCatalegs.ps1` o
@@ -103,6 +103,47 @@ perquè, i cada punt ve d'un incident real.**
 - `.gitignore` té `ESTRUCTURALS/*.bak` (còpies que fa l'editor en desar).
 - Funcions pures amb tests: `_CatalegEsProtegible`, `_ParseGitStatusPaths` (compte:
   git **enquota** els noms amb espais, i retorna **array pla**), `_CatalegsBackupName`.
+
+## Publicar sense actualitzar (`Publicacio.ps1`, desembre 2026)
+L'usuari: «imagina't que el programa ja és perfecte i no s'ha de tornar a
+actualitzar mai més: hi ha alguna cosa del procés d'actualització que el deixi
+desactualitzat?». N'hi havia dues, i ara les fa el programa sol:
+- el **mapa públic de precintades** (`docs/dades/precintades.json`) i la pujada
+  de les **activitats al Drive**: després de cada baixada bona del GIA
+  (`GiaBaixada.ps1` → `Start-Publicacio 'tot'`);
+- les **dades del mòbil que surten dels catàlegs** i `email-textos.json`: en
+  tancar l'editor de catàlegs, en desar els textos del correu del mòbil i també
+  cada dia amb la baixada del GIA (`'cataleg'`).
+
+`Actualitzar.bat` ja no fa els passos 6 (activitats al Drive) i 7 (mapa). El pas
+de les dades del mòbil (4c) s'hi queda: l'actualització pot portar catàlegs o un
+exportador nous.
+
+**Com toca el git, i per què així** (`Invoke-PublicacioGit`):
+- Només a `main`, sense rebase/merge a mitges ni `index.lock`, i només si a
+  l'índex no hi ha res més que el que es publica.
+- **Només `.json` de dalt de tot d'`ESTRUCTURALS` i `docs/dades`**
+  (`_PubEsPublicable`). Mai `0 CAPCALERA.docx`: un binari canviat a les dues
+  bandes ho ha de decidir `Actualitzar.bat`, amb la còpia i l'avís (vegeu més
+  amunt). Tampoc `git commit -- <rutes>`: amb rutes, el commit agafa TOTS els
+  fitxers seguits d'aquelles carpetes, la capçalera inclosa.
+- **Si el push no va, el commit es DESFÀ** (`reset --soft HEAD~1`, només si
+  `HEAD` encara és el nostre). Un commit sense pujar era perillós: el Backup
+  d'`Actualitzar.bat` només mirava el `git status`, o sigui que no el copiava, i
+  si el rebase petava el `reset --hard origin/main` se l'enduia. Ara el Backup
+  també copia el que va en **commits sense pujar** (`merge-base` amb
+  `origin/main`, `_CatalegsUnio`), cosa que també protegeix els commits que el
+  mateix `Actualitzar.bat` no ha pogut pujar («Es queden en local fins la
+  propera»).
+- El `git status` es llegeix **sense retallar les línies**: la primera columna
+  pot ser un espai (` M ruta`) i la ruta comença sempre a la quarta. Amb un
+  `Trim()` la ruta perdia la primera lletra i no es publicava res (ho van
+  destapar les proves).
+- Mai pregunta res (`GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`) i cada
+  ordre té temps màxim (`_PubGit`).
+- Proves amb un git de debò i un «GitHub» de mentida (un repositori nu) a
+  `tests/proves/19-publicacio.ps1`: només hi van els `.json`, el push que no va
+  deixa el clone com estava, una altra branca o codi a l'índex no es toquen.
 
 ## L'avís d'actualització en obrir el programa (`ComprovaActualitzacio.ps1`)
 

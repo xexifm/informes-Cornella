@@ -43,6 +43,26 @@ function Start-ScriptSegonPla([string]$nomScript, [string[]]$arguments = @()) {
     } catch { return $null }
 }
 
+# El mateix, pero ESPERANT que acabi (fins a $minuts): per a les passades que
+# ja corren en un proces sense interficie (la baixada del GIA, la publicacio),
+# on el fil de les finestres no hi es. Els $switches van SENSE cometes
+# (-Plantilles): son noms de parametre, i entre cometes el -File del 5.1 els
+# podria prendre per un text. Torna el codi de sortida, o -1 si no ha arrencat o
+# no ha acabat a temps (llavors es mata). Mai llanca.
+function Invoke-ScriptAmagat([string]$nomScript, [string[]]$switches = @(), [int]$minuts = 15) {
+    try {
+        $script = if ([System.IO.Path]::IsPathRooted($nomScript)) { $nomScript } else { [System.IO.Path]::Combine($PSScriptRoot, $nomScript) }
+        if (-not (Test-Path -LiteralPath $script)) { return -1 }
+        $argv = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ('"' + $script + '"')) + @($switches | Where-Object { $_ })
+        $p = Start-Process -FilePath 'powershell.exe' -ArgumentList $argv -WindowStyle Hidden -PassThru
+        # Sense aquesta lectura, un Start-Process -PassThru que acaba aviat pot
+        # tornar l'ExitCode buit (el proces no te el handle guardat).
+        $null = $p.Handle
+        if (-not $p.WaitForExit($minuts * 60000)) { try { $p.Kill() } catch { }; return -1 }
+        return [int]$p.ExitCode
+    } catch { return -1 }
+}
+
 # ----------------------------------------------------------------------------
 # OBRIR UN FITXER O UNA CARPETA PER A L'USUARI, DES D'UN ALTRE PROCES
 # ----------------------------------------------------------------------------

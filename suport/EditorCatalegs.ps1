@@ -889,7 +889,11 @@ function _Ed_LoadDoc($state, $doc) {
 # QUI EL LLANCA es Start-ScriptSegonPla (Motor.ps1), que es el mateix que fa
 # servir la passada automatica de "Copiar informes": alli hi ha la trampa de les
 # cometes del Start-Process, escrita un sol cop.
+# I el mobil: les dades que en surten (docs/dades) es tornen a fer i es pugen
+# (Start-Publicacio, Publicacio.ps1). Abans nomes ho feia Actualitzar.bat, i el
+# mobil no veia un cataleg editat fins que s'actualitzava el programa.
 function _Ed_RefrescaVistes {
+    [void](Start-Publicacio 'cataleg')
     return ($null -ne (Start-ScriptSegonPla 'GeneraVistes.ps1'))
 }
 

@@ -80,6 +80,20 @@ function _ParseGitStatusPaths($lines) {
     return $out.ToArray()
 }
 
+# La UNIO de dues llistes de rutes, sense repetides i nomes les protegides, en
+# l'ordre que arriben. Funcio PURA (array pla, com _ParseGitStatusPaths).
+function _CatalegsUnio($a, $b) {
+    $vist = @{}
+    $out = New-Object System.Collections.ArrayList
+    foreach ($x in (@($a) + @($b))) {
+        $p = ([string]$x).Trim().Trim('"').Replace('\', '/')
+        if ($p -eq '' -or $vist.ContainsKey($p) -or -not (_CatalegEsProtegible $p)) { continue }
+        $vist[$p] = $true
+        [void]$out.Add($p)
+    }
+    return $out.ToArray()
+}
+
 # Nom de la carpeta de copia per a un moment donat. Funcio PURA.
 function _CatalegsBackupName([datetime]$now) {
     return $now.ToString('yyyyMMdd-HHmmss')
@@ -148,6 +162,17 @@ function Invoke-CatalegsBackup {
     try {
         $status = @(git status --porcelain -- ESTRUCTURALS docs/dades 2>$null)
         $fitxers = @(_ParseGitStatusPaths $status)
+        # I els que van en COMMITS QUE ENCARA NO S'HAN PUJAT (desembre 2026).
+        # Abans nomes es mirava el 'git status': un cataleg committejat aqui i
+        # sense pujar (un push que no va anar) no es copiava, i si el rebase
+        # petava, el 'reset --hard origin/main' se l'enduia. El fetch ja s'ha
+        # fet (Actualitzar.bat, abans d'aquesta fase): origin/main es al dia.
+        $mb = ''
+        try { $mb = ([string](git merge-base HEAD origin/main 2>$null)).Trim() } catch { $mb = '' }
+        if ($mb -ne '') {
+            $local = @(git -c core.quotePath=false diff --name-only $mb HEAD -- ESTRUCTURALS docs/dades 2>$null)
+            $fitxers = @(_CatalegsUnio $fitxers $local)
+        }
         if ($fitxers.Count -eq 0) {
             # Cap canvi: esborrem el marcador perque el Restore no faci res.
             $mk = _CatalegsMarkerPath

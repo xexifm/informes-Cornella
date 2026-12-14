@@ -1923,12 +1923,12 @@ Assert ($ccoSg.Contains('if (-not $silenci -and @($ccoTriades).Count -gt 0) { $c
 Write-Host "`n--- El correu del mobil es configura des del programa (guard) ---"
 $cmEt = _SenseComentaris (Join-Path $ccoDir 'EmailTextos.ps1')
 Assert ($cmEt.Contains("`$out['dest'] = [string[]]@(`$textos['dest'])")) 'Textos del correu: en desar els textos, no s''enduu a qui va el correu del mobil'
-Assert ((_SenseComentaris (Join-Path $ccoDir 'Configuracio.ps1')).Contains('Show-CorreuEinesConfig { Invoke-ActualitzarPrograma }')) 'Configuracio: la finestra del correu (amb l''app del mobil) publica amb Actualitzar'
+Assert ((_SenseComentaris (Join-Path $ccoDir 'Configuracio.ps1')).Contains('Show-CorreuEinesConfig { Start-Publicacio ''cataleg'' }')) 'Configuracio: la finestra del correu (amb l''app del mobil) publica sola (Start-Publicacio)'
 $cmApp = [System.IO.File]::ReadAllText((Join-Path $rootRepo (Join-Path 'docs' 'app.js')))
 Assert ($cmApp.Contains('dest: obj.dest == null ? ["titular"] : asArray(obj.dest)')) 'mobil: llegeix a qui va de email-textos.json (sense la clau, el titular)'
 Assert ($cmApp.Contains('estat.header.EMAIL_REP = act.EMAIL_REP || "";') -and $cmApp.Contains('destinatariPerDefecte() ||')) 'mobil: el destinatari per defecte surt de dest (titular i/o representant)'
 $cmPant = _SenseComentaris (Join-Path $ccoDir 'CorreuEinesPantalla.ps1')
-Assert ($cmPant.Contains('try { & $eds[$clau].Obre }') -and $cmPant.Contains('$r = Save-CorreuMobilConfig $st.MobAbans $ara') -and $cmPant.Contains('if ($rr -eq [System.Windows.Forms.DialogResult]::Yes) { & $publica }')) 'finestra del correu: s''hi edita el text de cada correu i el correu del mobil, i es publica'
+Assert ($cmPant.Contains('try { & $eds[$clau].Obre }') -and $cmPant.Contains('$r = Save-CorreuMobilConfig $st.MobAbans $ara') -and $cmPant.Contains('[void](& $publica)')) 'finestra del correu: s''hi edita el text de cada correu i el correu del mobil, i es publica'
 # Les proves de Seguiment i Excel Errors fan el document ARA (l'usuari,
 # octubre 2026: "s'envia l'ultim arxiu que jo he creat a ma"), mai el darrer
 # de la carpeta.

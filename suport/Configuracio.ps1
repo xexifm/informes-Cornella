@@ -174,7 +174,7 @@ function Invoke-ConfiguracioScreen {
     _StyleSecondaryButton $btnCorreus
     _PosaIcona $btnCorreus ([string][char]0x2709) ('Configuraci' + [char]0x00F3 + ' correu electr' + [char]0x00F2 + 'nic')
     $btnCorreus.Anchor = [System.Windows.Forms.AnchorStyles]::Top -bor [System.Windows.Forms.AnchorStyles]::Left
-    $btnCorreus.add_Click({ Show-CorreuEinesConfig { Invoke-ActualitzarPrograma } })
+    $btnCorreus.add_Click({ Show-CorreuEinesConfig { Start-Publicacio 'cataleg' } })
     $lblCorreuNota = New-Object System.Windows.Forms.Label
     $lblCorreuNota.Text = ("Des d'on surten, per on, a qui van, la CCO, el text i la prova de cada correu (tamb" + [char]0x00E9 + " l'app del m" + [char]0x00F2 + "bil).")
     $lblCorreuNota.Location = New-Object System.Drawing.Point(($geo.Correu.X + 270), $geo.Correu.Y)

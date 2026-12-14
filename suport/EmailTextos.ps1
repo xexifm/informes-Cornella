@@ -7,8 +7,8 @@
   Només hi ha dos camps: ASSUMPTE i COS. Al cos hi surt TOT; els requeriments
   seleccionats s'insereixen allà on posis la variable {REQUERIMENTS}. Viuen a
   docs\dades\email-textos.json, que l'app mòbil (docs\app.js) llegeix. En desar
-  s'escriu el JSON i es publica la propera vegada que es faci Actualitzar.bat
-  (que ja puja docs\dades\email-textos.json, pas 2b).
+  s'escriu el JSON i es publica sol en segon pla (Start-Publicacio,
+  Publicacio.ps1; abans calia fer Actualitzar.bat).
 
   Variables disponibles al cos i a l'assumpte:
     {CAPCALERA}     les dades de l'activitat, com a la capcalera de l'informe
@@ -224,7 +224,7 @@ function Invoke-EmailTextos {
     [void](Show-EditorAssumpteCos `
         -TextFinestra 'Textos del correu (mobil)' `
         -Titol 'Textos del correu' `
-        -Subtitol ('El que envia l''app m' + [char]0x00F2 + 'bil al titular ' + [char]0x00B7 + ' es publica amb Actualitzar') `
+        -Subtitol ('El que envia l''app m' + [char]0x00F2 + 'bil al titular ' + [char]0x00B7 + ' es publica sol en desar') `
         -Ajuda (_EmailTextosAjuda) `
         -Assumpte ([string]$textos['assumpte']) `
         -Cos ([string]$textos['cos']) `
@@ -258,7 +258,8 @@ function Invoke-EmailTextos {
             $out['dest'] = [string[]]@($textos['dest'])
             try {
                 _SaveEmailTextos $out
-                [System.Windows.Forms.MessageBox]::Show("Textos desats.`n`nEs publicaran al mobil la propera vegada que facis Actualitzar.", 'Textos del correu', 'OK', 'Information') | Out-Null
+                [void](Start-Publicacio 'cataleg')
+                [System.Windows.Forms.MessageBox]::Show("Textos desats.`n`nEs publiquen sols: al mobil hi arriben en un parell de minuts.", 'Textos del correu', 'OK', 'Information') | Out-Null
                 return $true
             } catch {
                 [System.Windows.Forms.MessageBox]::Show("No s'han pogut desar:`n$($_.Exception.Message)", 'Textos del correu', 'OK', 'Error') | Out-Null
