@@ -2544,6 +2544,10 @@ trobava l'eina; faltaven aquests.
   (no es diu dues vegades). El *Proper CP previst* **no es mira**: el posa sol
   el GIA a partir de la periodicitat (l'usuari). Una primera versió també
   comprovava que fos el darrer control + 8 anys; es va treure.
+  **Els APARCAMENTS (apartat 12.46) en queden fora** (l'usuari, desembre 2026:
+  «no cal l'error de periodicitat»; `_ExEsAparcament`, que no confon 112.46 ni
+  12.460). Només aquest error: el *Proper CP previst* buit d'un aparcament
+  segueix sortint com a `control_periodic`.
 - Les diferències que queden amb la llista de l'usuari són activitats que han
   canviat entre els dos Excels o que ja no hi són.
 
@@ -2647,6 +2651,11 @@ tots» (només hi sortien els que tenien Descripció lliure: 49 de 71 a l'Excel 
     17/11). Sense periodicitat no es marca;
   - **`PENDENT`** a la cel·la del control inicial quan no n'hi ha i la `Data
     registre entrada` fa més de dos anys.
+  - **COM A MOLT UNA cel·la en vermell per fila** (l'usuari, desembre 2026:
+    «només posa en vermell Proper CP previst»). Ordre: `PENDENT`, després el
+    proper vençut, i el control inicial només si no hi ha cap de les altres.
+    Abans una fila amb el proper vençut pintava també l'inicial de fa més de
+    la periodicitat, que és el mateix avís dit dues vegades.
   `_SgFilesPerFulla` torna les cel·les a pintar en una llista (`$marques`) i
   `_SgConstruirLlibre` les pinta **després** del format (que posa la lletra de
   tota la taula), dins del seu `try`: si falla, avís i el fitxer surt igual.

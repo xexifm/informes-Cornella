@@ -119,14 +119,17 @@ AssertEq (_SgData ([double]46202)) ([datetime]::FromOADate(46202).Date) '_SgData
 AssertEq (_SgData '') $null '_SgData: buit -> $null'
 $mk = { param($ini, $per, $pcp, $prop, $reg) $m = _SgMarquesAnnex $ini $per $pcp $prop $reg $sgAvui; ('P' + [int]$m.Proper + 'I' + [int]$m.Inicial + 'X' + [int]$m.Pendent) }
 # Casos de l'Excel del 17/11/2026 (GIA 1343, 1372, 1271, 1484, 1242).
-AssertEq (& $mk '2002-07-24 00:00:00.0' '' '6' '2008-07-24 00:00:00.0' '2001-11-21 00:00:00.0') 'P1I1X0' 'marques: inicial del 2002 sense periodic i proper del 2008 -> els dos en vermell'
+# COM A MOLT UNA en vermell (desembre 2026): amb el proper caducat, NOMES el
+# proper; abans hi anava tambe l'inicial.
+AssertEq (& $mk '2002-07-24 00:00:00.0' '' '6' '2008-07-24 00:00:00.0' '2001-11-21 00:00:00.0') 'P1I0X0' 'marques: inicial del 2002 sense periodic i proper del 2008 -> nomes el proper en vermell'
 AssertEq (& $mk '2007-11-21 00:00:00.0' '2020-12-22 00:00:00.0' '6' '2026-12-22 00:00:00.0' '1990-05-19 00:00:00.0') 'P0I0X0' 'marques: amb un control periodic despres, l''inicial ja no compta; el proper encara no ha passat'
-AssertEq (& $mk '2020-03-16 00:00:00.0' '' '6' '2026-03-16 00:00:00.0' '2019-04-30 00:00:00.0') 'P1I1X0' 'marques: el GIA 1271: proper del 16/03/2026 vencut, i l''inicial + 6 anys (16/03/2026) tambe'
+AssertEq (& $mk '2020-03-16 00:00:00.0' '' '6' '2026-03-16 00:00:00.0' '2019-04-30 00:00:00.0') 'P1I0X0' 'marques: el GIA 1271: proper del 16/03/2026 vencut (l''inicial + 6 anys tambe, pero nomes es marca el proper)'
 AssertEq (& $mk '2020-11-25 00:00:00.0' '' '6' '' '2019-01-01 00:00:00.0') 'P0I0X0' 'marques: inicial + 6 anys = 25/11/2026, encara no'
 AssertEq (& $mk '2020-11-23 00:00:00.0' '' '6' '' '2019-01-01 00:00:00.0') 'P0I1X0' 'marques: inicial + 6 anys = 23/11/2026, ja ha passat (sense proper: la periodicitat)'
 AssertEq (& $mk '2010-01-01 00:00:00.0' '' '' '' '2009-01-01 00:00:00.0') 'P0I0X0' 'marques: sense periodicitat no es marca (res de 6 anys a ma)'
 AssertEq (& $mk '2010-01-01 00:00:00.0' '' '8 anys' '' '') 'P0I1X0' 'marques: la periodicitat amb text ("8 anys") tambe val'
 AssertEq (& $mk '' '' '6' '' '2007-07-25 00:00:00.0') 'P0I0X1' 'marques: sense control inicial i registre de fa mes de 2 anys -> PENDENT'
+AssertEq (& $mk '' '' '6' '2020-01-01 00:00:00.0' '2007-07-25 00:00:00.0') 'P0I0X1' 'marques: sense control inicial i amb el proper caducat -> nomes el PENDENT en vermell'
 AssertEq (& $mk '' '' '6' '' '2026-06-29 00:00:00.0') 'P0I0X0' 'marques: sense control inicial pero registre recent -> res'
 AssertEq (& $mk '' '' '6' '' '') 'P0I0X0' 'marques: sense inicial ni registre -> res'
 # I a la pestanya: el PENDENT a la cel.la i les cel.les marcades.
@@ -176,7 +179,7 @@ AssertEq ($sgLpF[0][16]) '01/01/2021' 'LLICENCIES PROVISIONALS annex II: el prop
 AssertEq ($sgLpF[1][15]) '' 'LLICENCIES PROVISIONALS annex I: sense control periodic'
 AssertEq ($sgLpF[1][16]) '' 'LLICENCIES PROVISIONALS annex I: sense proper CP'
 AssertEq ($sgLpF[1][14]) 'PENDENT' 'LLICENCIES PROVISIONALS annex I: el control inicial sempre (PENDENT si falta)'
-AssertEq ((@($sgMq3) | ForEach-Object { [string]$_.Fila + ':' + [string]$_.Col }) -join ' ') '1:17 1:15 2:15' 'LLICENCIES PROVISIONALS: l''annex II es marca com a ANNEX II; l''annex I nomes el control inicial'
+AssertEq ((@($sgMq3) | ForEach-Object { [string]$_.Fila + ':' + [string]$_.Col }) -join ' ') '1:17 2:15' 'LLICENCIES PROVISIONALS: l''annex II es marca com a ANNEX II (nomes el proper vencut, una sola cel.la); l''annex I nomes el control inicial'
 Assert ($sgSrc.Contains('$rows = @(_SgFilesPerFulla $def $headers $files $pairs $marques $ara)') -and $sgSrc.Contains('$cm.Font.Color = 255') -and $sgSrc.Contains('$cm.Font.Bold = $true')) 'ANNEX II: les marques es pinten en vermell i negreta al llibre'
 # Titols i nom del fitxer
 $sgData = Get-Date '2026-07-30'

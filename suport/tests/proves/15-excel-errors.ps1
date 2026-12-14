@@ -47,7 +47,7 @@ AssertEq (& $exTip (& $exF @{ SUP_EDIF = '0'; SUP_UTIL = '0' })) 'superficie' 'l
 AssertEq (& $exTip (& $exF @{ REGISTRE = '  ' })) 'data_registre' 'sense data de registre d''entrada: error'
 # L'annex III: periodicitat 8 i no buida. El Proper CP previst no es mira (el
 # posa sol el GIA).
-$exIII = @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = '8'; PROPER = '2026-05-10 00:00:00.0' }
+$exIII = @{ ANNEX = 'III'; APARTAT = '12.25'; PERIOD = '8'; PROPER = '2026-05-10 00:00:00.0' }
 AssertEq (& $exTip (& $exF $exIII)) '' 'annex III amb periodicitat 8: cap error'
 $exIII2 = $exIII.Clone(); $exIII2.PERIOD = '8 anys'; $exIII2.PROPER = '2099-01-01 00:00:00.0'
 AssertEq (& $exTip (& $exF $exIII2)) '' 'annex III amb "8 anys": tambe; i el proper control, sigui quin sigui, no es mira'
@@ -76,7 +76,13 @@ AssertEq (& $exTip (& $exF $ex112d)) 'cp_D112' 'D112: una Recreativa de cataleg 
 $ex112d.PERIOD = '4 anys'
 AssertEq (& $exTip (& $exF $ex112d)) '' 'D112: i amb "4 anys", cap error'
 AssertEq (& $exTip (& $exF @{ ANNEX = 'L18-Proj. i Cert.'; APARTAT = '1561'; PERIOD = '' })) '' 'D112: 1561 no es el 561 (criteri de Controls periodics)'
-AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = '4'; PROPER = '2027-01-01 00:00:00.0' })) 'cp_annex3' 'D112: un annex III segueix sent cada 8 anys'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.25'; PERIOD = '4'; PROPER = '2027-01-01 00:00:00.0' })) 'cp_annex3' 'D112: un annex III segueix sent cada 8 anys'
+# ELS APARCAMENTS (apartat 12.46) no tenen l'error de periodicitat de l'annex
+# III (l'usuari, desembre 2026). Nomes aquest: la resta, igual.
+AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = '4'; PROPER = '2027-01-01 00:00:00.0' })) '' 'aparcament (12.46) annex III amb periodicitat 4: cap error'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12,46'; PERIOD = ''; PROPER = '2027-01-01 00:00:00.0' })) '' 'aparcament (12,46) annex III sense periodicitat: cap error'
+AssertEq (& $exTip (& $exF @{ ANNEX = 'III'; APARTAT = '12.46'; PERIOD = ''; PROPER = '' })) 'control_periodic' 'aparcament sense proper CP previst: aquell error si que hi es'
+AssertEq "$([bool](_ExEsAparcament '12.46'))|$([bool](_ExEsAparcament ' 12,46 '))|$([bool](_ExEsAparcament '12.46.a'))|$([bool](_ExEsAparcament '112.46'))|$([bool](_ExEsAparcament '12.460'))|$([bool](_ExEsAparcament '12.4'))" 'True|True|True|False|False|False' '_ExEsAparcament: 12.46 i 12,46 si; 112.46, 12.460 i 12.4 no'
 Assert ((_ExEsD112 'L18-Proj. i Cert.' '5610') -and (_ExEsD112 'Recreativa cataleg' '') -and -not (_ExEsD112 'L18-Cert.' '855')) 'D112: _ExEsD112'
 # RESTAURACIO SENSE PUBLIC (l'usuari, novembre 2026: rostisseries, pizzeries
 # per emportar): es segueix posant 561 pero amb AFORAMENT 0 a la pestanya

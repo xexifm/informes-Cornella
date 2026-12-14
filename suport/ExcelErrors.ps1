@@ -164,6 +164,11 @@ function _ExErr([string]$tipus, [string]$camp, [string]$valor, [string]$detall) 
 # $aforament: el de la fulla Recreatives. Aforament 0 = restauracio sense
 # public (rostisseria, pizzeria per emportar): FORA del Decret 112/2010, encara
 # que sigui 561 (_SensePublic).
+# Un APARCAMENT: l'apartat 12.46 (o 12,46). No pas 112.46 ni 12.460. PURA.
+function _ExEsAparcament([string]$apartat) {
+    return [bool](([string]$apartat).Trim() -match '(^|[^\d.,])12[.,]46($|\D)')
+}
+
 function _ExEsD112([string]$annex, [string]$apartat, [string]$aforament = '') {
     if (_SensePublic $aforament) { return $false }
     if ([bool](_ControlPeriodicClassify '' $apartat).Is561) { return $true }
@@ -285,7 +290,10 @@ function Get-ExcelErrorsFila($f, $col) {
     # L'ANNEX III: la periodicitat del control periodic ha de ser 8 anys, i no
     # buida (l'usuari, octubre 2026). El 'Proper CP previst' no es mira: el posa
     # sol el GIA a partir de la periodicitat.
-    if ($cl.IsIII -and (& $hi 'PERIOD')) {
+    # ELS APARCAMENTS (apartat 12.46) en queden fora (l'usuari, desembre 2026:
+    # "no cal l'error de periodicitat dels annexos III ... classificades com
+    # aparcament"). Nomes aquest error: la resta es mira igual.
+    if ($cl.IsIII -and (& $hi 'PERIOD') -and -not (_ExEsAparcament $apart)) {
         $e = _ExErrPeriodicitat 'cp_annex3' (& $v 'PERIOD') 8 "l'annex III"
         if ($null -ne $e) { [void]$out.Add($e) }
     }

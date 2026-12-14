@@ -274,6 +274,10 @@ function _SgData($v) {
 #           posar 6 anys a ma.
 #   Pendent sense control inicial i amb la 'Data registre entrada' de fa mes de
 #           dos anys: a la cel.la del control inicial hi va "PENDENT".
+# COM A MOLT UNA cel.la en vermell per fila (l'usuari, desembre 2026: amb el
+# 'Proper CP previst' caducat, la data del control inicial tambe sortia en
+# vermell "quan no cal"). Mana el PENDENT (no hi ha hagut mai control), despres
+# el proper caducat, i nomes si no hi ha cap dels dos, l'inicial.
 function _SgMarquesAnnex($inicial, $periodic, $periodicitat, $proper, $registre, [datetime]$avui) {
     $avui = $avui.Date
     $out = @{ Proper = $false; Inicial = $false; Pendent = $false }
@@ -287,6 +291,8 @@ function _SgMarquesAnnex($inicial, $periodic, $periodicitat, $proper, $registre,
     if ($null -ne $dIni -and $anys -gt 0 -and ($null -eq $dPer -or $dPer -le $dIni) -and $dIni.AddYears($anys) -lt $avui) { $out.Inicial = $true }
     $dReg = _SgData $registre
     if ($null -eq $dIni -and $null -ne $dReg -and $dReg.AddYears(2) -lt $avui) { $out.Pendent = $true }
+    if ($out.Pendent) { $out.Proper = $false; $out.Inicial = $false }
+    elseif ($out.Proper) { $out.Inicial = $false }
     return $out
 }
 
