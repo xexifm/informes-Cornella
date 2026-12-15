@@ -1,8 +1,8 @@
 {
-    "GeneratedAt":  "2026-12-14T13:55:37.1467373+01:00",
-    "Font":  "ExportacioActivitats_20261214.xls",
-    "SourceDate":  "2026-12-14",
-    "Comptador":  15,
+    "GeneratedAt":  "2026-12-15T12:33:24.3879051+01:00",
+    "Font":  "ExportacioActivitats_20261215.xls",
+    "SourceDate":  "2026-12-15",
+    "Comptador":  14,
     "Activitats":  [
                        {
                            "id":  "1438",
@@ -73,13 +73,6 @@
                            "adreca":  "C LASARTE 1",
                            "lat":  41.356538358118009,
                            "lon":  2.0681125997587322
-                       },
-                       {
-                           "id":  "272",
-                           "activitat":  "BUGADERIA AUTOSERVEI",
-                           "adreca":  "C MARIA BENLLIURE 32",
-                           "lat":  41.364084400984083,
-                           "lon":  2.0727503650710344
                        },
                        {
                            "id":  "200",
