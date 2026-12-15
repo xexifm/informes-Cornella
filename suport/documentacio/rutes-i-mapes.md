@@ -109,7 +109,18 @@ Com es decideix (`Get-CasesActivitats` + `Get-EtiquetesGrup`, a `PlanolDades.ps1
 - **Filtres**: *Allotjaments turístics* (CCAE 552/5520, columna «CCAE Codi»
   de la fulla Estès; per defecte, **sense**), *Classificació (annex)* (una
   casella per cada valor de «Classificació general annex») i *Per revisar*,
-  amb recomptes, una ajuda a sota i «Coordenada UTM fora de la parcel·la o sense».
+  amb recomptes i «Coordenada UTM fora de la parcel·la o sense».
+- **Res de text fix sota el títol ni sota els filtres** (desembre 2026,
+  l'usuari: *«els comentaris grocs de sota el títol es mengen molta
+  pantalla»*, *«tot el text de sota els filtres fora, com a molt una petita
+  llegenda quan apliqui»*). Els **avisos** (`{{avisos}}` de `Build-PlanolHtml`,
+  `#avisos`) i el «com es llegeix el plànol» van dins del botó **«i»** de la
+  barra del títol (`#bt-info` → `#info`, `obreInfo()`); si hi ha avisos, el botó
+  és groc amb el nombre en vermell. Sota els filtres només queden, i **només
+  quan apliquen**: l'ajuda del motiu de *Per revisar* triat (`#ajuda-revisar`)
+  i la llegenda de la vora discontínua si se'n veu alguna (`#llegenda-revisar`).
+  La nota del CCAE és el `title` de la casella; el recompte de parcel·les, al
+  botó del CSV (`#bt-csv`).
 - **L'etiqueta, CENTRADA al seu punt** (`direction: 'center'`): és on acaba la
   línia de punts. Abans creixia cap a dins des del punt i la línia sortia de
   sota.

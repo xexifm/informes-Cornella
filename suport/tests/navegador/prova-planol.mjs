@@ -40,6 +40,18 @@ try {
   eq(await p.evaluate(() => typeof L), 'object', 'el Leaflet carrega (amb el SRI)');
   eq(await p.evaluate(() => PARCELES.length), 4, 'quatre parcel·les');
   check((await p.textContent('#avisos')).includes('</script> amb <b>'), 'els avisos surten escapats (cap etiqueta s\'interpreta)');
+  // Els avisos i l'explicacio, dins del boto (i): ni franja groga ni text sota els filtres.
+  eq(await p.isVisible('#info'), false, 'la informació i els avisos no ocupen pantalla en obrir el plànol');
+  eq(await p.evaluate(() => [document.getElementById('bt-info').className, document.querySelector('#bt-info .n').textContent]),
+     ['amb-avisos', String(await p.evaluate(() => document.querySelectorAll('#avisos p').length))], 'el botó (i) surt groc i diu quants avisos hi ha');
+  await p.click('#bt-info');
+  eq(await p.isVisible('#avisos'), true, 'clicant el botó (i) es veuen els avisos');
+  check((await p.textContent('#info')).includes('Vora discontínua'), 'i l\'explicació de com es llegeix el plànol');
+  await p.click('#info .tanca');
+  eq(await p.isVisible('#info'), false, 'i es tanca');
+  eq(await p.evaluate(() => [...document.querySelectorAll('#side .nota')].filter((e) => !e.hidden).map((e) => e.id)), ['llegenda-revisar'],
+     'sota els filtres només hi ha la llegenda que aplica (hi ha una parcel·la amb vora discontínua)');
+  check((await p.textContent('#bt-csv')).includes('parcel·les'), 'el recompte de parcel·les va al botó de baixar la llista');
   eq(await p.evaluate((i) => capes[i].forma instanceof L.Polygon, iCadis), true, 'Cadis 19: un polígon (té geometria)');
   eq(await p.evaluate((i) => capes[i].forma instanceof L.CircleMarker, iHosp), true, 'Hospitalet 147: un punt (sense geometria)');
   eq(await p.evaluate(() => [document.getElementById('f-turisme').value, CLASSIFS]), ['no', ['II', 'III', 'L18 Cert', '']],

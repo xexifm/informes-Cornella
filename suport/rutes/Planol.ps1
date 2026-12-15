@@ -69,7 +69,9 @@ function Build-PlanolHtml($dadesMapa, $meta) {
     $avisos = @($meta.Avisos | Where-Object { [string]$_ -ne '' })
     $avisosHtml = ''
     if ($avisos.Count -gt 0) {
-        $avisosHtml = '<div id="avisos">' + ((@($avisos | ForEach-Object { _HtmlEncode ([string]$_) })) -join '<br>') + '</div>'
+        # Dins del boto d'informacio (i) de la barra del titol, no en una franja
+        # fixa sota el titol: el mapa les obre groc i amb el nombre d'avisos.
+        $avisosHtml = '<h2>Avisos</h2><div id="avisos">' + ((@($avisos | ForEach-Object { '<p>' + (_HtmlEncode ([string]$_)) + '</p>' })) -join '') + '</div>'
     }
     $valors = @{
         dadesJson    = (ConvertTo-JsonScript @($dadesMapa) -Llista -Fondaria 10)

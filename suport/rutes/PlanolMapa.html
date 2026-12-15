@@ -11,10 +11,27 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; font-family: Segoe UI, Arial, sans-serif; color: #1a1a1a; }
   body { display: flex; flex-direction: column; height: 100vh; }
-  #top { background: #14365c; color: #fff; padding: 10px 16px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  #top { background: #14365c; color: #fff; padding: 10px 16px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+         position: relative; z-index: 1100; }
   #top h1 { font-size: 18px; margin: 0; }
   #top .meta { font-size: 12px; opacity: .9; }
-  #avisos { background: #fff4d6; color: #6b4e00; font-size: 12px; padding: 6px 16px; border-bottom: 1px solid #f0d68a; }
+  /* LA INFORMACIO I ELS AVISOS, en un boto (desembre 2026, l'usuari: "treu els
+     comentaris grocs de sota el titol, que es mengen molta pantalla; posa'ls en
+     un boto d'informacio que no molesti"). Abans eren una franja groga fixa
+     sota el titol i, al lateral, quatre paragrafs d'explicacio sota els filtres. */
+  #bt-info { margin-left: auto; background: #fff; color: #14365c; border-radius: 50%; width: 26px; height: 26px; padding: 0;
+             font: bold 15px/26px Georgia, serif; position: relative; align-self: center; }
+  #bt-info.amb-avisos { background: #ffd34d; }
+  #bt-info .n { position: absolute; top: -6px; right: -8px; background: #a61a2f; color: #fff; border-radius: 9px;
+                font: bold 10px/16px Segoe UI, Arial, sans-serif; min-width: 16px; padding: 0 4px; }
+  #info { position: absolute; top: 100%; right: 12px; width: 460px; max-width: calc(100vw - 24px); max-height: 70vh; overflow: auto;
+          background: #fff; color: #1a1a1a; border: 1px solid #ccd2da; border-radius: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.25);
+          padding: 10px 14px; font-size: 12px; line-height: 1.5; }
+  #info[hidden] { display: none; }
+  #info h2 { font-size: 12px; margin: 8px 0 4px; color: #14365c; text-transform: uppercase; letter-spacing: .03em; }
+  #info .tanca { float: right; background: none; color: #555; padding: 0 4px; font-size: 18px; line-height: 1; }
+  #avisos { background: #fff4d6; color: #6b4e00; border: 1px solid #f0d68a; border-radius: 4px; padding: 6px 10px; }
+  #avisos p { margin: 2px 0; }
   #wrap { display: flex; flex: 1 1 auto; min-height: 0; }
   #map { flex: 1 1 auto; }
   #side { width: 360px; overflow: auto; border-left: 1px solid #ddd; padding: 10px 14px 30px; font-size: 13px; }
@@ -66,7 +83,7 @@
                   border-radius: 5px; text-decoration: none; font-weight: bold; }
   /* AL MOBIL (l'usuari, octubre 2026: "l'eina s'ha de poder usar des del
      mobil"): el lateral passa a ser un panell de baix que s'obre amb un boto. */
-  #bt-side { display: none; margin-left: auto; background: #fff; color: #14365c; padding: 5px 10px; font-weight: bold; }
+  #bt-side { display: none; background: #fff; color: #14365c; padding: 5px 10px; font-weight: bold; }
   @media (max-width: 760px) {
     #top { padding: 8px 10px; gap: 8px; }
     #top h1 { font-size: 15px; }
@@ -105,9 +122,23 @@
   <h1>Plànol activitats &mdash; Cornellà de Llobregat</h1>
   <span class="meta">{{baseAct}} &middot; {{baseEst}} &middot; {{baseInf}}</span>
   <span class="meta">Generat: {{generat}}</span>
+  <button id="bt-info" type="button" title="Informació i avisos" onclick="obreInfo()">i</button>
   <button id="bt-side" type="button" onclick="document.getElementById('side').classList.toggle('obert')">Filtres</button>
+  <div id="info" hidden>
+    <button class="tanca" type="button" title="Tancar" onclick="obreInfo(false)">&times;</button>
+    {{avisos}}
+    <h2>Com es llegeix el plànol</h2>
+    <p>Amplia el mapa per veure els ID GIA: de lluny no en surten, a mig zoom en surten fins a
+      quatre per punt i de prop, tots. Cada ID va a la seva <b>coordenada UTM</b> de l'Excel d'activitats
+      (la que es corregeix amb l'eina Coordenades), emmarcat amb el color del seu estat;
+      <span style="color:#d00000;font-weight:bold">en vermell</span>, al centre, si la coordenada cau fora de la
+      parcel·la o no n'hi ha. Una <b>línia de punts</b> uneix cada ID amb el punt de la parcel·la al Cadastre.</p>
+    <p>Si una parcel·la té activitats en estats diferents, té el color del més greu. Clica-hi per veure-les
+      totes, amb el local, l'adreça de la base d'activitats i la del Cadastre.</p>
+    <p><span class="sw sw-revisar"></span> Vora discontínua: hi ha alguna activitat en un local marcat com a buit.</p>
+    <p>Allotjaments turístics: CCAE 552 / 5520 (columna «CCAE Codi» de l'Excel d'activitats).</p>
+  </div>
 </div>
-{{avisos}}
 <div id="wrap">
   <div id="map"></div>
   <div id="side">
@@ -122,12 +153,11 @@
     <div class="fila"><input type="checkbox" id="f-buits"><label for="f-buits"><span class="sw sw-gris"></span> Locals buits (sense activitat)</label><span class="n" id="n-buits"></span></div>
 
     <h2>Allotjaments turístics</h2>
-    <select id="f-turisme">
+    <select id="f-turisme" title="CCAE 552 / 5520 (columna «CCAE Codi» de l'Excel d'activitats)">
       <option value="no" selected data-base="Sense allotjaments turístics">Sense allotjaments turístics</option>
       <option value="tot" data-base="Totes les activitats">Totes les activitats</option>
       <option value="nomes" data-base="Només allotjaments turístics">Només allotjaments turístics</option>
     </select>
-    <p class="nota">CCAE 552 / 5520 (columna «CCAE Codi» de l'Excel d'activitats).</p>
 
     <h2>Classificació (annex)</h2>
     <div id="f-classif"></div>
@@ -141,22 +171,14 @@
       <option value="se" data-base="Activitat que no surt a l'Excel d'establiments">Activitat que no surt a l'Excel d'establiments</option>
       <option value="bd" data-base="Local buit duplicat al GIA (el mateix local, buit i ocupat)">Local buit duplicat al GIA (el mateix local, buit i ocupat)</option>
     </select>
-    <p class="nota" id="ajuda-revisar"></p>
-    <p class="nota"><span class="sw sw-revisar"></span> Vora discontínua: hi ha alguna activitat en un local marcat com a buit.</p>
+    <p class="nota" id="ajuda-revisar" hidden></p>
+    <p class="nota" id="llegenda-revisar" hidden><span class="sw sw-revisar"></span> Vora discontínua: activitat en un local marcat com a buit.</p>
 
     <h2>Visualització</h2>
     <div class="fila"><input type="checkbox" id="f-etiq" checked><label for="f-etiq">ID GIA damunt de les parcel·les</label></div>
     <div class="fila"><input type="checkbox" id="f-cadastre"><label for="f-cadastre">Plànol del Cadastre (totes les parcel·les)</label></div>
-    <p class="nota">Amplia el mapa per veure els ID GIA: de lluny no en surten, a mig zoom en surten fins a
-      quatre per punt i de prop, tots. Cada ID va a la seva <b>coordenada UTM</b> de l'Excel d'activitats
-      (la que es corregeix amb l'eina Coordenades), emmarcat amb el color del seu estat;
-      <span style="color:#d00000;font-weight:bold">en vermell</span>, al centre, si la coordenada cau fora de la
-      parcel·la o no n'hi ha. Una <b>línia de punts</b> uneix cada ID amb el punt de la parcel·la al Cadastre.
-      Si una parcel·la té activitats en estats diferents, té el color del més greu.
-      Clica-hi per veure-les totes, amb el local, l'adreça de la base d'activitats i la del Cadastre.</p>
 
-    <p><button onclick="baixaCsv()">Baixar la llista del que es veu (.csv)</button></p>
-    <p class="nota" id="resum"></p>
+    <p><button id="bt-csv" onclick="baixaCsv()">Baixar la llista del que es veu (.csv)</button></p>
   </div>
 </div>
 {{leafletJs}}
@@ -298,7 +320,7 @@ function classifTriades() {
 })();
 
 var AJUDA_REVISAR = {
-  '': 'Totes, sense mirar res més.',
+  '': '',
   ne: 'La coordenada UTM de l\'Excel d\'activitats no cau a cap parcel·la de l\'activitat (o cau a la d\'una altra), o no n\'hi ha: l\'ID GIA surt en vermell al centre. Es corregeix amb l\'eina Coordenades.',
   mb: 'A l\'Excel d\'establiments el local diu «Local buit = Sí», però hi té una activitat: o l\'activitat ja no hi és o el local no és buit.',
   nb: 'L\'establiment porta un ID d\'activitat que no existeix a l\'Excel d\'activitats (esborrada o mal escrita).',
@@ -439,7 +461,7 @@ function pinta() {
   var tots = { vermell: true, groc: true, blau: true, verd: true, revisar: f.revisar, tur: f.tur, classif: f.classif };
   // Els recomptes dels desplegables i de la classificacio (activitats, un cop cada una).
   var cRev = { '': {}, ne: {}, mb: {}, nb: {}, se: {}, bd: {} }, cTur = { no: {}, tot: {}, nomes: {} }, cCl = {};
-  var nParc = 0;
+  var nParc = 0, nRevisar = 0;
   for (var i = 0; i < PARCELES.length; i++) {
     var pc = PARCELES[i], c = capes[i];
     for (var k = 0; k < pc.e.length; k++) {
@@ -460,6 +482,7 @@ function pinta() {
     var vol = v.color !== '';
     if (vol) {
       nParc++;
+      if (v.revisar) { nRevisar++; }
       c.forma.setStyle(estilDe(v));
       if (!c.alMapa) { c.forma.addTo(map); c.alMapa = true; }
     } else if (c.alMapa) {
@@ -500,9 +523,30 @@ function pinta() {
   var opTur = document.getElementById('f-turisme').options;
   for (var t = 0; t < opTur.length; t++) { opTur[t].textContent = opTur[t].getAttribute('data-base') + ' (' + compta(cTur[opTur[t].value]) + ')'; }
   for (var ci = 0; ci < CLASSIFS.length; ci++) { document.getElementById('nc-' + ci).textContent = compta(cCl[CLASSIFS[ci]] || {}); }
-  document.getElementById('ajuda-revisar').textContent = AJUDA_REVISAR[f.revisar] || '';
-  document.getElementById('resum').textContent = nParc + ' parcel·les a la vista de ' + PARCELES.length + '.';
+  // Sota els filtres, nomes una llegenda petita QUAN APLICA (l'usuari, desembre
+  // 2026: "tot el text de sota els filtres fora; com a molt una petita llegenda
+  // quan apliqui"). L'explicacio llarga es al boto d'informacio (i).
+  var ajuda = document.getElementById('ajuda-revisar');
+  ajuda.textContent = AJUDA_REVISAR[f.revisar] || '';
+  ajuda.hidden = ajuda.textContent === '';
+  document.getElementById('llegenda-revisar').hidden = nRevisar === 0;
+  document.getElementById('bt-csv').textContent = 'Baixar la llista del que es veu (' + nParc + ' de ' + PARCELES.length + ' parcel·les)';
 }
+
+// El boto d'informacio: s'obre i es tanca. Amb avisos, groc i amb el nombre.
+function obreInfo(obre) {
+  var el = document.getElementById('info');
+  el.hidden = (obre === undefined) ? !el.hidden : !obre;
+}
+(function () {
+  var av = document.getElementById('avisos');
+  if (!av) { return; }
+  var n = av.getElementsByTagName('p').length;
+  var bt = document.getElementById('bt-info');
+  bt.className = 'amb-avisos';
+  bt.title = n + (n === 1 ? ' avís' : ' avisos') + ' d\'aquesta generació. Clica per veure\'ls.';
+  bt.innerHTML = 'i<span class="n">' + n + '</span>';
+})();
 
 // ---------------------------------------------------------------------------
 // LA FITXA DE LA PARCEL.LA
