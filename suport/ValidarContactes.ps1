@@ -69,7 +69,7 @@ $vtCache = $null; $vtExp = @{}
 $vtExcel = Find-LatestActivitatsExcel
 if ($null -ne $vtExcel) {
     Write-Host ('Llegint l''Excel d''activitats: ' + $vtExcel.File.Name)
-    $vtCache = Initialize-ActivitatsCache $vtExcel.File
+    $vtCache = Get-ActivitatsCacheFitxer $vtExcel.File
     $vtExp = Build-ExpedientToGiaMap $vtCache
 }
 $vtRes = Invoke-ContactesEscaneig $InformesDir $vtInformes $vtCache $vtExp {

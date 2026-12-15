@@ -334,7 +334,7 @@ function Send-CorreuProva([string]$clau, [string]$gia, [string]$desti) {
     $cache = $null
     try {
         $xls = Find-LatestActivitatsExcel
-        if ($null -ne $xls) { $cache = Initialize-ActivitatsCache $xls.File }
+        if ($null -ne $xls) { $cache = Get-ActivitatsCacheFitxer $xls.File }
     } catch { $cache = $null }
     $m = $null
     try { $m = & $prova ([string]$gia).Trim() $cache $cfgE } catch { return @{ Ok = $false; Text = [string]$_.Exception.Message } }

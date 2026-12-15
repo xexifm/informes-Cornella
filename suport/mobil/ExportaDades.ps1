@@ -245,7 +245,14 @@ function Export-ActivitatsCmd {
         return
     }
 
-    # Comprovacio RAPIDA abans d'obrir l'Excel (que es la part lenta): si el
+    # PRIMER, la base llegida al disc per als informes (Get-ActivitatsCacheFitxer,
+    # Activitats.ps1): -Activitats el llanca la baixada del GIA amb cada Excel
+    # nou, i aixi el primer informe del dia ja no ha d'obrir l'Excel (l'usuari,
+    # desembre 2026: "triga molt en obrir la pestanya on es tria l'activitat").
+    # Si ja hi era, no obre res.
+    $cache = Get-ActivitatsCacheFitxer $latest.File
+
+    # Comprovacio RAPIDA abans de pujar res: si el
     # Drive ja te una base d'activitats amb la mateixa data (o mes nova), no
     # cal exportar res. Aixi Actualitzar.bat no triga obrint l'Excel ni pujant
     # un fitxer identic cada vegada. Nomes exportem si la base local es MES NOVA.
@@ -257,7 +264,6 @@ function Export-ActivitatsCmd {
     }
 
     Write-Host ("  La base local ({0}) es mes nova que la del Drive ({1}); exporto..." -f $localDate.ToString('yyyy-MM-dd'), $(if ($driveDate -le [datetime]::MinValue) { 'cap' } else { $driveDate.ToString('yyyy-MM-dd') }))
-    $cache = Initialize-ActivitatsCache -excelFile $latest.File
     $ok = Export-ActivitatsToDrive $cache $latest
     if ($ok) {
         Write-Host "  activitats.json -> $DriveDadesDir ($($cache.ById.Count) activitats, font $($latest.File.Name))"

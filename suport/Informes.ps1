@@ -870,7 +870,7 @@ function Export-EstatsActivitats($db) {
     try {
         $xls = Find-LatestActivitatsExcel
         if ($null -ne $xls) {
-            $cache = Initialize-ActivitatsCache $xls.File
+            $cache = Get-ActivitatsCacheFitxer $xls.File
             if ($null -ne $cache -and $null -ne $cache.ById) {
                 foreach ($kv in $cache.ById.GetEnumerator()) { $adrByGia[[string]$kv.Key] = [string]$kv.Value.ADRECA }
             }

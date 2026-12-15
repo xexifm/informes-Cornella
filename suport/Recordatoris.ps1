@@ -639,7 +639,7 @@ function Invoke-RecordatorisTanda([string]$clau, $rows, [bool]$silenci, $ccoTria
     $cache = $null
     try {
         $xls = Find-LatestActivitatsExcel
-        if ($null -ne $xls) { $cache = Initialize-ActivitatsCache $xls.File }
+        if ($null -ne $xls) { $cache = Get-ActivitatsCacheFitxer $xls.File }
     } catch { $cache = $null }
     if ($null -eq $cache) {
         $res.Motiu = "no s'ha pogut llegir l'Excel d'activitats (cal per als correus)"

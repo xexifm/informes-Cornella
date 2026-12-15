@@ -118,7 +118,7 @@ function Invoke-GenerateFromPaquet($paquetPath) {
         try {
             $xls = Find-LatestActivitatsExcel
             if ($null -ne $xls) {
-                $cache = Initialize-ActivitatsCache $xls.File
+                $cache = Get-ActivitatsCacheFitxer $xls.File
                 $act = Get-ActivitatFromCache $cache $header['ID_GIA']
                 if ($null -ne $act) {
                     foreach ($k in 'TITULAR','ADRECA','ACTIVITAT','CLASSIFICACIO','EXP_NUM','NUM_ANOTACIO','DATA_ANOTACIO') {

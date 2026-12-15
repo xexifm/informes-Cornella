@@ -205,8 +205,30 @@ function Initialize-ActivitatsCache($excelFile) {
         if ($colData -eq 0) { [void]$warnings.Add("No s'ha trobat la columna 'Data registre entrada'.") }
 
         # Index per ID (la columna 'ID Activitat', pel nom).
+        # EL BUCLE ES LA PART LENTA DESPRES DE L'EXCEL (desembre 2026, l'usuari:
+        # "triga molt en obrir la pestanya on es tria l'activitat"). Mesurat amb
+        # 4.000 files: cridar el lector de cel·la ($x.Cel, un scriptblock) unes
+        # 20 vegades per fila, un Where-Object per l'adreca i un New-Object per
+        # fila (700 ms per 4.000 a pwsh 7: el cmdlet, no la llista) se'n
+        # menjaven la major part. Ara les cel·les es llegeixen amb un for sobre
+        # dues llistes paral·leles (claus i columnes): sense cap invocacio per
+        # cel·la ni cap hashtable per parella, el PowerShell compila el bucle.
+        # La classificacio (poques combinacions) es calcula un cop per combinacio.
+        # El resultat ha de ser IDENTIC: ho vigila la prova de 11-contactes.
         $byId = @{}
-        $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1); amb columna 0 torna ''
+        $adrCols = @($ca.TIPUS_VIA, $ca.CARRER, $ca.NUMERO, $ca.LLETRA, $ca.PIS, $ca.PORTA)
+        $txtK = [string[]]@('TITULAR', 'MOBIL', 'EMAIL', 'EMAIL_REP', 'ACTIVITAT')
+        $txtC = [int[]]@($ca.TITULAR, $colCt.MOBIL, $colRaoMail, $colRepMail, $ca.ACTIVITAT)
+        $numK = [string[]]@('EXP_NUM', 'NUM_ANOTACIO', '_ANX', '_APA')
+        $numC = [int[]]@($colExp, $colNum, $colAnx, $colApa)
+        $ctK = [string[]]@($colCt.Keys)
+        $ctC = [int[]]@(foreach ($k in $ctK) { $colCt[$k] })
+        $classifs = @{}
+        # Construim l'accent amb el codepoint Unicode explicit (U+00C0,
+        # 'A' amb accent greu) per evitar que la lletra accentuada del
+        # literal es corrompi segons l'encoding amb que PowerShell 5.1
+        # llegeix aquest fitxer (sortia "CORNELLÃ€").
+        $ciutat = "CORNELL$([char]0x00C0) DE LLOBREGAT"
         for ($r = 2; $r -le $rows; $r++) {
             $cell = $data[$r, $ca.ID]
             if ($null -eq $cell) { continue }
@@ -215,50 +237,156 @@ function Initialize-ActivitatsCache($excelFile) {
             } else { [string]$cell }
             if ([string]::IsNullOrWhiteSpace($id)) { continue }
 
-            $tipusVia = & $get $r $ca.TIPUS_VIA
-            $carrer   = & $get $r $ca.CARRER
-            $numero   = & $get $r $ca.NUMERO
-            $lletra   = & $get $r $ca.LLETRA
-            $pis      = & $get $r $ca.PIS
-            $porta    = & $get $r $ca.PORTA
-            $rao      = & $get $r $ca.TITULAR
-            $raoMobil = & $get $r $colCt.MOBIL
-            $raoEmail = & $get $r $colRaoMail
-            $repEmail = & $get $r $colRepMail
-            $actPrin  = & $get $r $ca.ACTIVITAT
-            $parts = @($tipusVia, $carrer, $numero, $lletra, $pis, $porta) |
-                Where-Object { $_ -and $_.Trim() -ne '' }
-            # Construim l'accent amb el codepoint Unicode explicit (U+00C0,
-            # 'A' amb accent greu) per evitar que la lletra accentuada del
-            # literal es corrompi segons l'encoding amb que PowerShell 5.1
-            # llegeix aquest fitxer (sortia "CORNELLÃ€").
-            $ciutat = "CORNELL$([char]0x00C0) DE LLOBREGAT"
-            $adreca = ($parts -join ' ') + ", $ciutat"
-
-            $expNum = if ($colExp  -gt 0) { _CellToString  $data[$r, $colExp] }  else { '' }
-            $numAno = if ($colNum  -gt 0) { _CellToString  $data[$r, $colNum] }  else { '' }
-            $datAno = if ($colData -gt 0) { _FormatDateOnly $data[$r, $colData] } else { '' }
-            $anx    = if ($colAnx  -gt 0) { _CellToString  $data[$r, $colAnx] }  else { '' }
-            $apa    = if ($colApa  -gt 0) { _CellToString  $data[$r, $colApa] }  else { '' }
-
-            $byId[$id] = @{
-                TITULAR       = $rao
-                MOBIL         = $raoMobil
-                EMAIL         = $raoEmail
-                EMAIL_REP     = $repEmail
-                ADRECA        = $adreca
-                ACTIVITAT     = $actPrin
-                EXP_NUM       = $expNum
-                NUM_ANOTACIO  = $numAno
-                DATA_ANOTACIO = $datAno
-                CLASSIFICACIO = (_ClassificacioText $anx $apa)
+            $fila = @{}
+            for ($i = 0; $i -lt $txtK.Length; $i++) {
+                $c = $txtC[$i]; $t = ''
+                if ($c -ge 1 -and $c -le $cols) { $v = $data[$r, $c]; if ($null -ne $v) { $t = ([string]$v).Trim() } }
+                $fila[$txtK[$i]] = $t
             }
-            $ct = @{ TITULAR = $rao }
-            foreach ($k in $colCt.Keys) { $ct[$k] = if ($colCt[$k] -gt 0) { & $get $r $colCt[$k] } else { '' } }
+            $parts = [System.Collections.Generic.List[string]]::new()
+            foreach ($c in $adrCols) {
+                if ($c -ge 1 -and $c -le $cols) {
+                    $v = $data[$r, $c]
+                    if ($null -ne $v) { $t = ([string]$v).Trim(); if ($t -ne '') { $parts.Add($t) } }
+                }
+            }
+            $fila['ADRECA'] = ($parts -join ' ') + ", $ciutat"
+            # _CellToString, escrita aqui a dins: cridar una funcio costa uns
+            # 40 microsegons, i eren cinc per fila (mes de la meitat del temps
+            # que quedava). La regla es la mateixa: un enter de l'Excel (double)
+            # sense decimals; la resta, el text retallat.
+            for ($i = 0; $i -lt $numK.Length; $i++) {
+                $c = $numC[$i]; $t = ''
+                if ($c -gt 0) {
+                    $v = $data[$r, $c]
+                    if ($null -ne $v) {
+                        if ($v -is [double]) { $t = if ([math]::Floor($v) -eq $v) { [string][int64]$v } else { [string]$v } }
+                        else { $t = ([string]$v).Trim() }
+                    }
+                }
+                $fila[$numK[$i]] = $t
+            }
+            $t = ''
+            if ($colData -gt 0) {
+                $v = $data[$r, $colData]
+                # El cas de sempre (una data de l'Excel) sense cridar res; un
+                # text o un numero fora de rang, com sempre, per _FormatDateOnly.
+                if ($v -is [double] -and $v -ge -657434 -and $v -lt 2958466) { $t = ([DateTime]::FromOADate($v)).ToString('dd/MM/yyyy') }
+                elseif ($null -ne $v) { $t = _FormatDateOnly $v }
+            }
+            $fila['DATA_ANOTACIO'] = $t
+            $anx = $fila['_ANX']; $apa = $fila['_APA']
+            [void]$fila.Remove('_ANX'); [void]$fila.Remove('_APA')
+            $kc = $anx + [char]1 + $apa
+            if (-not $classifs.ContainsKey($kc)) { $classifs[$kc] = (_ClassificacioText $anx $apa) }
+            $fila['CLASSIFICACIO'] = $classifs[$kc]
+            $byId[$id] = $fila
+
+            $ct = @{ TITULAR = $fila['TITULAR'] }
+            for ($i = 0; $i -lt $ctK.Length; $i++) {
+                $c = $ctC[$i]; $t = ''
+                if ($c -ge 1 -and $c -le $cols) { $v = $data[$r, $c]; if ($null -ne $v) { $t = ([string]$v).Trim() } }
+                $ct[$ctK[$i]] = $t
+            }
             $contactes[$id] = $ct
         }
         return [pscustomobject]@{ ById = $byId; Warnings = $warnings.ToArray(); Contactes = $contactes }
     })
+}
+
+# ----------------------------------------------------------------------------
+# LA BASE LLEGIDA, DESADA AL DISC (desembre 2026)
+# ----------------------------------------------------------------------------
+# L'usuari: "quan he de fer un informe triga molt en obrir la pestanya on es
+# tria l'activitat segons l'ID". La cache de la sessio (a sota) nomes valia per
+# a un mateix proces, i el que costa es obrir l'Excel (arrencar-lo, obrir un
+# .xls de 4.000 files x 130 columnes, portar-ne les cel·les) i el bucle. Ara el
+# resultat es desa a %LOCALAPPDATA%\InformesCornella\activitats-cache.json
+# amb la CLAU de l'Excel (ruta, mida i data de modificacio): mentre l'Excel no
+# canvia, es llegeix d'alla i l'Excel no s'obre. La fa a primera hora la
+# baixada automatica del GIA (ExportaDades -Activitats, en un proces a part),
+# o sigui que el primer informe del dia ja la troba feta.
+# NO va a local\ (a la unitat de xarxa) ni al repositori: porta les dades de
+# contacte dels titulars, i %LOCALAPPDATA% es el perfil de l'usuari al PC.
+# Format compacte (llistes de valors en l'ordre de kById / kCt): els objectes
+# amb nom per cada activitat es converteixen molt mes a poc a poc al PS 5.1.
+$Script:ActCacheDiscVersio = 1
+
+function _ActCacheDiscPath { return [string](Join-Path $AppDataDir 'activitats-cache.json') }
+
+# La clau d'un Excel: ruta, mida i data de modificacio. '' si l'objecte no les
+# te (els dobles de les proves): llavors no es fa servir el disc. PURA.
+function _ActCacheClau($file) {
+    if ($null -eq $file) { return '' }
+    try {
+        $len = $file.Length; $t = $file.LastWriteTimeUtc
+        if ($null -eq $len -or -not ($t -is [datetime])) { return '' }
+        return ('{0}|{1}|{2}' -f [string]$file.FullName, [int64]$len, $t.Ticks)
+    } catch { return '' }
+}
+
+# La cache (ById, Contactes, Warnings) en el format del disc. PURA.
+function ConvertTo-ActCacheDisc($cache, [string]$clau) {
+    $ids = @($cache.ById.Keys)
+    $kb = [string[]]@(); $kc = [string[]]@()
+    if ($ids.Count -gt 0) {
+        $kb = [string[]]@($cache.ById[$ids[0]].Keys | Sort-Object)
+        if ($null -ne $cache.Contactes -and $cache.Contactes.ContainsKey($ids[0])) { $kc = [string[]]@($cache.Contactes[$ids[0]].Keys | Sort-Object) }
+    }
+    $files = [System.Collections.Generic.List[object]]::new()
+    foreach ($id in $ids) {
+        $a = $cache.ById[$id]
+        $b = [string[]]@(foreach ($k in $kb) { [string]$a[$k] })
+        $ct = $null
+        if ($null -ne $cache.Contactes) { $ct = $cache.Contactes[$id] }
+        $c = [string[]]@(foreach ($k in $kc) { if ($null -ne $ct) { [string]$ct[$k] } else { '' } })
+        $files.Add(@([string]$id, $b, $c))
+    }
+    return [ordered]@{
+        v = $Script:ActCacheDiscVersio; clau = $clau; kById = $kb; kCt = $kc
+        avisos = [string[]]@($cache.Warnings); files = $files.ToArray()
+    }
+}
+
+# El que s'ha llegit del disc, tornat a la cache de sempre, o $null si no es
+# d'aquest Excel (una altra clau, una altra versio, malmes). PURA.
+function ConvertFrom-ActCacheDisc($o, [string]$clau) {
+    if ($null -eq $o -or [string]::IsNullOrWhiteSpace($clau)) { return $null }
+    try {
+        if ([int]$o.v -ne $Script:ActCacheDiscVersio -or [string]$o.clau -ne $clau) { return $null }
+        $kb = [string[]]@($o.kById); $kc = [string[]]@($o.kCt)
+        $byId = @{}; $contactes = @{}
+        foreach ($f in @($o.files)) {
+            $id = [string]$f[0]; $b = @($f[1]); $c = @($f[2])
+            $h = @{}
+            for ($i = 0; $i -lt $kb.Length; $i++) { $h[$kb[$i]] = [string]$b[$i] }
+            $byId[$id] = $h
+            if ($kc.Length -gt 0) {
+                $hc = @{}
+                for ($i = 0; $i -lt $kc.Length; $i++) { $hc[$kc[$i]] = [string]$c[$i] }
+                $contactes[$id] = $hc
+            }
+        }
+        if ($byId.Count -eq 0) { return $null }
+        return [pscustomobject]@{ ById = $byId; Warnings = [string[]]@($o.avisos | Where-Object { $null -ne $_ }); Contactes = $contactes }
+    } catch { return $null }
+}
+
+# LA BASE D'UN EXCEL: del disc si ja s'hi havia llegit aquest mateix fitxer;
+# si no, de l'Excel (Initialize-ActivitatsCache), i es desa per a la propera.
+# Ho fan servir tots els que abans cridaven Initialize-ActivitatsCache amb el
+# fitxer de la base. Si el disc no es pot llegir o escriure, es com abans.
+function Get-ActivitatsCacheFitxer($file) {
+    $clau = _ActCacheClau $file
+    if ($clau -ne '') {
+        $c = ConvertFrom-ActCacheDisc (Read-JsonFile (_ActCacheDiscPath)) $clau
+        if ($null -ne $c) { return $c }
+    }
+    $cache = Initialize-ActivitatsCache -excelFile $file
+    if ($clau -ne '' -and $null -ne $cache -and $null -ne $cache.ById -and $cache.ById.Count -gt 0) {
+        try { Write-JsonText (_ActCacheDiscPath) ((ConvertTo-ActCacheDisc $cache $clau) | ConvertTo-Json -Depth 5 -Compress) } catch { }
+    }
+    return $cache
 }
 
 # LA BASE D'ACTIVITATS DE LA SESSIO: es llegeix UNA sola vegada per sessio i
@@ -283,7 +411,7 @@ function Get-ActivitatsCacheSessio {
             "Comprova que sigui prou recent.") })
     }
     try {
-        $actCache = Initialize-ActivitatsCache -excelFile $latest.File
+        $actCache = Get-ActivitatsCacheFitxer $latest.File
     } catch {
         return @{ Ok = $false; Cache = $null; Latest = $latest; Error = [string]$_.Exception.Message; Avisos = $avisos.ToArray() }
     }

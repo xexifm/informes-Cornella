@@ -668,7 +668,7 @@ function Invoke-InformesDbEscaneig([scriptblock]$onProgres = $null, [scriptblock
         $excel = Find-LatestActivitatsExcel
         if ($null -ne $excel) {
             & $avisa "Llegint la base d'activitats (Excel)..." 0 0
-            $cache = Initialize-ActivitatsCache $excel.File
+            $cache = Get-ActivitatsCacheFitxer $excel.File
             if ($null -eq $cache -or $null -eq $cache.ById -or $cache.ById.Count -eq 0) {
                 $excelAvis = "l'Excel d'activitats (" + (Split-Path -Leaf ([string]$excel.File)) + ") no t" + [char]0x00E9 + " cap activitat"
                 $cache = $null

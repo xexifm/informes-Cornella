@@ -1035,6 +1035,15 @@ function _SenseComentaris([string]$ruta) {
     return $sb.ToString()
 }
 
+# LA BASE D'ACTIVITATS, SEMPRE PER LA COPIA DEL DISC (desembre 2026): qui
+# cridi Initialize-ActivitatsCache directament torna a obrir l'Excel cada
+# vegada, que es el que feia lenta la pestanya de l'ID GIA. Fora
+# d'Activitats.ps1, nomes Get-ActivitatsCacheFitxer.
+$crInit = @(Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Filter '*.ps1' -Recurse |
+    Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' -and $_.Name -ne 'Activitats.ps1' } |
+    Where-Object { (_SenseComentaris $_.FullName) -match 'Initialize-ActivitatsCache' } | ForEach-Object { $_.Name })
+AssertEq ($crInit -join ',') '' 'la base d''activitats nomes es llegeix per Get-ActivitatsCacheFitxer (amb la copia del disc)'
+
 # MODTRANS: la tria favorable / desfavorable del final (desembre 2026).
 $srcLl = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Llicencia.ps1')
 Assert ($srcLl.Contains('Desfavorable = [bool]$st.MnsDesfavorable') -and $srcLl.Contains('Select-LlicFase $pre $false (_MnsOpcionsSentit)')) 'l''assistent fa la tria del final i la passa al document'

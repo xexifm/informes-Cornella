@@ -249,7 +249,7 @@ function _RecMuntaTab($tab, $camp, $estat, $db) {
         $cache = $null
         try {
             $xls = Find-LatestActivitatsExcel
-            if ($null -ne $xls) { $cache = Initialize-ActivitatsCache $xls.File }
+            if ($null -ne $xls) { $cache = Get-ActivitatsCacheFitxer $xls.File }
         } catch { }
         $out = New-Object System.Collections.ArrayList
         foreach ($r in $sel) {

@@ -317,7 +317,7 @@ function _CorreuActivitatPerGia([string]$gia) {
     try {
         $xls = Find-LatestActivitatsExcel
         if ($null -eq $xls) { return $null }
-        $cache = Initialize-ActivitatsCache $xls.File
+        $cache = Get-ActivitatsCacheFitxer $xls.File
         return (Get-ActivitatFromCache $cache $gia)
     } catch { return $null }
 }
