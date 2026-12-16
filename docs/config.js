@@ -21,8 +21,11 @@ window.CONFIG = {
   // S'usa EmailJS (https://www.emailjs.com), gratuit per a poc volum. Crea un
   // compte, connecta-hi el teu correu (Gmail...) -> aquesta sera l'adreça DES DE
   // la qual s'envia-, crea una plantilla amb les variables {{to_email}},
-  // {{subject}} i {{message}}, i posa aqui les tres claus. Si les deixes buides,
-  // el boto fa el comportament antic (obre l'app de correu).
+  // {{subject}} i {{message}}, i posa aqui les tres claus.
+  // Des del desembre de 2026 aquestes claus les fa servir NOMES EL PC, amb la
+  // Private key (que no va mai aqui: aquest fitxer es public). El compte ha de
+  // tenir activat «Use Private Key», i llavors amb aquestes tres soles no es pot
+  // enviar res. El mobil deixa el correu al Drive i l'envia el PC (email.js).
   EMAILJS_PUBLIC_KEY: "ySQ5MNJ4QdJNBIpoG",
   EMAILJS_SERVICE_ID: "service_xzjkbnq",
   EMAILJS_TEMPLATE_ID: "template_yxi61y7",

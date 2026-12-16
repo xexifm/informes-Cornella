@@ -63,6 +63,8 @@
                         (sol, cada dia), la contrasenya xifrada i la finestra
     Publicacio.ps1      publicar al mobil i a la web (el mapa de precintades, les
                         dades dels catalegs) sense Actualitzar.bat: git amb compte
+    CorreuMobilCua.ps1  els correus del mobil: el mobil els deixa al Drive i el PC
+                        els envia amb la clau privada (CorreuMobilAuto.ps1)
     PublicacioFiltre.ps1 QUE es pot pujar sol (nom i contingut: cap correu,
                         telefon ni DNI); tambe el fa servir Actualitzar.bat
     Enllacos.ps1        els enllacos dels catalegs i si responen (tambe per consola)
@@ -645,6 +647,10 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 . (Join-Path $ScriptRoot 'Publicacio.ps1')
 . (Join-Path $ScriptRoot 'GiaBaixada.ps1')
 . (Join-Path $ScriptRoot 'GiaBaixadaPantalla.ps1')
+# Els correus del mobil, que ara envia el PC (desembre 2026): la cua del Drive
+# i el seu ganxo al rellotge. Despres de CorreuVia/EnviarCorreu (l'enviament i
+# la finestra de la clau) i de DriveApi.
+. (Join-Path $ScriptRoot 'CorreuMobilCua.ps1')
 
 # Eina "Recordatoris": avisos periodics als titulars amb tramits pendents, a
 # partir de l'estat de la base d'informes. Nomes defineix funcions.

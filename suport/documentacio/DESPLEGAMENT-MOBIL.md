@@ -1,4 +1,4 @@
-# Posada en marxa del mòbil
+﻿# Posada en marxa del mòbil
 
 Guia per deixar operatiu el flux **preparar informe des del mòbil**. Segueix
 els blocs en ordre. Un cop fet, no hauràs de tornar-hi: tot s'actualitza sol.
@@ -166,10 +166,23 @@ entrades del mòbil**; genera els `.docx` pendents en segons i els tens a
 
 ---
 
-## E · Enviar els requeriments amb un sol clic (EmailJS)
+## E · Enviar els requeriments amb un sol clic (EmailJS, des del PC)
 
-Perquè el botó **Enviar requeriments per correu** enviï sol (sense obrir cap
-app), s'usa **EmailJS** (gratuït per a poc volum):
+**Des del desembre de 2026 el mòbil no envia: el correu l'envia el PC.** Les
+claus d'EmailJS havien d'anar a `docs/config.js`, que és **públic**, i amb
+elles qualsevol podia enviar correus com l'Ajuntament. Ara:
+
+- el botó **Enviar requeriments per correu** del mòbil deixa el correu a la
+  carpeta **Entrada** del Drive (`correu_GIA<id>_<data>.json`, `docs/email.js`),
+  que ja està protegida pel compte de Google;
+- el programa del PC, **mentre és obert**, mira la cua cada 5 minuts, l'envia
+  amb la **Private key** i el mou a **Processats** (`suport/CorreuMobilCua.ps1`,
+  registre a `%LOCALAPPDATA%\InformesCornella\correu-mobil-log.txt`). Si falta
+  la clau o EmailJS el refusa, el correu **es queda a la cua** i el programa ho
+  diu una vegada;
+- sense Drive configurat al mòbil, el botó obre l'app de correu (mailto).
+
+Per configurar EmailJS:
 
 1. Crea un compte a **https://www.emailjs.com**.
 2. **Email Services → Add Service**: connecta el teu correu (p. ex. Gmail).
@@ -181,29 +194,23 @@ app), s'usa **EmailJS** (gratuït per a poc volum):
      en **HTML**, amb subseccions subratllades, negretes, etc.). Si poses només
      `{{message}}` (dues claus), es veuran les etiquetes HTML com a text.
 4. A **Account → API Keys** copia la **Public Key**, i anota el **Service ID**
-   i el **Template ID**.
-5. Omple'ls a **`docs/config.js`**:
-   ```js
-   EMAILJS_PUBLIC_KEY:  "...",
-   EMAILJS_SERVICE_ID:  "...",
-   EMAILJS_TEMPLATE_ID: "...",
-   EMAIL_DESTINATARI:   "destinatari@exemple.cat"
-   ```
-6. (Recomanat) Al panell d'EmailJS, restringeix l'enviament al teu domini de
-   Pages per evitar que algú altre faci servir la teva quota.
-7. **Perquè l'eina «Enviar correu» del PC funcioni** (no només el mòbil): el PC
-   envia des de PowerShell, no des del navegador, i EmailJS ho bloqueja per
-   defecte. A **Account → Security** activa **«Allow EmailJS API for non-browser
-   applications»**. La **Private key** (Account → General → Private Key) la
-   demana el mateix programa el primer cop que envies per EmailJS, i la desa
-   **xifrada amb el teu usuari del Windows** a
+   i el **Template ID**. Van a **`docs/config.js`** (`EMAILJS_PUBLIC_KEY`,
+   `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`): les llegeix el PC, el mòbil ja
+   no les fa servir.
+5. A **Account → Security**:
+   - activa **«Allow EmailJS API for non-browser applications»** (el PC envia
+     des de PowerShell; si no, surt **«(403) Prohibido»**);
+   - activa **«Use Private Key»**: és el que fa que les claus públiques de
+     `config.js` ja no serveixin de res soles.
+6. La **Private key** (Account → General → Private Key) la demana el mateix
+   programa el primer cop que envies (o que arriba un correu del mòbil), i la
+   desa **xifrada amb el teu usuari del Windows** a
    `%LOCALAPPDATA%\InformesCornella\emailjs-clau.json` (fins al desembre de
-   2026 anava en clar a `local\emailjs.json`, a la unitat de xarxa: si encara hi
-   és, el programa la xifra i l'esborra sol). Si no, en clicar «Enviar correu» al PC surt **«Error en el servidor remot:
-   (403) Prohibido»** (el mòbil sí que envia, perquè ho fa des del navegador).
+   2026 anava en clar a `local\emailjs.json`, a la unitat de xarxa: si encara
+   hi és, el programa la xifra i l'esborra sol). Si mai s'ha pogut llegir,
+   **canvia-la** (Account → General → Regenerate) i posa la nova.
 
-L'assumpte del correu surt sempre com **`GIA <id> Requeriments`**. Si no
-configures EmailJS, el botó torna al comportament d'obrir l'app de correu.
+L'assumpte del correu surt sempre com **`GIA <id> Requeriments`**.
 
 ## F · Logo i colors de l'Ajuntament
 

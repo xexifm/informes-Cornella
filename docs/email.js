@@ -1,44 +1,40 @@
-// Enviament de correu amb un sol clic (sense obrir l'app de correu).
+// El correu del mòbil l'ENVIA EL PC (desembre 2026).
 // -----------------------------------------------------------------------------
-// Fa servir EmailJS, que envia el correu des del servidor del servei amb el teu
-// compte connectat (l'adreça "des de la qual s'envia" es configura al panell
-// d'EmailJS). Si no esta configurat, qui crida pot fer el fallback a mailto.
+// Abans el mòbil enviava amb EmailJS des del navegador, i les claus són a
+// config.js, que és públic: qualsevol podia enviar correus com l'Ajuntament.
+// Ara el compte d'EmailJS demana la clau privada, que no pot anar a una web
+// pública. El mòbil deixa el correu a la carpeta Entrada del Drive PRIVAT
+// (correu_GIA..._data.json) i el programa del PC l'envia en pocs minuts amb la
+// clau privada (suport/CorreuMobilCua.ps1). Sense Drive, qui crida fa el
+// fallback a mailto.
 //
-// Exposa window.Mail amb: configurat(), enviar(dest, assumpte, missatge).
+// Exposa window.Mail amb: configurat(), enviar(dest, assumpte, missatgeHtml, bcc, gia).
 
 (function () {
-  var carregat = false;
-
   function configurat() {
-    return !!(window.CONFIG && CONFIG.EMAILJS_PUBLIC_KEY && CONFIG.EMAILJS_SERVICE_ID && CONFIG.EMAILJS_TEMPLATE_ID);
+    return !!(window.Drive && Drive.disponible());
   }
 
-  function carregar() {
-    return new Promise(function (res, rej) {
-      if (carregat && window.emailjs) return res();
-      var s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
-      s.onload = function () {
-        try { emailjs.init({ publicKey: CONFIG.EMAILJS_PUBLIC_KEY }); carregat = true; res(); }
-        catch (e) { rej(e); }
-      };
-      s.onerror = function () { rej(new Error("No s'ha pogut carregar EmailJS (xarxa?).")); };
-      document.head.appendChild(s);
-    });
+  function nomCorreu(gia) {
+    var g = String(gia || "sense-gia").replace(/[^\w-]/g, "");
+    return "correu_GIA" + g + "_" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
   }
 
-  function enviar(dest, assumpte, missatge, bcc) {
-    if (!configurat()) return Promise.reject(new Error("EmailJS no configurat."));
-    return carregar().then(function () {
-      return emailjs.send(CONFIG.EMAILJS_SERVICE_ID, CONFIG.EMAILJS_TEMPLATE_ID, {
-        to_email: dest,
-        bcc: (bcc || ""),
-        subject: assumpte,
-        message: missatge,
-        name: (CONFIG.EMAIL_FROM_NAME || "Ajuntament de Cornellà de Llobregat")
-      });
-    });
+  function enviar(dest, assumpte, missatge, bcc, gia) {
+    if (!configurat()) return Promise.reject(new Error("Drive no configurat."));
+    var correu = {
+      Tipus: "correu",
+      Versio: 1,
+      Timestamp: new Date().toISOString(),
+      Gia: String(gia || ""),
+      To: dest,
+      Bcc: bcc || "",
+      Assumpte: assumpte,
+      Html: missatge
+    };
+    var pas = Drive.connectat() ? Promise.resolve() : Drive.connectar();
+    return pas.then(function () { return Drive.pujarPaquet(nomCorreu(gia), correu); });
   }
 
-  window.Mail = { configurat: configurat, enviar: enviar };
+  window.Mail = { configurat: configurat, enviar: enviar, nomCorreu: nomCorreu };
 })();

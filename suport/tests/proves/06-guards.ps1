@@ -1121,7 +1121,7 @@ Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?Show-Avis
 # SiToca i fa UNA pregunta; i tots els automatismes del rellotge passen per la
 # porta (si un la saltes, enviaria sense preguntar).
 Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?RellotgeGanxos\.Abans.*?-eq \$false\) \{ return \}.*?SiToca.*?RellotgeGanxos\.Despres.*?\n\}') 'el rellotge: els ganxos d''abans (poden aturar la volta) i els de despres dels SiToca'
-AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { $_.ToString().Trim() }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-GiaBaixadaAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca'
+AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { $_.ToString().Trim() }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-GiaBaixadaAvisSiCal,Start-CorreuCuaSiToca,Show-CorreuCuaAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca (i la cua de correus del mobil, despres)'
 foreach ($avPar in @(@('ExcelErrorsAutomatic.ps1', 'excelerrors', 'Start-ExcelErrorsAuto'), @('SeguimentGiaAutomatic.ps1', 'seguimentgia', 'Start-SeguimentAuto'),
                      @('ControlsPeriodicsAutomatic.ps1', 'controlsperiodics', 'Start-ControlsPeriodicsAuto'), @('PlanolAutomatic.ps1', 'planol', 'Start-PlanolAuto'),
                      @('CopiaInformes.ps1', 'copiarinformes', 'Start-CopiaInformesAuto'), @('InformesEscaneig.ps1', 'informesdb', 'Start-InformesDbAuto'),

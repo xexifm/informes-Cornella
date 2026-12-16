@@ -46,8 +46,10 @@ function _EnsureDir($d) {
 function Process-Pending {
     _EnsureDir $DriveEntradaDir
     _EnsureDir $DriveProcessatsDir
+    # Els 'correu_*.json' son correus del mobil, no paquets: els envia el PC
+    # (CorreuMobilCua.ps1).
     $pending = @(Get-ChildItem -LiteralPath $DriveEntradaDir -Filter '*.json' -File -ErrorAction SilentlyContinue |
-               Sort-Object LastWriteTime)
+               Where-Object { -not (Test-CorreuCuaNom $_.Name) } | Sort-Object LastWriteTime)
     $Script:Pendents += $pending.Count
     foreach ($f in $pending) {
         Write-Host ("[{0}] Paquet detectat: {1}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name)
@@ -86,7 +88,7 @@ function Process-PendingApi {
         Write-Host "Falten \$DriveEntradaId/\$DriveProcessatsId a config.ps1." -ForegroundColor Red
         return
     }
-    $pending = @(Get-DriveChildren $DriveEntradaId '.json')
+    $pending = @(Get-DriveChildren $DriveEntradaId '.json' | Where-Object { -not (Test-CorreuCuaNom $_.Name) })
     $Script:Pendents += $pending.Count
     foreach ($f in $pending) {
         Write-Host ("[{0}] Paquet detectat (Drive): {1}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name)

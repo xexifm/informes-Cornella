@@ -288,6 +288,25 @@ try {
   eq(await g.evaluate(() => (window.__peticions || []).map((x) => x.prompt)), ['none'], 'i la reconnexió de l\'arrencada no ensenya res (prompt "none")');
   const nova = await g.evaluate(() => { window.__peticions = []; return Drive.connectar().then(() => window.__peticions); });
   eq(nova.map((x) => x.prompt + '|' + x.hint), ['|jo@exemple.cat'], 'en tornar a demanar-ne, es diu el compte (no cal triar-lo)');
+
+  seccio('El correu del mòbil va a la cua del Drive i l\'envia el PC (email.js, desembre 2026)');
+  const pujades = [];
+  let emailjsTocat = false;
+  await ctxG.route(/emailjs/, (r) => { emailjsTocat = true; r.abort(); });
+  await ctxG.route(/googleapis\.com\/upload\/drive\/v3\/files/, (r) => {
+    pujades.push(r.request().postData() || '');
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ id: 'f1' }) });
+  });
+  check(await g.evaluate(() => Mail.configurat()), 'amb el Drive, el boto envia en un clic');
+  await g.evaluate(() => Mail.enviar('titular@exemple.cat', 'GIA 1447 Requeriments', '<p>Hola</p>', 'cco@exemple.cat', '1447'));
+  eq(pujades.length, 1, 'puja UN fitxer al Drive');
+  const parts = (pujades[0] || '').split(/\r\n--[^\r\n]*/).map((x) => x.substring(x.indexOf('\r\n\r\n') + 4));
+  const meta = JSON.parse(parts[0] || '{}');
+  const correu = JSON.parse(parts[1] || '{}');
+  check(/^correu_GIA1447_.*\.json$/.test(meta.name || ''), 'el fitxer es diu correu_GIA1447_... (el Vigilant no el pren per un paquet)');
+  eq(meta.parents, [await g.evaluate(() => CONFIG.DRIVE_ENTRADA_FOLDER_ID)], 'a la carpeta Entrada');
+  eq([correu.Tipus, correu.To, correu.Bcc, correu.Assumpte, correu.Html, correu.Gia], ['correu', 'titular@exemple.cat', 'cco@exemple.cat', 'GIA 1447 Requeriments', '<p>Hola</p>', '1447'], 'el correu sencer, com el llegeix el PC (ConvertFrom-CorreuCua)');
+  check(!emailjsTocat, 'el mòbil ja no parla mai amb EmailJS');
   await ctxG.close();
 
   seccio('Errors de JavaScript');

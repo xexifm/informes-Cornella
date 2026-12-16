@@ -391,7 +391,7 @@ function Invoke-AmbMutexUnic([string]$nom, [scriptblock]$feina, [scriptblock]$si
 #   - els Word i Excel oberts PER UN PROGRAMA (/Automation, -Embedding: els que
 #     fa servir aquest programa per COM). Els que ha obert l'usuari no porten
 #     aquestes opcions a la linia d'ordres i no es toquen. L'Outlook, mai.
-$Script:ScriptsSegonPla = @('BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1', 'SeguimentGiaAuto.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAuto.ps1', 'RecordatorisAuto.ps1', 'GeneraVistes.ps1', 'GiaBaixadaAuto.ps1', 'PublicacioAuto.ps1')
+$Script:ScriptsSegonPla = @('BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1', 'SeguimentGiaAuto.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAuto.ps1', 'RecordatorisAuto.ps1', 'GeneraVistes.ps1', 'GiaBaixadaAuto.ps1', 'PublicacioAuto.ps1', 'CorreuMobilAuto.ps1')
 # L'Edge SENSE FINESTRA de la baixada del GIA (GiaBaixada.ps1) porta aquesta
 # marca al perfil: si s'atura el PowerShell, ell es quedaria viu.
 $Script:NavegadorsSegonPla = @('informes-gia-edge-')

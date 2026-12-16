@@ -408,7 +408,7 @@
       .replace("{CAPCALERA}", cap).replace("{REQUERIMENTS}", req);
   }
 
-  // ------- Versió HTML del correu (per a EmailJS i la previsualització) --------
+  // ------- Versió HTML del correu (el que envia el PC amb EmailJS i la previsualització) --------
   // EL FORMAT ES EL DE L'INFORME DE REQ1, I EL MATEIX QUE EL CORREU DEL PC.
   // Abans aqui hi havia un pintor propi (seccions en negreta, subseccions
   // subratllades, enllacos sagnats, cap linia en blanc entre punts) que no
@@ -991,18 +991,21 @@
     var msg = $("msg-email");
     if (!dest) { msg.innerHTML = '<span class="error">Indica un destinatari.</span>'; return; }
     if (window.Mail && Mail.configurat()) {
-      // Enviament automàtic (un sol clic): enviem la versió HTML amb format.
+      // Un sol clic: el correu (HTML amb format) va a la cua del Drive i
+      // l'envia el PC (docs/email.js; desembre 2026).
       var bcc = bccSeleccionat();
-      msg.textContent = "Enviant…";
+      msg.textContent = "Deixant el correu al Drive…";
       $("btn-email").disabled = true;
-      Mail.enviar(dest, subj, estat.emailHTML || "", bcc).then(function () {
-        msg.innerHTML = "✅ Correu enviat a " + dest + "." + (bcc ? " (CCO: " + bcc + ")" : "");
+      Mail.enviar(dest, subj, estat.emailHTML || "", bcc, (estat.header || {}).ID_GIA).then(function () {
+        estatDrive(true);
+        msg.innerHTML = "✅ Correu a punt per a " + esc(dest) + (bcc ? " (CCO: " + esc(bcc) + ")" : "") +
+          ". L'enviarà el PC en pocs minuts (si el programa és obert).";
       }).catch(function (e) {
         msg.innerHTML = '<span class="error">No s\'ha pogut enviar: ' + e.message + "</span>";
       }).then(function () { $("btn-email").disabled = false; });
     } else {
-      // Sense EmailJS: obrim l'app de correu amb la versió en text (mailto no
-      // admet HTML). Per tenir el format (subratllat/negreta) cal EmailJS.
+      // Sense Drive: obrim l'app de correu amb la versió en text (mailto no
+      // admet HTML). Per tenir el format (subratllat/negreta) cal el Drive.
       window.location.href = "mailto:" + encodeURIComponent(dest) +
         "?subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(estat.emailText || "");
     }

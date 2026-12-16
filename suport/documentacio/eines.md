@@ -439,6 +439,31 @@ viu a **`suport/CorreuVia.ps1`**. Tres vies (`$Script:CorreuVies`):
   `SendUsingAccount` o a `SentOnBehalfOfName` segons si és un compte, i que en
   tancar s'envia i es mira la Safata de sortida.
 
+## Els correus del MÒBIL els envia el PC (desembre 2026) — `CorreuMobilCua.ps1`
+
+Repàs de seguretat: el mòbil enviava amb EmailJS des del navegador i les claus
+són a `docs/config.js`, que és **públic**. L'usuari va triar que el PC enviï els
+correus del mòbil (les altres opcions eren un intermediari o el mailto).
+
+- **El mòbil** (`docs/email.js`) puja `correu_GIA<id>_<data>.json`
+  (`{Tipus:"correu", To, Bcc, Assumpte, Html, Gia}`) a la carpeta **Entrada**
+  del Drive, la mateixa dels paquets. **El Vigilant se salta els `correu_`**
+  (`Test-CorreuCuaNom`), i la cua només mira aquests.
+- **El PC**: un ganxo del rellotge (`$Script:RellotgeGanxos.Despres`) llança
+  cada `$Script:CorreuCuaMinuts` (5) minuts `CorreuMobilAuto.ps1` en un procés a
+  part (mutex propi), que fa `Invoke-CorreuCuaPassada`: valida el fitxer
+  (`ConvertFrom-CorreuCua`, adreces amb regex: res de capçaleres injectades),
+  l'envia amb `Send-EmailJs` i la Private key, i el mou a **Processats**.
+- **Sempre per EmailJS**, encara que la via del PC sigui l'Outlook: és el que
+  feia el mòbil, i l'Outlook demanaria el PC desbloquejat i amb sessió.
+- **Si falta la clau o EmailJS el refusa, es QUEDA a la cua** (i la volta
+  s'atura); un fitxer que no és un correu va a Processats (no en bucle). El
+  programa ho diu **una vegada** per cada avís diferent
+  (`Show-CorreuCuaAvisSiCal`, estat a `correu-mobil-estat.json`); el detall, a
+  `correu-mobil-log.txt`.
+- **Només surt amb el programa obert.** Proves: `tests/proves/21-correu-mobil.ps1`
+  (operacions de fora injectades) i `prova-mobil.mjs` (el que puja el mòbil).
+
 ## Els correus de CADA EINA (octubre 2026) — `CorreuEines.ps1`
 
 L'usuari: «a Configuració s'ha de poder triar entre les opcions (Outlook
