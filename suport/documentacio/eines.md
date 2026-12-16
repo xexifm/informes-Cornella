@@ -449,11 +449,13 @@ correus del mòbil (les altres opcions eren un intermediari o el mailto).
   (`{Tipus:"correu", To, Bcc, Assumpte, Html, Gia}`) a la carpeta **Entrada**
   del Drive, la mateixa dels paquets. **El Vigilant se salta els `correu_`**
   (`Test-CorreuCuaNom`), i la cua només mira aquests.
-- **El PC**: un ganxo del rellotge (`$Script:RellotgeGanxos.Despres`) llança
-  cada `$Script:CorreuCuaMinuts` (5) minuts `CorreuMobilAuto.ps1` en un procés a
-  part (mutex propi), que fa `Invoke-CorreuCuaPassada`: valida el fitxer
+- **El PC**: la passada de **«Revisar mòbil»** (`MobilAuto.ps1`, procés a part
+  amb mutex propi) fa els informes (`mobil/Vigilant.ps1`, només si hi ha
+  paquets) **i** els correus (`Invoke-CorreuCuaPassada`): valida el fitxer
   (`ConvertFrom-CorreuCua`, adreces amb regex: res de capçaleres injectades),
-  l'envia amb `Send-EmailJs` i la Private key, i el mou a **Processats**.
+  l'envia amb `Send-EmailJs` i la Private key, i el mou a **Processats**. La
+  llancen la rajola (`-Manual`, n'espera el resum) i el seu interruptor A/M
+  cada `$Script:MobilAutoMinuts` (5) minuts (`MobilAutomatic.ps1`).
 - **Sempre per EmailJS**, encara que la via del PC sigui l'Outlook: és el que
   feia el mòbil, i l'Outlook demanaria el PC desbloquejat i amb sessió.
 - **Si falta la clau o EmailJS el refusa, es QUEDA a la cua** (i la volta
@@ -466,9 +468,14 @@ correus del mòbil (les altres opcions eren un intermediari o el mailto).
   avís quan l'error és un 403 o parla de la clau (`Test-CorreuCuaErrorDeClau`).
   `Invoke-CanviaClauEmailJs` la desa i fa que la cua ho torni a provar de
   seguida. Abans no es podia canviar: el programa seguia amb la vella.
-- **Sempre en marxa, sense interruptor**: no depèn de «Revisar mòbil» (els
-  paquets d'informe) ni dels automatismes; només cal el Drive configurat.
-- **Només surt amb el programa obert.** Proves: `tests/proves/21-correu-mobil.ps1`
+- **L'interruptor A/M de «Revisar mòbil»** (l'usuari: «que Revisar mòbil
+  serveixi per revisar tots els aspectes que provinguin del mòbil»). Per
+  defecte en **A** (la cua ja anava sola). No va per la programació de
+  Configuració (5 minuts no hi cap) ni porta l'avís abans; el `Requisit` no el
+  deixa encendre amb el Drive per autoritzar (la passada es quedaria esperant
+  el navegador). En A, els informes fets sols es diuen una vegada
+  (`Show-MobilAvisSiCal`).
+- **Només surt amb el programa obert** (i en A, o clicant la rajola). Proves: `tests/proves/21-correu-mobil.ps1`
   (operacions de fora injectades) i `prova-mobil.mjs` (el que puja el mòbil).
 
 ## Els correus de CADA EINA (octubre 2026) — `CorreuEines.ps1`

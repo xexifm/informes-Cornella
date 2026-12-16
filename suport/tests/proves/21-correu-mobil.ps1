@@ -88,11 +88,13 @@ try {
     Assert ((_CorreuCuaAvisText @{ avis = 'enviament'; error = "No s'ha pogut enviar (EmailJS, HTTP 403).`nResposta del servei: The Private Key is invalid" }) -like '*Private key nova*') 'avis: un 403 ofereix posar una Private key nova (despres de regenerar-la)'
     Assert (Test-CorreuCuaErrorDeClau 'Error en el servidor remoto: (403) Prohibido.') 'clau: el 403 de .NET'
     Assert (-not (Test-CorreuCuaErrorDeClau 'HTTP 400 template')) 'clau: un altre error, no'
-    $Script:CorreuCua.UltimaVolta = Get-Date
+    $Script:MobilAuto.UltimaVolta = Get-Date
     _CorreuCuaDesaEstat @{ avis = 'enviament'; error = 'HTTP 403'; avisat = 'enviament|HTTP 403' }
-    Reset-CorreuCuaAvis
+    Reset-CorreuCuaAvis; Reset-MobilAutoVolta
     AssertEq ([string](Get-CorreuCuaEstat)['avis']) '' 'clau nova: l avis vell fora'
-    Assert ($Script:CorreuCua.UltimaVolta -eq [datetime]::MinValue) 'clau nova: la cua ho torna a provar a la volta seguent'
+    $cmMa2 = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'MobilAutomatic.ps1')
+    Assert ($cmMa2 -match '(?s)function Invoke-CanviaClauEmailJs \{.*?Reset-CorreuCuaAvis.*?Reset-MobilAutoVolta') 'clau nova: es treu l avis I es torna a provar de seguida'
+    Assert ($Script:MobilAuto.UltimaVolta -eq [datetime]::MinValue) 'clau nova: Revisar mobil ho torna a provar a la volta seguent'
 
     $cmSt = _CmFns @() $cmCfg { }
     $cmR = Invoke-CorreuCuaPassada $cmSt.Fns
@@ -110,7 +112,35 @@ try {
     $cmVig = _SenseComentaris (Join-Path (Join-Path $cmSup 'mobil') 'Vigilant.ps1')
     Assert (([regex]::Matches($cmVig, 'Test-CorreuCuaNom')).Count -ge 2) 'el Vigilant se salta els correu_ (als dos modes)'
     $cmMa = _SenseComentaris (Join-Path $cmSup 'ModeAutomatic.ps1')
-    Assert ($cmMa.Contains("'CorreuMobilAuto.ps1'")) 'CorreuMobilAuto.ps1 es a la llista de scripts en segon pla'
+    Assert ($cmMa.Contains("'MobilAuto.ps1'")) 'MobilAuto.ps1 es a la llista de scripts en segon pla (el boto Aturar)'
+    $cmMo = _SenseComentaris (Join-Path $cmSup 'MobilAutomatic.ps1')
+    Assert ($cmMo -match '(?s)function Invoke-RevisarMobil \{.*?MobilAuto\.ps1.*?-Manual') 'la rajola fa la MATEIXA passada que l automatic (MobilAuto.ps1 -Manual)'
+    $cmAu = _SenseComentaris (Join-Path $cmSup 'MobilAuto.ps1')
+    Assert ($cmAu.Contains('Invoke-CorreuCuaPassada') -and $cmAu.Contains('Vigilant.ps1')) 'la passada fa els informes I els correus'
+    Assert ($cmAu.Contains("Global\InformesCornella.MobilAuto")) 'la passada te mutex (la rajola i l automatic no fan el mateix paquet dues vegades)'
+
+    Write-Host "`n--- Revisar mobil: l'interruptor A/M ---"
+    Assert ($Script:ModesAuto.Contains('revisarmobil')) 'Revisar mobil es al registre dels automatismes'
+    Assert (Test-MobilAutoToca $true ([datetime]'2026-12-16T10:05:00') ([datetime]'2026-12-16T10:00:00')) 'A: als 5 minuts toca'
+    Assert (-not (Test-MobilAutoToca $true ([datetime]'2026-12-16T10:04:59') ([datetime]'2026-12-16T10:00:00'))) 'A: abans, no'
+    Assert (-not (Test-MobilAutoToca $false ([datetime]'2026-12-16T10:05:00') ([datetime]::MinValue))) 'M: mai'
+    Assert (Test-MobilAutoToca $true (Get-Date) ([datetime]::MinValue)) 'A: en obrir el programa, de seguida'
+    Assert (-not (Get-AvisAbansAuto 'revisarmobil')) 'no porta l avis abans (no llegeix la base del GIA)'
+    AssertEq (_MobilRequisitText $true $true $false) '' 'requisit: amb el Drive autoritzat, es pot engegar'
+    Assert ((_MobilRequisitText $true $false $false) -like '*autoritzat*') 'requisit: sense autoritzar, no (es quedaria esperant el navegador)'
+    AssertEq (_MobilRequisitText $false $false $true) '' 'requisit: amb la carpeta del Drive d escriptori, es pot engegar'
+    Assert ((_MobilRequisitText $false $false $false) -ne '') 'requisit: sense res configurat, no'
+    $cmLad = $LocalActivitatsDir; $LocalActivitatsDir = $cmDir
+    try {
+        Assert (_MobilAutoActiu) 'per defecte en A (la cua de correus ja anava sola)'
+        [void](_MobilAutoDesaActiu $false)
+        Assert (-not (_MobilAutoActiu)) 'l interruptor es desa'
+        [void](Save-MobilEstat @{ avis_informes = 'x' })
+        Assert (-not (_MobilAutoActiu)) 'desar una altra cosa no toca l interruptor'
+    } finally { $LocalActivitatsDir = $cmLad }
+    AssertEq (_MobilResumText @{ pending = 0; correusPend = 0 }) "No hi havia res pendent del m$([char]0x00F2)bil." 'resum: res'
+    AssertEq (_MobilResumText @{ pending = 2; ok = 2; err = 0; correusPend = 1; correus = 1; correusErr = 0 }) "Informes generats: 2`nCorreus enviats: 1" 'resum: informes i correus'
+    Assert ((_MobilResumText @{ pending = 0; correusPend = 3; correus = 0; correusErr = 0; avisCorreu = 'clau' }) -like '*Private key*') 'resum: sense clau, ho diu'
     $cmJs = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Split-Path -Parent $cmSup) 'docs') 'email.js'))
     Assert (-not ($cmJs -match 'emailjs\.com|EMAILJS_')) 'el mobil (email.js) ja no fa servir EmailJS ni les seves claus'
     $cmCe = _SenseComentaris (Join-Path $cmSup 'CorreuEinesPantalla.ps1')

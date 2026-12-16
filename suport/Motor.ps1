@@ -64,7 +64,9 @@
     Publicacio.ps1      publicar al mobil i a la web (el mapa de precintades, les
                         dades dels catalegs) sense Actualitzar.bat: git amb compte
     CorreuMobilCua.ps1  els correus del mobil: el mobil els deixa al Drive i el PC
-                        els envia amb la clau privada (CorreuMobilAuto.ps1)
+                        els envia amb la clau privada
+    MobilAutomatic.ps1  «Revisar mobil» amb interruptor A/M: els informes i els
+                        correus del mobil, sols cada 5 minuts (MobilAuto.ps1)
     PublicacioFiltre.ps1 QUE es pot pujar sol (nom i contingut: cap correu,
                         telefon ni DNI); tambe el fa servir Actualitzar.bat
     Enllacos.ps1        els enllacos dels catalegs i si responen (tambe per consola)
@@ -229,53 +231,6 @@ $RepoRoot        = Split-Path -Parent $ScriptRoot
 # d'UN SOL COP: mira si han arribat paquets del mobil (via Drive), els genera i
 # surt. Ja no hi ha cap vigilant en segon pla ni polling ni interruptor.
 # ----------------------------------------------------------------------------
-
-# Revisa UNA vegada si han arribat informes del mobil i els genera. Llanca
-# mobil/Vigilant.ps1 (mode d'un sol cop), espera que acabi i mostra un resum.
-# Normalment SENSE finestra de consola; nomes visible el primer cop, si cal
-# autoritzar Google Drive (mode API), perque l'usuari pugui completar-ho.
-function Invoke-RevisarMobil {
-    $vig = Join-Path $ScriptRoot (Join-Path 'mobil' 'Vigilant.ps1')
-    if (-not (Test-Path -LiteralPath $vig)) {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha trobat mobil\Vigilant.ps1.", 'Revisar mobil', 'OK', 'Error') | Out-Null
-        return
-    }
-    # Cal autoritzar Drive (primer cop, mode API)? Aleshores ho fem visible.
-    $needsAuth = $false
-    try { $needsAuth = ($DriveEntradaId -and -not (Test-DriveApiConfigured)) } catch { $needsAuth = $false }
-
-    $resFile = Join-Path $env:TEMP ("revisarmobil_" + [guid]::NewGuid().ToString() + ".json")
-    $psArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$vig`" -ResultFile `"$resFile`""
-    try {
-        if ($needsAuth) {
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $psArgs -Wait | Out-Null
-        } else {
-            Start-Process -FilePath 'powershell.exe' -ArgumentList $psArgs -WindowStyle Hidden -Wait | Out-Null
-        }
-    } catch {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut revisar el mobil:`n$($_.Exception.Message)", 'Revisar mobil', 'OK', 'Error') | Out-Null
-        return
-    }
-
-    # Llegim el resum que ha deixat Vigilant.ps1.
-    $ok = 0; $err = 0; $pend = 0
-    try {
-        if (Test-Path -LiteralPath $resFile) {
-            $r = Read-JsonFile $resFile
-            $ok = [int]$r.ok; $err = [int]$r.err; $pend = [int]$r.pending
-            Remove-Item -LiteralPath $resFile -Force -ErrorAction SilentlyContinue
-        }
-    } catch { }
-
-    if ($pend -eq 0) {
-        [System.Windows.Forms.MessageBox]::Show("No hi havia entrades pendents del mobil.", 'Revisar mobil', 'OK', 'Information') | Out-Null
-    } else {
-        $icon = if ($err -gt 0) { 'Warning' } else { 'Information' }
-        [System.Windows.Forms.MessageBox]::Show(
-            "Revisio completada.`n`nInformes generats: $ok`nErrors: $err",
-            'Revisar mobil', 'OK', $icon) | Out-Null
-    }
-}
 
 # Obre una eina de 'rutes/' (Ruta, Coordenades, Planol) EN EL MATEIX PROCES, no
 # en una finestra/consola a part. L'operador '&' executa el script en un AMBIT
@@ -651,6 +606,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # i el seu ganxo al rellotge. Despres de CorreuVia/EnviarCorreu (l'enviament i
 # la finestra de la clau) i de DriveApi.
 . (Join-Path $ScriptRoot 'CorreuMobilCua.ps1')
+. (Join-Path $ScriptRoot 'MobilAutomatic.ps1')
 
 # Eina "Recordatoris": avisos periodics als titulars amb tramits pendents, a
 # partir de l'estat de la base d'informes. Nomes defineix funcions.

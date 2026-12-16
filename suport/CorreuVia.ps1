@@ -160,7 +160,7 @@ function _EmailJsErrorText([int]$status, [string]$body, [string]$fallback) {
     if ($status -eq 403) {
         [void]$lines.Add('')
         [void]$lines.Add("El 403 (Prohibit) vol dir que EmailJS rebutja la crida des del PC. Comprova, al teu compte d'EmailJS (https://dashboard.emailjs.com):")
-        [void]$lines.Add(" 1) Account -> Security: activa 'Allow EmailJS API for non-browser applications'. Aquesta eina envia des del PC (PowerShell), no des del navegador, i per defecte EmailJS ho bloqueja.")
+        [void]$lines.Add(" 1) Account -> Security -> API Settings: ha de ser 'Server-side' (o 'Hybrid'). Aquesta eina envia des del PC (PowerShell), no des del navegador, i amb 'Client-side' EmailJS ho bloqueja.")
         [void]$lines.Add(" 2) Que la Private key desada en aquest PC sigui la de l'Account -> General -> Private Key. Si l'has regenerada, posa la nova a Configuracio -> Configuracio correu electronic -> Private key d'EmailJS.")
     }
     return ($lines -join "`n")

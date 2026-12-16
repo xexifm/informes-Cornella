@@ -77,6 +77,7 @@ $Script:AccionsSenseSegell = @('nou', 'seguiment', 'actextr', 'llicencia', 'modt
 $Script:SegellPropi = @{
     informesdb     = @{ Fitxer = 'informes-db.json';          Prop = 'actualitzat_el' }
     copiarinformes = @{ Fitxer = 'copia-informes-state.json'; Prop = 'copiat_el' }
+    revisarmobil   = @{ Fitxer = 'mobil-state.json';          Prop = 'revisat_el' }
 }
 
 function _EinesStatePath {
@@ -151,7 +152,7 @@ $Script:AjudaEines = @{
     enviarcorreu      = "Envia al titular, des de l'ordinador, el correu amb els requeriments de qualsevol informe ja fet (el tries; el més recent surt triat), amb el mateix format que el del mòbil."
     normativa         = "Baixa a la carpeta local\normativa el text vigent de totes les normes (les de REQ1 i les dels marcadors), cada una amb un nom que diu de quin tema és, i en fa un índex en Excel."
     revisio           = "Mira si la normativa dels requeriments encara és vigent, si els enllaços funcionen i si tots els punts de REQ1 tenen la fitxa d'informació. Pot baixar també la normativa nova. Ho deixa en un Excel."
-    revisarmobil      = "Mira si han arribat informes preparats des del mòbil (per Google Drive) i en fa el Word."
+    revisarmobil      = "Tot el que arriba del mòbil (per Google Drive): en fa els informes en Word i n'envia els correus. L'interruptor A/M de sota ho fa sol cada 5 minuts, mentre el programa és obert."
 }
 
 function _AjudaEina([string]$accio) {
@@ -610,7 +611,7 @@ function Select-Mode {
         # 'Action' tambe a la rajola d'enllac: no despatxa res, pero es la clau
         # del seu segell d'ultima execucio.
         @{ Emoji = $tiLock;  Label = 'Activitats precintades'; Kind = 'url';    Action = 'precintades'; Url = $urlPrec }
-        @{ Emoji = $tiInbox; Label = ('Revisar m' + [char]0x00F2 + 'bil'); Kind = 'action'; Action = 'revisarmobil' }
+        @{ Emoji = $tiInbox; Label = ('Revisar m' + [char]0x00F2 + 'bil'); Kind = 'action'; Action = 'revisarmobil'; Interruptor = $true }
     )
     # TITULARS: el que s'envia o es reclama als titulars.
     $titulars = @(

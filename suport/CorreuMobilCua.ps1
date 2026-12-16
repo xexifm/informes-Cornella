@@ -13,9 +13,8 @@
     - el mobil ja no envia: deixa el correu a la carpeta Entrada del Drive
       PRIVAT (un fitxer 'correu_GIA..._data.json'; docs/email.js), que ja
       esta protegida pel compte de Google;
-    - el PC, mentre el programa es obert, mira la cua cada
-      $Script:CorreuCuaMinuts minuts (un proces a part, CorreuMobilAuto.ps1),
-      l'envia amb la clau privada (Send-EmailJs, CorreuVia.ps1) i mou el
+    - el PC l'envia a la passada de «Revisar mobil» (MobilAutomatic.ps1: la
+      rajola, o sola cada 5 minuts amb l'interruptor en A; MobilAuto.ps1), amb la clau privada (Send-EmailJs, CorreuVia.ps1) i mou el
       fitxer a Processats.
 
   Els paquets d'informe (paquet_*.json) van a la mateixa carpeta: el Vigilant
@@ -28,9 +27,7 @@
 #>
 
 $Script:CorreuCuaPrefix = 'correu_'
-$Script:CorreuCuaMinuts = 5
 $Script:CorreuCuaMaxPerVolta = 20
-$Script:CorreuCua = @{ UltimaVolta = [datetime]::MinValue; Proces = $null }
 
 function _CorreuCuaLog([string]$msg) { Write-AutoLog 'correu-mobil-log.txt' $msg }
 
@@ -127,31 +124,9 @@ function Invoke-CorreuCuaPassada($fns = $null) {
     return $r
 }
 
-# EL RELLOTGE (al programa): cada $Script:CorreuCuaMinuts minuts, si el Drive
-# esta configurat i no n'hi ha cap altra en marxa, llanca la passada.
-function Start-CorreuCuaSiToca {
-    $c = $Script:CorreuCua
-    if (((Get-Date) - $c.UltimaVolta).TotalMinutes -lt $Script:CorreuCuaMinuts) { return }
-    try { if ($null -ne $c.Proces -and -not $c.Proces.HasExited) { return } } catch { }
-    $c.UltimaVolta = Get-Date
-    if (-not $DriveEntradaId -or -not $DriveProcessatsId) { return }
-    try { if (-not (Test-DriveApiConfigured)) { return } } catch { return }
-    $c.Proces = Start-ScriptSegonPla 'CorreuMobilAuto.ps1'
-}
-
-# Una clau nova: la cua ho torna a provar a la volta seguent, i l'avis vell fora.
+# Una clau nova: l'avis vell fora (la volta, Reset-MobilAutoVolta).
 function Reset-CorreuCuaAvis {
-    $Script:CorreuCua.UltimaVolta = [datetime]::MinValue
     _CorreuCuaDesaEstat @{ avis = ''; error = ''; avisat = '' }
-}
-
-# Canviar la clau (Configuracio correu electronic i l'avis de la cua del mobil):
-# la desa i fa que la cua dels correus del mobil ho torni a provar de seguida.
-function Invoke-CanviaClauEmailJs {
-    if (-not (Show-EmailJsClauDialeg)) { return $false }
-    Reset-CorreuCuaAvis
-    [void][System.Windows.Forms.MessageBox]::Show(("Private key desada en aquest PC (xifrada). Els correus del m" + [char]0x00F2 + "bil que esperaven es tornen a provar ara."), "Private key d'EmailJS", 'OK', 'Information')
-    return $true
 }
 
 # L'error d'EmailJS apunta a la clau (403 o el text de la Private key)? PURA.
@@ -170,19 +145,3 @@ function _CorreuCuaAvisText($est) {
     if (Test-CorreuCuaErrorDeClau ([string]$est['error'])) { $t += "`n`nVols posar una Private key nova ara?" }
     return $t
 }
-
-function Show-CorreuCuaAvisSiCal {
-    $est = Get-CorreuCuaEstat
-    $t = _CorreuCuaAvisText $est
-    if ($t -eq '') { return }
-    _CorreuCuaDesaEstat @{ avisat = ([string]$est['avis'] + '|' + [string]$est['error']) }
-    if ([string]$est['avis'] -eq 'clau' -or (Test-CorreuCuaErrorDeClau ([string]$est['error']))) {
-        $r = [System.Windows.Forms.MessageBox]::Show($t, 'Correus del m' + [char]0x00F2 + 'bil', 'YesNo', 'Warning')
-        if ($r -eq 'Yes') { [void](Invoke-CanviaClauEmailJs) }
-        return
-    }
-    [void][System.Windows.Forms.MessageBox]::Show($t, 'Correus del m' + [char]0x00F2 + 'bil', 'OK', 'Warning')
-}
-
-[void]$Script:RellotgeGanxos.Despres.Add({ Start-CorreuCuaSiToca })
-[void]$Script:RellotgeGanxos.Despres.Add({ Show-CorreuCuaAvisSiCal })

@@ -175,8 +175,10 @@ elles qualsevol podia enviar correus com l'Ajuntament. Ara:
 - el botó **Enviar requeriments per correu** del mòbil deixa el correu a la
   carpeta **Entrada** del Drive (`correu_GIA<id>_<data>.json`, `docs/email.js`),
   que ja està protegida pel compte de Google;
-- el programa del PC, **mentre és obert**, mira la cua cada 5 minuts, l'envia
-  amb la **Private key** i el mou a **Processats** (`suport/CorreuMobilCua.ps1`,
+- el programa del PC l'envia amb la **Private key** i el mou a **Processats**
+  quan passa **«Revisar mòbil»**: clicant la rajola o, amb el seu interruptor
+  en **A** (el de per defecte), sol cada 5 minuts **mentre el programa és
+  obert** (`suport/MobilAutomatic.ps1`, `suport/CorreuMobilCua.ps1`,
   registre a `%LOCALAPPDATA%\InformesCornella\correu-mobil-log.txt`). Si falta
   la clau o EmailJS el refusa, el correu **es queda a la cua** i el programa ho
   diu una vegada;
@@ -197,11 +199,16 @@ Per configurar EmailJS:
    i el **Template ID**. Van a **`docs/config.js`** (`EMAILJS_PUBLIC_KEY`,
    `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`): les llegeix el PC, el mòbil ja
    no les fa servir.
-5. A **Account → Security**:
-   - activa **«Allow EmailJS API for non-browser applications»** (el PC envia
-     des de PowerShell; si no, surt **«(403) Prohibido»**);
-   - activa **«Use Private Key»**: és el que fa que les claus públiques de
-     `config.js` ja no serveixin de res soles.
+5. A **Account → Security → API Settings** tria **«Server-side»** («Private
+   Key is required for all requests») i **Save Changes**. És el que fa que les
+   claus públiques de `config.js` ja no serveixin de res soles. Les altres dues:
+   - **Client-side** (la de per defecte) bloqueja el PC, que envia des de
+     PowerShell: surt **«(403) Prohibido»**;
+   - **Hybrid** deixa enviar des de qualsevol navegador **només amb la Public
+     Key** (la de `config.js`, que és pública): el forat continua obert.
+   El requadre **Domains** es pot deixar buit (el PC no envia des de cap web).
+   (Fins al 2026 eren dues caselles: «Allow EmailJS API for non-browser
+   applications» i «Use Private Key».)
 6. La **Private key** (Account → General → Private Key) la demana el mateix
    programa el primer cop que envies (o que arriba un correu del mòbil), i la
    desa **xifrada amb el teu usuari del Windows** a
