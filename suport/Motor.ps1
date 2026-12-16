@@ -41,6 +41,7 @@
                         (contactes-db.json, correccions a ma) i Pantalla
     CopiaInformes.ps1   eina "Copiar informes" (a ma i automatic)
     ComprovarExcel.ps1  eina "Inf → GIA Comprovar" (precintes i visites contra l'Excel)
+                        (+ ComprovarExcelPantalla.ps1, la finestra com la de l'Excel Errors)
     ExcelErrors.ps1     eina "Excel Errors" (les dades que falten o no son bones a l'Excel)
                         (+ ExcelErrorsLlistats.ps1, els tres llistats per correu;
                         ExcelErrorsPantalla.ps1, la finestra; ExcelErrorsAutomatic.ps1, A/M)
@@ -449,6 +450,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # El mode automatic (setmanal) del Planol activitats: s'apunta al registre.
 . (Join-Path $ScriptRoot 'PlanolAutomatic.ps1')
 . (Join-Path $ScriptRoot 'ComprovarExcel.ps1')
+. (Join-Path $ScriptRoot 'ComprovarExcelPantalla.ps1')
 # L'eina "Excel Errors" (fila GIA): els errors de la fulla Estes. Els tres
 # llistats per correu, la finestra i l'automatic, despres de CorreuEines.ps1.
 . (Join-Path $ScriptRoot 'ExcelErrors.ps1')

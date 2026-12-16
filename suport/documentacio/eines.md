@@ -2534,6 +2534,29 @@ i el `LLEGEIX-ME`). Abans del 2025 no hi ha programa.
   diferències són de l'Excel, no del càlcul; per això el 2025 surt amb la foto.
 - Proves: `tests/proves/16-pla-verificacio.ps1`.
 
+### La finestra, com la de l'Excel Errors (desembre 2026) — `ComprovarExcelPantalla.ps1`
+
+L'usuari: «necessitaria que tingués un disseny com el de "Excel errors" per jo
+poder veure quin tipus d'errors hi ha, quin té cada ID GIA en format taula, quin
+camp falla, quines s'han tret dels llistats».
+
+- **Cada avís porta els camps de la taula** (`_CxAvis`): `Gia`, `Titular`,
+  `Camp` (la columna de l'Excel que falla), `Valor` (el que hi diu ara),
+  `Esperat` (el que hi hauria de dir), `Informe` + `Ruta` (l'informe que el fa
+  saltar; amb doble clic s'obre), `Data` i `Detall`. **La `Clau` i el `Text` són
+  els d'abans**: els descartats que ja hi havia continuen descartats.
+- **Els tipus a dalt amb el recompte** (`_CxComptes`), per filtrar; la graella
+  i l'Excel exportat surten en el mateix ordre (`_CxOrdenats`: per tipus i pel
+  GIA com a número) i amb les mateixes columnes (`_CxFilesExport`,
+  `$Script:CxExportCapcalera`).
+- **Els descartats («els que s'han tret») són a la mateixa graella, en gris**,
+  marcant «Mostra els descartats», amb la data en què es van descartar.
+  *Descartar* i *Recuperar* actuen sobre les files triades. No es fa com les
+  «Tretes dels llistats» de l'Excel Errors (una finestra a part) perquè allà no
+  es veia quin camp les feia saltar.
+- La finestra i el punt d'entrada van a `ComprovarExcelPantalla.ps1`, com
+  `ExcelErrorsPantalla.ps1`; les comprovacions, pures, a `ComprovarExcel.ps1`.
+
 ## «Excel Errors» (fila GIA, octubre 2026) — `ExcelErrors.ps1`
 
 L'usuari: «una nova eina que comprovi errors de la base de dades d'activitats

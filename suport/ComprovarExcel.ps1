@@ -117,7 +117,7 @@ function _ReadExcelCampInfoPerGia {
                 if ($colCtl -gt 0) { $ctl[$gia] = @(_DatesDeCella $data[$r, $colCtl]) }
                 if ($colIns -gt 0) { $ins[$gia] = @(_DatesDeCella $data[$r, $colIns]) }
             }
-            return @{ Ok = $true; Map = $map; DataControl = $ctl; ColControl = ($colCtl -gt 0); DataInspeccio = $ins; ColInspeccio = ($colIns -gt 0) }
+            return @{ Ok = $true; Map = $map; DataControl = $ctl; ColControl = ($colCtl -gt 0); DataInspeccio = $ins; ColInspeccio = ($colIns -gt 0); File = [string]$latest.File.Name }
         })
     } catch {
         return @{ Ok = $false; Error = $_.Exception.Message }
@@ -157,7 +157,7 @@ function _CxVisitesPerMotiu($act) {
         $dt = [datetime]::MinValue
         if (-not [datetime]::TryParseExact($v, 'dd/MM/yyyy', [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::None, [ref]$dt)) { continue }
         $m = _MotiuVisitaNet ([string](_PropInf $inf 'visita_motiu'))
-        $vis = @{ Data = $v; Fitxer = [string]$inf.fitxer; Dt = $dt }
+        $vis = @{ Data = $v; Fitxer = [string]$inf.fitxer; Ruta = [string](_PropInf $inf 'ruta'); Dt = $dt }
         $quins = @()
         if ($m -match 'queixa') { $quins += 'Queixa' }
         if ($m -match 'pla') { $quins += 'Pla' }
@@ -188,36 +188,41 @@ function Get-ComprovacioExcelAvisos($db, $res) {
     $map = $res.Map
     $ctl = $res.DataControl
     $ins = if ($null -ne $res.DataInspeccio) { $res.DataInspeccio } else { @{} }
+    $nomCtl = 'Data control inicial/verificaci' + [char]0x00F3
+    $nomIns = 'Inspecci' + [char]0x00F3
     foreach ($act in @($db.activitats)) {
         if ($null -eq $act) { continue }
         $gia = [string]$act.id_gia
-        $etiq = "GIA " + $gia + "  -  " + [string]$act.titular
+        $tit = [string]$act.titular
+        $etiq = "GIA " + $gia + "  -  " + $tit
         if ([string]$act.estat_actual -eq $Script:EstatPrecinte) {
+            $infEstat = _InformeQueDeterminaEstat $act
+            $dataEstat = if ($null -ne $infEstat) { _DataInformeDdMmAaaa $infEstat.data } else { '' }
+            $fitEstat = if ($null -ne $infEstat) { [string]$infEstat.fitxer } else { '' }
+            $rutaEstat = if ($null -ne $infEstat) { [string](_PropInf $infEstat 'ruta') } else { '' }
             if ([string]::IsNullOrWhiteSpace($gia)) {
-                [void]$out.Add(@{ Clau = ('sensegia|' + [string]$act.carpeta); Grup = 'sensegia'; Text = ([string]$act.titular + "  (carpeta: " + [string]$act.carpeta + ")") })
+                [void]$out.Add((_CxAvis ('sensegia|' + [string]$act.carpeta) 'sensegia' ($tit + "  (carpeta: " + [string]$act.carpeta + ")") '' $tit '' '' '' $fitEstat $rutaEstat $dataEstat ("Est" + [char]0x00E0 + " en " + $Script:EstatPrecinte + " a la base d'informes, per" + [char]0x00F2 + " sense GIA: no es pot buscar a l'Excel (carpeta: " + [string]$act.carpeta + ").")))
             } elseif (-not $map.ContainsKey($gia)) {
-                [void]$out.Add(@{ Clau = ('notrobat|' + $gia); Grup = 'notrobat'; Text = $etiq })
+                [void]$out.Add((_CxAvis ('notrobat|' + $gia) 'notrobat' $etiq $gia $tit 'ID Activitat' ('(no hi ' + [char]0x00E9 + 's)') $gia $fitEstat $rutaEstat $dataEstat ("Est" + [char]0x00E0 + " en " + $Script:EstatPrecinte + " a la base d'informes, per" + [char]0x00F2 + " aquest GIA no surt a la fulla Est" + [char]0x00E8 + "s.")))
             } elseif (-not (_ExcelActivitatActualitzada $map[$gia])) {
                 $t = $etiq
-                $infEstat = _InformeQueDeterminaEstat $act
-                $dataEstat = if ($null -ne $infEstat) { _DataInformeDdMmAaaa $infEstat.data } else { '' }
                 if ($dataEstat) { $t += " - INFORME ENGINYER " + $dataEstat }
-                [void]$out.Add(@{ Clau = ('precinte|' + $gia); Grup = 'precinte'; Text = $t })
+                [void]$out.Add((_CxAvis ('precinte|' + $gia) 'precinte' $t $gia $tit ('Camp Info ' + (($Script:ExcelPrecinteCampNoms | ForEach-Object { $_.ToUpperInvariant() }) -join ' / ')) (_CxValorsPrecinte $map[$gia]) 'SI' $fitEstat $rutaEstat $dataEstat ("Est" + [char]0x00E0 + " en " + $Script:EstatPrecinte + " a la base d'informes" + $(if ($dataEstat) { " (l'ha decidit l'informe del " + $dataEstat + ")" } else { '' }) + ", per" + [char]0x00F2 + " a l'Excel no hi ha cap d'aquests camps amb SI.")))
             }
         }
         if ([string]::IsNullOrWhiteSpace($gia) -or -not $map.ContainsKey($gia)) { continue }
         $vm = _CxVisitesPerMotiu $act
         $ctlD = @(@($ctl[$gia]) | Where-Object { $_ }); $insD = @(@($ins[$gia]) | Where-Object { $_ })
         $hiDiu = { param($d) if (@($d).Count -gt 0) { @($d) -join ', ' } else { 'buit' } }
-        $nomCtl = "'Data control inicial/verificaci" + [char]0x00F3 + "'"
-        $nomIns = "'Inspecci" + [char]0x00F3 + "'"
         # Pla de verificacio -> 'Data control inicial/verificacio'.
         if ($null -ne $vm.Pla -and [bool]$res.ColControl -and $ctlD -notcontains [string]$vm.Pla.Data) {
-            [void]$out.Add(@{ Clau = ('visita|' + $gia + '|' + [string]$vm.Pla.Data); Grup = 'visita'; Text = ($etiq + " - visita Pla de verificaci" + [char]0x00F3 + " " + [string]$vm.Pla.Data + " (" + [string]$vm.Pla.Fitxer + "); a " + $nomCtl + " hi diu: " + (& $hiDiu $ctlD)) })
+            $v = $vm.Pla
+            [void]$out.Add((_CxAvis ('visita|' + $gia + '|' + [string]$v.Data) 'visita' ($etiq + " - visita Pla de verificaci" + [char]0x00F3 + " " + [string]$v.Data + " (" + [string]$v.Fitxer + "); a '" + $nomCtl + "' hi diu: " + (& $hiDiu $ctlD)) $gia $tit $nomCtl (& $hiDiu $ctlD) ([string]$v.Data) ([string]$v.Fitxer) ([string]$v.Ruta) ([string]$v.Data) ("La visita del Pla de verificaci" + [char]0x00F3 + " del " + [string]$v.Data + " ha de constar a '" + $nomCtl + "'.")))
         }
         # Queixa -> 'Inspeccio'.
         if ($null -ne $vm.Queixa -and [bool]$res.ColInspeccio -and $insD -notcontains [string]$vm.Queixa.Data) {
-            [void]$out.Add(@{ Clau = ('visitaqueixa|' + $gia + '|' + [string]$vm.Queixa.Data); Grup = 'visitaqueixa'; Text = ($etiq + " - visita Queixa " + [string]$vm.Queixa.Data + " (" + [string]$vm.Queixa.Fitxer + "); a " + $nomIns + " hi diu: " + (& $hiDiu $insD)) })
+            $v = $vm.Queixa
+            [void]$out.Add((_CxAvis ('visitaqueixa|' + $gia + '|' + [string]$v.Data) 'visitaqueixa' ($etiq + " - visita Queixa " + [string]$v.Data + " (" + [string]$v.Fitxer + "); a '" + $nomIns + "' hi diu: " + (& $hiDiu $insD)) $gia $tit $nomIns (& $hiDiu $insD) ([string]$v.Data) ([string]$v.Fitxer) ([string]$v.Ruta) ([string]$v.Data) ("La visita per la queixa del " + [string]$v.Data + " ha de constar a '" + $nomIns + "'.")))
         }
         # Un informe d'ABANS, sense motiu: nomes si es la visita mes nova, i val
         # qualsevol de les dues columnes (no se sap quina li toca). Mateixa clau
@@ -225,10 +230,31 @@ function Get-ComprovacioExcelAvisos($db, $res) {
         $s = $vm.Sense
         $mesNova = ($null -ne $s) -and ($null -eq $vm.Pla -or $s.Dt -gt $vm.Pla.Dt) -and ($null -eq $vm.Queixa -or $s.Dt -gt $vm.Queixa.Dt)
         if ($mesNova -and ([bool]$res.ColControl -or [bool]$res.ColInspeccio) -and $ctlD -notcontains [string]$s.Data -and $insD -notcontains [string]$s.Data) {
-            [void]$out.Add(@{ Clau = ('visita|' + $gia + '|' + [string]$s.Data); Grup = 'visitasense'; Text = ($etiq + " - visita " + [string]$s.Data + " (" + [string]$s.Fitxer + ", sense motiu); a " + $nomCtl + " hi diu: " + (& $hiDiu $ctlD) + $(if ([bool]$res.ColInspeccio) { "; a " + $nomIns + ": " + (& $hiDiu $insD) } else { '' })) })
+            $txtIns = if ([bool]$res.ColInspeccio) { "; a '" + $nomIns + "': " + (& $hiDiu $insD) } else { '' }
+            $campS = if ([bool]$res.ColControl -and [bool]$res.ColInspeccio) { $nomCtl + ' o ' + $nomIns } elseif ([bool]$res.ColControl) { $nomCtl } else { $nomIns }
+            $valS = if ([bool]$res.ColControl -and [bool]$res.ColInspeccio) { 'control: ' + (& $hiDiu $ctlD) + '; inspecci' + [char]0x00F3 + ': ' + (& $hiDiu $insD) } elseif ([bool]$res.ColControl) { (& $hiDiu $ctlD) } else { (& $hiDiu $insD) }
+            [void]$out.Add((_CxAvis ('visita|' + $gia + '|' + [string]$s.Data) 'visitasense' ($etiq + " - visita " + [string]$s.Data + " (" + [string]$s.Fitxer + ", sense motiu); a '" + $nomCtl + "' hi diu: " + (& $hiDiu $ctlD) + $txtIns) $gia $tit $campS $valS ([string]$s.Data) ([string]$s.Fitxer) ([string]$s.Ruta) ([string]$s.Data) ("Un informe d'abans, que no diu si la visita era per una queixa o pel pla: la data del " + [string]$s.Data + " ha de constar a l'una o a l'altra columna.")))
         }
     }
     return $out.ToArray()
+}
+
+# UN AVIS, amb els camps de la graella i de l'exportacio. La Clau i el Text son
+# els de sempre (la clau es el que es desa en descartar-lo; el text, el que s'hi
+# guarda per saber que era). PURA.
+function _CxAvis([string]$clau, [string]$grup, [string]$text, [string]$gia, [string]$titular, [string]$camp, [string]$valor, [string]$esperat, [string]$informe, [string]$ruta, [string]$data, [string]$detall) {
+    return @{ Clau = $clau; Grup = $grup; Text = $text; Gia = $gia; Titular = $titular; Camp = $camp; Valor = $valor; Esperat = $esperat; Informe = $informe; Ruta = $ruta; Data = $data; Detall = $detall }
+}
+
+# Que diuen a l'Excel els Camp Info de precinte d'una activitat ("PRECINTE
+# ACTIVITAT? = NO"), o que no n'hi ha cap. PURA.
+function _CxValorsPrecinte($pairs) {
+    $l = @(foreach ($p in @($pairs)) {
+        if ($null -eq $p) { continue }
+        if ($Script:ExcelPrecinteCampNoms -contains (_NormalitzaText ([string]$p.Nom))) { [string]$p.Nom + ' = ' + $(if ([string]$p.Valor) { [string]$p.Valor } else { 'buit' }) }
+    })
+    if ($l.Count -eq 0) { return '(cap d' + [char]0x2019 + 'aquests camps)' }
+    return ($l -join '; ')
 }
 
 # ----------------------------------------------------------------------------
@@ -291,115 +317,66 @@ $Script:CxGrups = [ordered]@{
     sensegia = ("NO verificables (activitat sense GIA a la base d'informes)")
 }
 
-# El text d'un avis a la llista: el grup al davant. PURA.
-function _CxTextLlista($a) {
-    $g = switch ([string]$a.Grup) { 'precinte' { 'Precinte' } 'visita' { 'Visita (Pla)' } 'visitaqueixa' { 'Visita (Queixa)' } 'visitasense' { 'Visita' } 'notrobat' { 'No trobada' } default { 'Sense GIA' } }
-    return ('[' + $g + '] ' + [string]$a.Text)
+# El nom curt de cada tipus, per a la columna "Tipus d'avis" de la graella i
+# de l'Excel exportat (els de dalt son les caselles del filtre).
+$Script:CxTipusCurt = [ordered]@{
+    precinte     = ("Precinte sense SI a l'Excel")
+    visita       = ('Visita del Pla no apuntada')
+    visitaqueixa = ('Visita per queixa no apuntada')
+    visitasense  = ('Visita (sense motiu) no apuntada')
+    notrobat     = ("No surt a l'Excel")
+    sensegia     = ('Sense GIA a la base')
 }
 
-# La finestra: els avisos amb una casella; "Descartar els marcats" els amaga per
-# a les properes vegades i "Recuperar descartats" els torna a ensenyar.
-function _CxFinestra($resultat, [string]$peu, [string]$descPath) {
-    $st = @{ R = $resultat; Canvis = $false }
-    $form = _NewForm
-    $form.Text = (_CxNomEina)
-    $form.ClientSize = New-Object System.Drawing.Size(860, 560)
-    $form.MinimumSize = New-Object System.Drawing.Size(560, 420)
-    $lbl = New-Object System.Windows.Forms.Label
-    $lbl.Location = New-Object System.Drawing.Point(14, 66); $lbl.Size = New-Object System.Drawing.Size(832, 36)
-    $lbl.Anchor = 'Top, Left, Right'
-    [void]$form.Controls.Add($lbl)
-    $clb = New-Object System.Windows.Forms.CheckedListBox
-    $clb.Location = New-Object System.Drawing.Point(14, 104); $clb.Size = New-Object System.Drawing.Size(832, 300)
-    $clb.Anchor = 'Top, Bottom, Left, Right'
-    $clb.CheckOnClick = $true; $clb.IntegralHeight = $false; $clb.HorizontalScrollbar = $true
-    [void]$form.Controls.Add($clb)
-    $tbPeu = New-Object System.Windows.Forms.TextBox
-    $tbPeu.Multiline = $true; $tbPeu.ReadOnly = $true; $tbPeu.ScrollBars = 'Vertical'
-    $tbPeu.Location = New-Object System.Drawing.Point(14, 412); $tbPeu.Size = New-Object System.Drawing.Size(832, 84)
-    $tbPeu.Anchor = 'Bottom, Left, Right'
-    $tbPeu.BackColor = [System.Drawing.Color]::White
-    $tbPeu.Text = $peu
-    [void]$form.Controls.Add($tbPeu)
-    $grups = $Script:CxGrups
-    $omple = {
-        $clb.Items.Clear()
-        $actius = @($st.R.Actius)
-        foreach ($g in @($grups.Keys)) { foreach ($a in $actius) { if ([string]$a.Grup -eq $g) { [void]$clb.Items.Add((_CxTextLlista $a)) } } }
-        $st.Ordre = @(foreach ($g in @($grups.Keys)) { foreach ($a in $actius) { if ([string]$a.Grup -eq $g) { $a } } })
-        $lbl.Text = $(if ($actius.Count -eq 0) { "Cap av" + [char]0x00ED + "s pendent: l'Excel est" + [char]0x00E0 + " al dia." } else { [string]$actius.Count + " av" + [char]0x00ED + "s pendents. Marca els que ja estan arreglats per una altra banda i prem Descartar: no tornaran a sortir." }) +
-                    $(if (@($st.R.Amagats).Count -gt 0) { "  (" + @($st.R.Amagats).Count + " descartats, que no es mostren.)" } else { '' })
-    }.GetNewClosure()
-    $st.Omple = $omple
-    & $omple
-    $peuB = _AddPeuBotons $form @(@{ Nom = 'Tancar'; Text = 'Tancar'; Resultat = 'Cancel'; Esc = $true }, @{ Nom = 'Recup'; Text = 'Recuperar descartats' }) @(@{ Nom = 'Desc'; Text = 'Descartar els marcats'; Estil = 'primari' }) 510 -Ancorat
-    $peuB.Desc.add_Click({
-        $idx = @($clb.CheckedIndices | ForEach-Object { [int]$_ })
-        if ($idx.Count -eq 0) { return }
-        $ara = (Get-Date).ToString('o')
-        $nous = @($st.R.Descartats) + @($idx | ForEach-Object { $a = $st.Ordre[$_]; @{ Clau = [string]$a.Clau; Text = [string]$a.Text; El = $ara } })
-        try { Save-CxDescartats $nous $descPath } catch {
-            [System.Windows.Forms.MessageBox]::Show("No s'han pogut desar:`n" + $_.Exception.Message, (_CxNomEina), 'OK', 'Error') | Out-Null
-            return
-        }
-        $tots = @(@($st.R.Actius) + @($st.R.Amagats))
-        $st.R = _CxFiltraDescartats $tots $nous
-        & $st.Omple
-    }.GetNewClosure())
-    $peuB.Recup.add_Click({
-        if (@($st.R.Amagats).Count -eq 0) {
-            [System.Windows.Forms.MessageBox]::Show("No hi ha cap av" + [char]0x00ED + "s descartat.", (_CxNomEina), 'OK', 'Information') | Out-Null
-            return
-        }
-        $llista = (@($st.R.Amagats) | ForEach-Object { '  - ' + (_CxTextLlista $_) }) -join "`n"
-        $rr = [System.Windows.Forms.MessageBox]::Show(("Avisos descartats:`n`n" + $llista + "`n`nVols que tornin a sortir tots?"), (_CxNomEina), 'YesNo', 'Question')
-        if ($rr -ne [System.Windows.Forms.DialogResult]::Yes) { return }
-        try { Save-CxDescartats @() $descPath } catch { return }
-        $tots = @(@($st.R.Actius) + @($st.R.Amagats))
-        $st.R = _CxFiltraDescartats $tots @()
-        & $st.Omple
-    }.GetNewClosure())
-    [void](_AddBrandHeader $form ("Comprovaci" + [char]0x00F3 + " de l'Excel") ("Precintes i visites d'inspecci" + [char]0x00F3 + " pendents a l'Excel") 56)
-    [void]$form.ShowDialog()
-    $form.Dispose()
+# Quants avisos hi ha de cada tipus. PURA.
+function _CxComptes($avisos) {
+    $c = @{}
+    foreach ($g in @($Script:CxGrups.Keys)) { $c[$g] = 0 }
+    foreach ($a in @($avisos)) { if ($null -ne $a -and $c.ContainsKey([string]$a.Grup)) { $c[[string]$a.Grup]++ } }
+    return $c
 }
 
-# L'eina: avisos de la base d'informes contra l'Excel (precintes i visites).
-#
-# Aqui hi havia un _SaveRunTimestamp que escrivia 'comprovat_el' a
-# comprovar-excel-state.json. Es va treure: l'unica cosa que en feia servei era
-# ensenyar el segell d'"ultima execucio" al menu, i ara aixo ho porta un SOL
-# registre per a totes les eines (_MarcaEinaUsada, Seguiment.ps1), apuntat des
-# del despatxador. El fitxer d'estat d'aquesta eina ja no fa falta.
-function Invoke-ComprovarExcel {
-    $outPath = Get-InformesDbPath
-    if (-not (Test-Path -LiteralPath $outPath)) {
-        [System.Windows.Forms.MessageBox]::Show(
-            "Encara no hi ha cap base d'informes.`n`nExecuta primer 'Actualitzar base'.",
-            (_CxNomEina), 'OK', 'Information') | Out-Null
-        return
-    }
-    try {
-        $db = Read-JsonFile $outPath
-    } catch {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir la base d'informes:`n$($_.Exception.Message)", (_CxNomEina), 'OK', 'Error') | Out-Null
-        return
-    }
-    $res = _ReadExcelCampInfoPerGia
-    if (-not $res.Ok) {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir l'Excel:`n$($res.Error)", (_CxNomEina), 'OK', 'Error') | Out-Null
-        return
-    }
-    $avisos = @(Get-ComprovacioExcelAvisos $db $res)
-    $descPath = _CxDescartatsPath
-    $r = _CxFiltraDescartats $avisos @(Read-CxDescartats $descPath)
-    # Els descartats que ja no surten es treuen del fitxer (vegeu _CxFiltraDescartats).
-    try { if ($descPath -and (Test-Path -LiteralPath $descPath)) { Save-CxDescartats @($r.Descartats) $descPath } } catch { }
+# Els avisos dels tipus triats, en l'ordre de la graella i de l'Excel: per
+# tipus (l'ordre de $Script:CxGrups) i, dins de cada tipus, pel GIA com a
+# numero (el 1000 despres del 999, no del 1). PURA.
+function _CxOrdenats($avisos, $tipus) {
+    $ordre = @{}; $i = 0
+    foreach ($g in @($Script:CxGrups.Keys)) { $ordre[$g] = $i; $i++ }
+    $sel = @(@($avisos) | Where-Object { $null -ne $_ -and @($tipus) -contains [string]$_.Grup })
+    return @($sel | Sort-Object -Property @{ Expression = { $ordre[[string]$_.Grup] } }, @{ Expression = { $n = 0L; if ([int64]::TryParse([string]$_.Gia, [ref]$n)) { $n } else { [int64]::MaxValue } } }, @{ Expression = { [string]$_.Titular } }, @{ Expression = { [string]$_.Data } })
+}
 
-    # El peu: el criteri i el DIAGNOSTIC dels noms dels camps. Si algun dia es
-    # reanomenen (va passar: 'PRECINTE?' -> 'PRECINTE ACTIVITAT?') el criteri
-    # deixa de trobar-los i tot surt com a desactualitzat; aixi es veu de seguida.
-    $nPrec = @($db.activitats | Where-Object { [string]$_.estat_actual -eq $Script:EstatPrecinte }).Count
+# L'EXCEL EXPORTAT: les mateixes columnes que la graella. $descartats = clau ->
+# data en que es va descartar (la columna surt buida per als que no ho son). PURA.
+$Script:CxExportCapcalera = @('ID GIA', 'Titular', ("Tipus d'av" + [char]0x00ED + 's'), "Camp de l'Excel", "Valor a l'Excel", 'Hi ha de dir', 'Informe', 'Data', 'Detall', 'Descartat el')
+$Script:CxExportAmples = @(10, 34, 30, 34, 30, 14, 40, 12, 70, 14)
+function _CxFilesExport($avisos, $descartats) {
+    $desc = if ($null -ne $descartats) { $descartats } else { @{} }
+    return @(@($avisos) | ForEach-Object {
+        $el = if ($desc.ContainsKey([string]$_.Clau)) { _CxDataCurta ([string]$desc[[string]$_.Clau]) } else { '' }
+        , @([string]$_.Gia, [string]$_.Titular, [string]$Script:CxTipusCurt[[string]$_.Grup], [string]$_.Camp, [string]$_.Valor, [string]$_.Esperat, [string]$_.Informe, [string]$_.Data, [string]$_.Detall, $el)
+    })
+}
+
+# '2026-10-14T10:00:00' -> '14/10/2026'; el que no s'enten, tal qual. PURA.
+function _CxDataCurta([string]$iso) {
+    $d = [datetime]::MinValue
+    if ([datetime]::TryParse($iso, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$d)) { return $d.ToString('dd/MM/yyyy') }
+    return $iso
+}
+
+function Export-CxAvisos([string]$desti, $avisos, $descartats) {
+    $bytes = _NormativaXlsxBytes $Script:CxExportCapcalera @(_CxFilesExport $avisos $descartats) $Script:CxExportAmples 'Avisos'
+    [System.IO.File]::WriteAllBytes($desti, $bytes)
+    return $desti
+}
+
+# El peu de la finestra: el criteri i el DIAGNOSTIC dels noms dels camps. Si
+# algun dia es reanomenen (va passar: 'PRECINTE?' -> 'PRECINTE ACTIVITAT?') el
+# criteri deixa de trobar-los i tot surt com a desactualitzat; aixi es veu de
+# seguida.
+function _CxPeu($db, $res) {
+    $nPrec = @(@($db.activitats) | Where-Object { $null -ne $_ -and [string]$_.estat_actual -eq $Script:EstatPrecinte }).Count
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.AppendLine(("Precintes: les {0} activitats en Estat '{1}' han de tenir a l'Excel un Camp Info {2} amb valor que comenci per SI." -f $nPrec, $Script:EstatPrecinte, (_ExcelPrecinteCampsText)))
     [void]$sb.AppendLine("Visites: la darrera visita del Pla de verificaci" + [char]0x00F3 + " ha de constar a 'Data control inicial/verificaci" + [char]0x00F3 + "', i la darrera per una Queixa, a 'Inspecci" + [char]0x00F3 + "' (el motiu surt de l'Objecte de l'informe; els informes d'abans, sense motiu, valen a qualsevol de les dues).")
@@ -413,5 +390,5 @@ function Invoke-ComprovarExcel {
             [void]$sb.AppendLine("     - " + $c + $marca)
         }
     }
-    _CxFinestra $r ($sb.ToString()) $descPath
+    return $sb.ToString()
 }

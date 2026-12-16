@@ -467,6 +467,34 @@ $cxJm = _InformeAJson ([pscustomobject]@{ Data = '2026-10-23'; Fitxer = 'f.docx'
 AssertEq ([string]$cxJm.visita_motiu) 'queixa+pla' '_InformeAJson: desa el motiu de la visita'
 $cxFm = _FlattenInformesDb ([pscustomobject]@{ carpeta_arrel = ''; activitats = @([pscustomobject]@{ id_gia = '1'; titular = 't'; carpeta = 'c'; expedient = ''; informes = @([pscustomobject]@{ ruta = 'a.docx'; data = '2026-01-01'; fitxer = 'a.docx'; visita = '22/10/2026'; visita_motiu = 'pla' }) }) })
 AssertEq ([string]@($cxFm.Values)[0].VisitaMotiu) 'pla' '_FlattenInformesDb: llegeix el motiu de la visita'
+Write-Host "`n--- Inf -> GIA Comprovar: la TAULA (camp, valor, el que hi ha de dir) ---"
+# L'usuari (desembre 2026): un disseny com el de l'Excel Errors, "quin te cada
+# ID GIA en format taula, quin camp falla".
+$cxP = @($cxAv | Where-Object { $_.Grup -eq 'precinte' })[0]
+AssertEq "$($cxP.Gia)|$($cxP.Titular)|$($cxP.Valor)|$($cxP.Esperat)" '1417|C|PRECINTE ACTIVITAT? = NO|SI' 'taula: el precinte diu quin camp hi ha a l''Excel i que hi ha de dir SI'
+Assert ([string]$cxP.Camp).Contains('PRECINTE ACTIVITAT?') 'taula: el camp del precinte, pel nom'
+AssertEq (_CxValorsPrecinte @(@{ Nom = 'ALTRE'; Valor = 'SI' })) ('(cap d' + [char]0x2019 + 'aquests camps)') '_CxValorsPrecinte: sense cap camp de precinte ho diu'
+AssertEq (_CxValorsPrecinte @(@{ Nom = 'Requerit per decret?'; Valor = '' })) 'Requerit per decret? = buit' '_CxValorsPrecinte: un camp buit diu buit'
+$cxV = @($cxAv | Where-Object { $_.Grup -eq 'visitasense' })[0]
+AssertEq "$($cxV.Gia)|$($cxV.Valor)|$($cxV.Esperat)|$($cxV.Informe)|$($cxV.Data)" '1416|01/09/2026|30/07/2026|b.docx|30/07/2026' 'taula: la visita diu que hi ha a l''Excel, la data que hi ha de ser i l''informe'
+$cxN = @($cxAv | Where-Object { $_.Grup -eq 'notrobat' })[0]
+AssertEq "$($cxN.Camp)|$($cxN.Esperat)" 'ID Activitat|9999' 'taula: la no trobada falla a la columna ID Activitat'
+$cxResM2 = @{ Map = $cxM; DataControl = @{}; ColControl = $true; DataInspeccio = @{}; ColInspeccio = $true }
+$cxQ = @(@(Get-ComprovacioExcelAvisos $cxDbM $cxResM2) | Where-Object { $_.Grup -eq 'visitaqueixa' })[0]
+AssertEq "$($cxQ.Camp)|$($cxQ.Valor)" ('Inspecci' + [char]0x00F3 + '|buit') 'taula: la queixa falla a la columna Inspeccio'
+$cxC = _CxComptes $cxAv
+AssertEq "$($cxC.precinte)|$($cxC.visitasense)|$($cxC.notrobat)|$($cxC.sensegia)|$($cxC.visita)" '1|1|1|1|0' '_CxComptes: quants de cada tipus (i 0 dels que no n''hi ha)'
+AssertEq ((@(_CxOrdenats $cxAv @('notrobat', 'precinte')) | ForEach-Object { $_.Grup }) -join ',') 'precinte,notrobat' '_CxOrdenats: nomes els tipus triats, en l''ordre dels tipus'
+$cxO = @(_CxOrdenats @(@{ Grup = 'precinte'; Gia = '1000' }, @{ Grup = 'precinte'; Gia = '999' }, @{ Grup = 'visita'; Gia = '5' }) @('precinte', 'visita'))
+AssertEq (($cxO | ForEach-Object { $_.Gia }) -join ',') '999,1000,5' '_CxOrdenats: el GIA com a numero (999 abans de 1000)'
+AssertEq @(_CxOrdenats $cxAv @()).Count 0 '_CxOrdenats: cap tipus triat, cap fila'
+$cxX = @(_CxFilesExport @($cxP) @{ 'precinte|1417' = '2026-10-14T10:00:00' })
+AssertEq "$($cxX.Count)|$(@($cxX[0]).Count)|$($cxX[0][0])|$($cxX[0][9])" ('1|' + $Script:CxExportCapcalera.Count + '|1417|14/10/2026') '_CxFilesExport: una fila amb totes les columnes i la data del descartat'
+AssertEq $Script:CxExportCapcalera.Count $Script:CxExportAmples.Count 'export: tantes amplades com columnes'
+AssertEq ([string](@(_CxFilesExport @($cxN) $null)[0][9])) '' '_CxFilesExport: un actiu no porta data de descartat'
+$cxPeu = _CxPeu $cxDb $cxRes
+Assert ($cxPeu.Contains('PRECINTE ACTIVITAT?') -and $cxPeu.Contains("NO s'ha trobat la columna 'Inspecci")) '_CxPeu: el diagnostic dels camps i les columnes que falten'
+foreach ($cxk in @($Script:CxGrups.Keys)) { Assert ($Script:CxTipusCurt.Contains($cxk)) ("cada tipus te el nom curt: " + $cxk) }
 $cxF = _CxFiltraDescartats $cxAv @(@{ Clau = 'precinte|1417'; Text = 't'; El = 'x' }, @{ Clau = 'visita|1416|01/01/2020'; Text = 'vell'; El = 'x' })
 AssertEq "$(@($cxF.Actius).Count)|$(@($cxF.Amagats).Count)|$((@($cxF.Descartats) | ForEach-Object { $_.Clau }) -join ',')" '3|1|precinte|1417' 'descartar: el descartat no surt, i el que ja no avisa es treu de la llista'
 $cxTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('cxdesc-' + [guid]::NewGuid().ToString('N') + '.json')
