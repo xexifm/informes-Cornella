@@ -28,7 +28,9 @@
       llegeixen l'Excel d'activitats o d'establiments passen per
       Read-FullaEstesa, i aquesta llegeix la copia en lloc d'obrir l'Excel.
     - Els resultats que costen de calcular: la base d'activitats per ID GIA
-      (Activitats.ps1), l'Excel Errors i l'Inf -> GIA Comprovar.
+      (Activitats.ps1), l'Excel Errors, l'Inf -> GIA Comprovar, Controls
+      periodics i el Pla de verificacio (aquests dos, amb dates: la TAULA
+      DESADA, ConvertTo-/ConvertFrom-TaulaDesada).
 
   NO VA A local\ (es a la unitat de xarxa) NI AL REPOSITORI: hi ha noms,
   adreces i contactes dels titulars. %LOCALAPPDATA% es el perfil de l'usuari
@@ -144,4 +146,93 @@ function Save-ResultatDesat([string]$nom, [string]$clau, $dades, [int]$versio = 
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
         Write-JsonText $p ([ordered]@{ v = $versio; clau = $clau; dades = $dades } | ConvertTo-Json -Depth $Depth -Compress)
     } catch { }
+}
+
+# ----------------------------------------------------------------------------
+# UNA LLISTA D'OBJECTES, desada sense perdre cap TIPUS (desembre 2026)
+# ----------------------------------------------------------------------------
+# Controls periodics i el Pla de verificacio tornen files amb DATES, i ordenen
+# i pinten de vermell per data. El JSON no te dates: una DateTime hi entra en
+# text i en torna en text (al 5.1, "\/Date(...)\/" i en UTC), i un enter torna
+# Int64 al pwsh 7 i Int32 al 5.1. Una data que tornes en text no petaria:
+# canviaria l'ordre i el vermell en silenci. Per aixo, en una sola funcio per
+# a totes les eines: les claus un sol cop, el TIPUS de cada clau, i una fila
+# (array) per objecte; la data, amb ToBinary (els ticks i el Kind: en text,
+# perque el JSON del 5.1 no perdi xifres d'un enter tan llarg). Res de
+# New-Object per a cada data: costava 0,1 ms cadascuna (mesurat).
+#
+# Torna $null (i llavors NO es desa res: es torna a calcular i prou) si hi ha
+# cap valor que no sigui text, bool, enter, decimal o data, o si una clau
+# barreja tipus: millor no desar-ho que tornar-ho diferent. Totes les files
+# han de ser del mateix tipus (hashtable o objecte) i tenir les claus de la
+# primera. PURA.
+$Script:TaulaTipus = @('string', 'bool', 'int', 'long', 'double', 'decimal', 'date')
+function ConvertTo-TaulaDesada($objs) {
+    $llista = New-Object System.Collections.Generic.List[object]
+    foreach ($o in @($objs)) { if ($null -ne $o) { $llista.Add($o) } }
+    $dic = ($llista.Count -gt 0 -and $llista[0] -is [System.Collections.IDictionary])
+    $claus = [string[]]@()
+    if ($llista.Count -gt 0) {
+        if ($dic) { $claus = [string[]]@($llista[0].Keys | ForEach-Object { [string]$_ } | Sort-Object) }
+        else { $claus = [string[]]@($llista[0].PSObject.Properties | ForEach-Object { $_.Name }) }
+    }
+    $n = $claus.Length
+    $tipus = New-Object string[] $n
+    $files = New-Object System.Collections.Generic.List[object]
+    # Sense cap funcio per cel·la: a 1.500 files x 23 claus, una crida per
+    # cel·la doblava el temps (mesurat).
+    foreach ($o in $llista) {
+        if (($o -is [System.Collections.IDictionary]) -ne $dic) { return $null }
+        $f = New-Object object[] $n
+        if ($dic) { for ($i = 0; $i -lt $n; $i++) { $f[$i] = $o[$claus[$i]] } }
+        else { $i = 0; foreach ($pr in $o.PSObject.Properties) { if ($i -ge $n -or $pr.Name -ne $claus[$i]) { return $null }; $f[$i] = $pr.Value; $i++ }; if ($i -ne $n) { return $null } }
+        for ($i = 0; $i -lt $n; $i++) {
+            $v = $f[$i]
+            if ($null -eq $v) { continue }
+            $t = if ($v -is [string]) { 'string' } elseif ($v -is [bool]) { 'bool' } elseif ($v -is [datetime]) { 'date' } elseif ($v -is [int]) { 'int' } elseif ($v -is [long]) { 'long' } elseif ($v -is [double]) { 'double' } elseif ($v -is [decimal]) { 'decimal' } else { return $null }
+            if ($null -eq $tipus[$i]) { $tipus[$i] = $t } elseif ($tipus[$i] -ne $t) { return $null }
+            if ($t -eq 'date') { $f[$i] = [string]$v.ToBinary() }
+        }
+        $files.Add($f)
+    }
+    for ($i = 0; $i -lt $n; $i++) { if ($null -eq $tipus[$i]) { $tipus[$i] = 'string' } }
+    return [ordered]@{ dic = $dic; claus = $claus; tipus = [string[]]$tipus; files = $files.ToArray() }
+}
+
+# La llista tal com era (hashtables o PSCustomObject amb les claus en el mateix
+# ordre), o $null si el que es va desar no quadra. Torna la llista AMB COMA:
+# assigna-la (`$x = ConvertFrom-TaulaDesada $t`), no la cridis dins d'un @().
+function ConvertFrom-TaulaDesada($t) {
+    if ($null -eq $t) { return $null }
+    try {
+        $claus = [string[]]@($t.claus | Where-Object { $null -ne $_ }); $tipus = [string[]]@($t.tipus | Where-Object { $null -ne $_ })
+        if ($claus.Length -ne $tipus.Length) { return $null }
+        $codi = New-Object int[] $tipus.Length
+        for ($i = 0; $i -lt $tipus.Length; $i++) { $codi[$i] = [array]::IndexOf($Script:TaulaTipus, $tipus[$i]); if ($codi[$i] -lt 0) { return $null } }
+        $dic = [bool]$t.dic
+        # Nomes es converteix el que el JSON no torna igual (dates i nombres):
+        # el text i els bool ja tornen com eren.
+        $conv = @(for ($i = 0; $i -lt $codi.Length; $i++) { if ($codi[$i] -ge 2) { $i } })
+        $n = $claus.Length
+        $out = New-Object System.Collections.Generic.List[object]
+        foreach ($f in @($t.files)) {
+            $vals = [object[]]@($f)
+            if ($vals.Length -ne $n) { return $null }
+            foreach ($i in $conv) {
+                $v = $vals[$i]
+                if ($null -eq $v) { continue }
+                switch ($codi[$i]) {
+                    2 { $vals[$i] = [int]$v }
+                    3 { $vals[$i] = [long]$v }
+                    4 { $vals[$i] = [double]$v }
+                    5 { $vals[$i] = [decimal]$v }
+                    6 { $vals[$i] = [datetime]::FromBinary([long]$v) }
+                }
+            }
+            $h = if ($dic) { @{} } else { [ordered]@{} }
+            for ($i = 0; $i -lt $n; $i++) { $h[$claus[$i]] = $vals[$i] }
+            if ($dic) { $out.Add($h) } else { $out.Add([pscustomobject]$h) }
+        }
+        return ,($out.ToArray())
+    } catch { return $null }
 }

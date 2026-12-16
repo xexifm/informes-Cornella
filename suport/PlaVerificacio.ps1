@@ -503,8 +503,8 @@ function _PvColumnesQueFalten($col) {
 }
 
 # Llegeix l'Excel d'activitats mes nou. Torna @{ Ok; Files; Col; File; Error }.
-function _ReadPlaVerificacio {
-    $latest = Find-LatestActivitatsExcel
+function _ReadPlaVerificacio($latest = $null) {
+    if ($null -eq $latest) { $latest = Find-LatestActivitatsExcel }
     if ($null -eq $latest) { return @{ Ok = $false; Error = ("No s'ha trobat cap Excel d'activitats (" + (_ExcelBaseNomText) + ").") } }
     try {
         $lectura = Read-FullaEstesa $latest.File {
@@ -542,4 +542,62 @@ function _ReadPvInformes {
     $p = Get-InformesDbPath
     if (-not $p -or -not (Test-Path -LiteralPath $p)) { return $null }
     try { return (_PvInformesPerGia (Read-JsonFile $p)) } catch { return $null }
+}
+
+# Els informes per GIA (_PvInformesPerGia: GIA -> llista de @{ Data; Breu;
+# Fitxer; Visita; Motiu }) en una sola taula per desar-la (amb el GIA a cada
+# fila) i al reves. L'ordre dels informes de cada GIA es el de sempre. PURES.
+function _PvInformesATaula($inf) {
+    $l = New-Object System.Collections.Generic.List[object]
+    foreach ($g in @($inf.Keys)) {
+        foreach ($i in @($inf[$g])) { $h = @{ Gia = [string]$g }; foreach ($k in @($i.Keys)) { $h[$k] = $i[$k] }; $l.Add($h) }
+    }
+    return (ConvertTo-TaulaDesada $l.ToArray())
+}
+function _PvInformesDeTaula($t) {
+    $files = ConvertFrom-TaulaDesada $t
+    if ($null -eq $files) { return $null }
+    $out = @{}
+    foreach ($h in $files) {
+        $g = [string]$h.Gia; [void]$h.Remove('Gia')
+        if (-not $out.ContainsKey($g)) { $out[$g] = New-Object System.Collections.ArrayList }
+        [void]$out[$g].Add($h)
+    }
+    return $out
+}
+
+# EL RESULTAT, de la memoria cau si res no ha canviat (desembre 2026). Surt de
+# TRES fonts: l'Excel, la base d'informes (un JSON gran, lent al PowerShell
+# 5.1) i el programa. Mentre l'empremta es la mateixa, es el que es va desar
+# (MemoriaCau.ps1): ni es recorre l'Excel ni es llegeix la base. Les dates hi
+# son (Control, Inspeccio, Data, Visita) i tornen DateTime (ConvertTo-
+# TaulaDesada). Els programes signats i les previstes (Read-PvDades,
+# Read-PvPrevistes) son petits i els pot canviar l'usuari: NO hi entren.
+# Torna @{ Ok; Error; Files; Col; File; Informes } (Informes = $null sense base).
+$Script:PvResultatVersio = 1
+function Get-PvResultat {
+    $latest = Find-LatestActivitatsExcel
+    if ($null -eq $latest) { return @{ Ok = $false; Error = ("No s'ha trobat cap Excel d'activitats (" + (_ExcelBaseNomText) + ").") } }
+    $codi = Get-EmpremtaCodi
+    $eXl = Get-EmpremtaExcel $latest.File
+    $clau = if ($codi -and $eXl) { $eXl + ';' + (Get-EmpremtaFonts @((Get-InformesDbPath))) + ';' + $codi } else { '' }
+    $d = Read-ResultatDesat 'pla-verificacio' $clau $Script:PvResultatVersio
+    if ($null -ne $d) {
+        $files = ConvertFrom-TaulaDesada $d.files
+        $col = ConvertFrom-TaulaDesada $d.col
+        $inf = if ([bool]$d.teInformes) { _PvInformesDeTaula $d.informes } else { $null }
+        if ($null -ne $files -and $null -ne $col -and @($col).Count -eq 1 -and ($null -ne $inf -or -not [bool]$d.teInformes)) {
+            return @{ Ok = $true; Error = ''; Files = $files; Col = $col[0]; File = [string]$d.file; Informes = $inf }
+        }
+    }
+    $res = _ReadPlaVerificacio $latest
+    if ($null -eq $res -or -not [bool]$res.Ok) { return @{ Ok = $false; Error = $(if ($res) { [string]$res.Error } else { 'Error desconegut.' }) } }
+    $inf = _ReadPvInformes
+    $tF = ConvertTo-TaulaDesada $res.Files
+    $tC = ConvertTo-TaulaDesada @(,$res.Col)
+    $tI = if ($null -ne $inf) { _PvInformesATaula $inf } else { $null }
+    if ($null -ne $tF -and $null -ne $tC -and ($null -eq $inf -or $null -ne $tI)) {
+        Save-ResultatDesat 'pla-verificacio' $clau ([ordered]@{ files = $tF; col = $tC; teInformes = ($null -ne $inf); informes = $tI; file = [string]$res.File }) $Script:PvResultatVersio 5
+    }
+    return @{ Ok = $true; Error = ''; Files = $res.Files; Col = $res.Col; File = [string]$res.File; Informes = $inf }
 }

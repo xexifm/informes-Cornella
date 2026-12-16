@@ -285,7 +285,7 @@ function Invoke-PlaVerificacio {
     [System.Windows.Forms.Application]::DoEvents()
 
     $res = $null; $inf = $null
-    try { $res = _ReadPlaVerificacio; $inf = _ReadPvInformes } finally { try { $sp.Close() } catch { } }
+    try { $res = Get-PvResultat; if ($res) { $inf = $res.Informes } } finally { try { $sp.Close() } catch { } }
     $dades = Read-PvDades
     if ($null -eq $res -or -not [bool]$res.Ok) {
         $msg = if ($res) { [string]$res.Error } else { 'Error desconegut.' }

@@ -12,7 +12,7 @@
 
   QUE FA LA PASSADA (EN SEGON PLA, ControlsPeriodicsAuto.ps1):
     - llegeix l'Excel d'activitats (la mateixa lectura que la finestra,
-      _ReadControlsPeriodics);
+      Get-ControlsPeriodicsResultat);
     - tria les activitats amb el control VENÇUT ("Proper CP previst" anterior a
       avui: el text del correu diu "havia de passar ... i no ens consta") i que
       encara no s'han avisat d'aquella data (l'historial, ControlsCpEmail.ps1);
@@ -75,7 +75,7 @@ function Invoke-ControlsPeriodicsAuto {
     $ini = @{ auto_el = (Get-Date).ToString('o') }
     $caixa = @{ R = $null }
     $lliure = Invoke-AmbMutexUnic $Script:CpMutexNom {
-        $llista = _ReadControlsPeriodics
+        $llista = Get-ControlsPeriodicsResultat
         if (-not [bool]$llista.Ok) { $caixa.R = @{ Ok = $false; Error = [string]$llista.Error }; return }
         $t = _CpAutoTriades @($llista.Rows) (Read-CpAvisats) (Get-Date) $Script:CpAutoMaxPerTanda
         if (@($t.Triades).Count -eq 0) {

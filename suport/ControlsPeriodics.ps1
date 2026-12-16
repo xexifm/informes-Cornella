@@ -94,8 +94,8 @@ function _ParseCellDate($v) {
 # Llegeix la fulla "Estes" i retorna @{ Ok; Rows; File; Error }. Cada fila
 # (activitat que compleix el criteri) es un PSCustomObject amb els camps de
 # visualitzacio + claus de data per ordenar + flags de classificacio.
-function _ReadControlsPeriodics {
-    $latest = Find-LatestActivitatsExcel
+function _ReadControlsPeriodics($latest = $null) {
+    if ($null -eq $latest) { $latest = Find-LatestActivitatsExcel }
     if ($null -eq $latest) { return @{ Ok = $false; Error = "No s'ha trobat cap Excel d'activitats." } }
     # Read-FullaEstesa LLANCA quan l'Excel no arrenca o la fulla no hi es; aqui
     # el crider espera un @{ Ok = $false; Error }, o sigui que s'hi posa un catch.
@@ -199,6 +199,34 @@ function _ReadControlsPeriodics {
     } catch {
         return @{ Ok = $false; Error = $_.Exception.Message }
     }
+}
+
+# EL RESULTAT, de la memoria cau si res no ha canviat (desembre 2026). Les
+# files surten de l'Excel i de les regles (el programa): mentre l'empremta de
+# tots dos es la mateixa, son les que es van desar (MemoriaCau.ps1) i no es
+# recorre l'Excel. Porten DATES (les claus K* ordenen i pinten el vermell), o
+# sigui que es desen amb ConvertTo-TaulaDesada, que les torna DateTime. Els
+# avisats NO hi entren: _CpMarcaAvisats es fa despres, sobre aquestes files
+# (que son noves cada vegada: es poden tocar). Ho fan servir la finestra i
+# l'automatic: un sol cami. Torna @{ Ok; Rows; File; Error }.
+$Script:CpResultatVersio = 1
+function Get-ControlsPeriodicsResultat {
+    $latest = Find-LatestActivitatsExcel
+    if ($null -eq $latest) { return @{ Ok = $false; Error = "No s'ha trobat cap Excel d'activitats." } }
+    $codi = Get-EmpremtaCodi
+    $eXl = Get-EmpremtaExcel $latest.File
+    $clau = if ($codi -and $eXl) { $eXl + ';' + $codi } else { '' }
+    $d = Read-ResultatDesat 'controls-periodics' $clau $Script:CpResultatVersio
+    if ($null -ne $d) {
+        $rows = ConvertFrom-TaulaDesada $d.files
+        if ($null -ne $rows) { return @{ Ok = $true; Rows = $rows; File = [string]$d.file; Error = '' } }
+    }
+    $res = _ReadControlsPeriodics $latest
+    if ($null -ne $res -and [bool]$res.Ok) {
+        $t = ConvertTo-TaulaDesada $res.Rows
+        if ($null -ne $t) { Save-ResultatDesat 'controls-periodics' $clau ([ordered]@{ files = $t; file = [string]$res.File }) $Script:CpResultatVersio 5 }
+    }
+    return $res
 }
 
 # ----------------------------------------------------------------------------
@@ -448,7 +476,7 @@ function Invoke-ControlsPeriodics {
     [System.Windows.Forms.Application]::DoEvents()
 
     $res = $null
-    try { $res = _ReadControlsPeriodics } finally { try { $sp.Close() } catch { } }
+    try { $res = Get-ControlsPeriodicsResultat } finally { try { $sp.Close() } catch { } }
 
     if ($null -eq $res -or -not $res.Ok) {
         $msg = if ($res) { $res.Error } else { 'Error desconegut.' }

@@ -255,9 +255,10 @@ function Export-ActivitatsCmd {
     # I ELS DEURES FETS de les eines que llegeixen l'Excel (MemoriaCau.ps1).
     # La lectura de dalt ja ha deixat feta la COPIA de l'Excel (Get-LlibreExcel);
     # aqui es calculen i es desen els resultats de l'Excel Errors i de
-    # l'Inf -> GIA Comprovar, perque el primer que les obri ja els trobi. Si
-    # ja hi eren (res no ha canviat), no es fa res. Mai no atura la pujada.
-    foreach ($pre in @('Get-ExcelErrorsResultat', 'Get-CxResultat')) {
+    # l'Inf -> GIA Comprovar, de Controls periodics i del Pla de verificacio,
+    # perque el primer que les obri ja els trobi. Si ja hi eren (res no ha
+    # canviat), no es fa res. Mai no atura la pujada.
+    foreach ($pre in @('Get-ExcelErrorsResultat', 'Get-CxResultat', 'Get-ControlsPeriodicsResultat', 'Get-PvResultat')) {
         try { [void](& $pre) } catch { Write-Host ("  (no s'ha pogut deixar calculat " + $pre + ': ' + $_.Exception.Message + ')') }
     }
 

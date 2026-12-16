@@ -27,9 +27,11 @@ $MotorSenseGui = $true
 
 try {
     [void](Invoke-InformesDbAuto)
-    # La base d'informes nova canvia els avisos de l'Inf -> GIA Comprovar: es
-    # deixen calculats ara (MemoriaCau.ps1), en aquest proces sense finestra.
+    # La base d'informes nova canvia els avisos de l'Inf -> GIA Comprovar i
+    # els indicadors del Pla de verificacio: es deixen calculats ara
+    # (MemoriaCau.ps1), en aquest proces sense finestra.
     try { [void](Get-CxResultat) } catch { }
+    try { [void](Get-PvResultat) } catch { }
     exit 0
 } catch {
     _BaseAutoLog ("ERROR no controlat: " + $_.Exception.Message + ' @ ' +
