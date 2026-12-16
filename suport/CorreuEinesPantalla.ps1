@@ -366,7 +366,10 @@ function Show-CorreuEinesConfig([scriptblock]$publica = $null) {
         }
     }.GetNewClosure())
 
-    $peu = _AddPeuBotons $form @(@{ Nom = 'Tancar'; Text = 'Tancar'; Resultat = 'Cancel'; Esc = $true }) @(@{ Nom = 'Desar'; Text = 'Desar'; Estil = 'primari' }) ($y + 8)
+    # La Private key d'EmailJS es podia posar (el primer cop) pero no CANVIAR:
+    # despres de regenerar-la al compte, el programa seguia enviant amb la vella
+    # i fallava sense manera de posar-hi la nova (desembre 2026).
+    $peu = _AddPeuBotons $form @(@{ Nom = 'Tancar'; Text = 'Tancar'; Resultat = 'Cancel'; Esc = $true }, @{ Nom = 'Clau'; Text = ("Private key d'EmailJS" + [char]0x2026); Clic = { Invoke-CanviaClauEmailJs } }) @(@{ Nom = 'Desar'; Text = 'Desar'; Estil = 'primari' }) ($y + 8)
     $peu.Desar.add_Click({
         if (-not (& $desa)) { return }
         $txt = "Desat en aquest ordinador. Ja ho fan servir totes les eines."

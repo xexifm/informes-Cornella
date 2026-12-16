@@ -461,6 +461,13 @@ correus del mòbil (les altres opcions eren un intermediari o el mailto).
   programa ho diu **una vegada** per cada avís diferent
   (`Show-CorreuCuaAvisSiCal`, estat a `correu-mobil-estat.json`); el detall, a
   `correu-mobil-log.txt`.
+- **Canviar la Private key** (després de regenerar-la al compte): botó
+  «Private key d'EmailJS…» de *Configuració correu electrònic*, o el mateix
+  avís quan l'error és un 403 o parla de la clau (`Test-CorreuCuaErrorDeClau`).
+  `Invoke-CanviaClauEmailJs` la desa i fa que la cua ho torni a provar de
+  seguida. Abans no es podia canviar: el programa seguia amb la vella.
+- **Sempre en marxa, sense interruptor**: no depèn de «Revisar mòbil» (els
+  paquets d'informe) ni dels automatismes; només cal el Drive configurat.
 - **Només surt amb el programa obert.** Proves: `tests/proves/21-correu-mobil.ps1`
   (operacions de fora injectades) i `prova-mobil.mjs` (el que puja el mòbil).
 

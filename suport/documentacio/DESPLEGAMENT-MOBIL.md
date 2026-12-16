@@ -208,7 +208,9 @@ Per configurar EmailJS:
    `%LOCALAPPDATA%\InformesCornella\emailjs-clau.json` (fins al desembre de
    2026 anava en clar a `local\emailjs.json`, a la unitat de xarxa: si encara
    hi és, el programa la xifra i l'esborra sol). Si mai s'ha pogut llegir,
-   **canvia-la** (Account → General → Regenerate) i posa la nova.
+   **canvia-la** (Account → General → Regenerate) i posa la nova a **⚙
+   Configuració → Configuració correu electrònic → Private key d'EmailJS…**
+   (o des de l'avís que surt quan un correu del mòbil no ha pogut sortir).
 
 L'assumpte del correu surt sempre com **`GIA <id> Requeriments`**.
 

@@ -84,6 +84,15 @@ try {
     $cmE['avisat'] = 'enviament|' + [string]$cmE['error']
     AssertEq (_CorreuCuaAvisText $cmE) '' 'avis: el mateix avis no es repeteix'
     AssertEq (_CorreuCuaAvisText @{}) '' 'avis: sense estat, res'
+    Assert (-not ((_CorreuCuaAvisText @{ avis = 'enviament'; error = 'sense xarxa' }) -like '*Private key nova*')) 'avis: un error de xarxa no demana clau nova'
+    Assert ((_CorreuCuaAvisText @{ avis = 'enviament'; error = "No s'ha pogut enviar (EmailJS, HTTP 403).`nResposta del servei: The Private Key is invalid" }) -like '*Private key nova*') 'avis: un 403 ofereix posar una Private key nova (despres de regenerar-la)'
+    Assert (Test-CorreuCuaErrorDeClau 'Error en el servidor remoto: (403) Prohibido.') 'clau: el 403 de .NET'
+    Assert (-not (Test-CorreuCuaErrorDeClau 'HTTP 400 template')) 'clau: un altre error, no'
+    $Script:CorreuCua.UltimaVolta = Get-Date
+    _CorreuCuaDesaEstat @{ avis = 'enviament'; error = 'HTTP 403'; avisat = 'enviament|HTTP 403' }
+    Reset-CorreuCuaAvis
+    AssertEq ([string](Get-CorreuCuaEstat)['avis']) '' 'clau nova: l avis vell fora'
+    Assert ($Script:CorreuCua.UltimaVolta -eq [datetime]::MinValue) 'clau nova: la cua ho torna a provar a la volta seguent'
 
     $cmSt = _CmFns @() $cmCfg { }
     $cmR = Invoke-CorreuCuaPassada $cmSt.Fns
@@ -104,6 +113,8 @@ try {
     Assert ($cmMa.Contains("'CorreuMobilAuto.ps1'")) 'CorreuMobilAuto.ps1 es a la llista de scripts en segon pla'
     $cmJs = [System.IO.File]::ReadAllText((Join-Path (Join-Path (Split-Path -Parent $cmSup) 'docs') 'email.js'))
     Assert (-not ($cmJs -match 'emailjs\.com|EMAILJS_')) 'el mobil (email.js) ja no fa servir EmailJS ni les seves claus'
+    $cmCe = _SenseComentaris (Join-Path $cmSup 'CorreuEinesPantalla.ps1')
+    Assert ($cmCe -match "Nom = 'Clau'[^}]*Invoke-CanviaClauEmailJs") 'Configuracio correu electronic te el boto per CANVIAR la Private key'
 } catch {
     Assert $false ("correu del mobil: excepcio " + $_.Exception.Message)
 } finally {

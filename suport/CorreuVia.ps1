@@ -161,8 +161,7 @@ function _EmailJsErrorText([int]$status, [string]$body, [string]$fallback) {
         [void]$lines.Add('')
         [void]$lines.Add("El 403 (Prohibit) vol dir que EmailJS rebutja la crida des del PC. Comprova, al teu compte d'EmailJS (https://dashboard.emailjs.com):")
         [void]$lines.Add(" 1) Account -> Security: activa 'Allow EmailJS API for non-browser applications'. Aquesta eina envia des del PC (PowerShell), no des del navegador, i per defecte EmailJS ho bloqueja.")
-        [void]$lines.Add(" 2) Que la Private key desada en aquest PC sigui la correcta (Account -> General -> Private Key). Si no ho es, esborra el fitxer emailjs-clau.json de %LOCALAPPDATA%\InformesCornella i el programa la tornara a demanar.")
-        [void]$lines.Add("El mòbil segueix enviant perquè ho fa des del navegador; el PC necessita aquest permís.")
+        [void]$lines.Add(" 2) Que la Private key desada en aquest PC sigui la de l'Account -> General -> Private Key. Si l'has regenerada, posa la nova a Configuracio -> Configuracio correu electronic -> Private key d'EmailJS.")
     }
     return ($lines -join "`n")
 }

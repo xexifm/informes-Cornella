@@ -139,6 +139,26 @@ function Start-CorreuCuaSiToca {
     $c.Proces = Start-ScriptSegonPla 'CorreuMobilAuto.ps1'
 }
 
+# Una clau nova: la cua ho torna a provar a la volta seguent, i l'avis vell fora.
+function Reset-CorreuCuaAvis {
+    $Script:CorreuCua.UltimaVolta = [datetime]::MinValue
+    _CorreuCuaDesaEstat @{ avis = ''; error = ''; avisat = '' }
+}
+
+# Canviar la clau (Configuracio correu electronic i l'avis de la cua del mobil):
+# la desa i fa que la cua dels correus del mobil ho torni a provar de seguida.
+function Invoke-CanviaClauEmailJs {
+    if (-not (Show-EmailJsClauDialeg)) { return $false }
+    Reset-CorreuCuaAvis
+    [void][System.Windows.Forms.MessageBox]::Show(("Private key desada en aquest PC (xifrada). Els correus del m" + [char]0x00F2 + "bil que esperaven es tornen a provar ara."), "Private key d'EmailJS", 'OK', 'Information')
+    return $true
+}
+
+# L'error d'EmailJS apunta a la clau (403 o el text de la Private key)? PURA.
+function Test-CorreuCuaErrorDeClau([string]$text) {
+    return ($text -match '(?i)private key|HTTP 403|\(403\)')
+}
+
 # El text de l'avis, o '' si no n'hi ha de nou. PURA.
 function _CorreuCuaAvisText($est) {
     $a = [string]$est['avis']
@@ -146,7 +166,9 @@ function _CorreuCuaAvisText($est) {
     if ($a -eq 'clau') {
         return ("Hi ha correus del m" + [char]0x00F2 + "bil esperant que el PC els envi" + [char]0x00EF + ", per" + [char]0x00F2 + " falta la Private key d'EmailJS en aquest PC.`n`nVols posar-la ara?")
     }
-    return ("Un correu del m" + [char]0x00F2 + "bil no ha sortit (es tornar" + [char]0x00E0 + " a provar sol):`n`n" + [string]$est['error'])
+    $t = ("Un correu del m" + [char]0x00F2 + "bil no ha sortit (es tornar" + [char]0x00E0 + " a provar sol):`n`n" + [string]$est['error'])
+    if (Test-CorreuCuaErrorDeClau ([string]$est['error'])) { $t += "`n`nVols posar una Private key nova ara?" }
+    return $t
 }
 
 function Show-CorreuCuaAvisSiCal {
@@ -154,9 +176,9 @@ function Show-CorreuCuaAvisSiCal {
     $t = _CorreuCuaAvisText $est
     if ($t -eq '') { return }
     _CorreuCuaDesaEstat @{ avisat = ([string]$est['avis'] + '|' + [string]$est['error']) }
-    if ([string]$est['avis'] -eq 'clau') {
+    if ([string]$est['avis'] -eq 'clau' -or (Test-CorreuCuaErrorDeClau ([string]$est['error']))) {
         $r = [System.Windows.Forms.MessageBox]::Show($t, 'Correus del m' + [char]0x00F2 + 'bil', 'YesNo', 'Warning')
-        if ($r -eq 'Yes' -and (Show-EmailJsClauDialeg)) { $Script:CorreuCua.UltimaVolta = [datetime]::MinValue }
+        if ($r -eq 'Yes') { [void](Invoke-CanviaClauEmailJs) }
         return
     }
     [void][System.Windows.Forms.MessageBox]::Show($t, 'Correus del m' + [char]0x00F2 + 'bil', 'OK', 'Warning')
