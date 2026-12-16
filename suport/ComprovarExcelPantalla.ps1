@@ -248,28 +248,20 @@ function Show-CxFinestra($resultat, [string]$peu, [string]$descPath, [string]$fi
 # ----------------------------------------------------------------------------
 function Invoke-ComprovarExcel {
     $titol = (_CxNomEina)
-    $outPath = Get-InformesDbPath
-    if (-not (Test-Path -LiteralPath $outPath)) {
-        [System.Windows.Forms.MessageBox]::Show(
-            "Encara no hi ha cap base d'informes.`n`nExecuta primer 'Actualitzar base'.",
-            $titol, 'OK', 'Information') | Out-Null
+    # Get-CxResultat: de la memoria cau si ni la base d'informes, ni l'Excel,
+    # ni el programa han canviat.
+    $g = Get-CxResultat
+    if (-not [bool]$g.Ok) {
+        if ([bool]$g.SenseBase) {
+            [System.Windows.Forms.MessageBox]::Show("Encara no hi ha cap base d'informes.`n`nExecuta primer 'Actualitzar base'.", $titol, 'OK', 'Information') | Out-Null
+        } else {
+            [System.Windows.Forms.MessageBox]::Show([string]$g.Error, $titol, 'OK', 'Error') | Out-Null
+        }
         return
     }
-    try {
-        $db = Read-JsonFile $outPath
-    } catch {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir la base d'informes:`n$($_.Exception.Message)", $titol, 'OK', 'Error') | Out-Null
-        return
-    }
-    $res = _ReadExcelCampInfoPerGia
-    if (-not $res.Ok) {
-        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir l'Excel:`n$($res.Error)", $titol, 'OK', 'Error') | Out-Null
-        return
-    }
-    $avisos = @(Get-ComprovacioExcelAvisos $db $res)
     $descPath = _CxDescartatsPath
-    $r = _CxFiltraDescartats $avisos @(Read-CxDescartats $descPath)
+    $r = _CxFiltraDescartats @($g.Avisos) @(Read-CxDescartats $descPath)
     # Els descartats que ja no surten es treuen del fitxer (vegeu _CxFiltraDescartats).
     try { if ($descPath -and (Test-Path -LiteralPath $descPath)) { Save-CxDescartats @($r.Descartats) $descPath } } catch { }
-    Show-CxFinestra $r (_CxPeu $db $res) $descPath ([string]$res.File)
+    Show-CxFinestra $r ([string]$g.Peu) $descPath ([string]$g.File)
 }

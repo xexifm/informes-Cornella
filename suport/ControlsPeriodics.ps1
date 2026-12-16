@@ -151,7 +151,7 @@ function _ReadControlsPeriodics {
 
             # L'aforament es a la fulla Recreatives (a Estes no hi es): un 561
             # amb aforament 0 no passa control periodic (_ControlPeriodicClassify).
-            $afor = Get-AforamentsLlibre $x.Sheet
+            $afor = Get-AforamentsLlibre $x.Llibre
             $out = New-Object System.Collections.ArrayList
             for ($r = 2; $r -le $rows; $r++) {
                 $idCell = $data[$r, $cId]

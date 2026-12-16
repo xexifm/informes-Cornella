@@ -26,7 +26,7 @@ qui els carrega. Aquí, les capes i qui depèn de qui:
    Camps.ps1 · CatalegJson.ps1      Format.ps1 (COM es veu)       UiComuns.ps1 (finestres)
           │                                                         UiFinestra.ps1
           ▼
-   Json.ps1 · Excel.ps1 · Docx.ps1 · Settings.ps1 · Migracio.ps1   (base: no depenen de ningú)
+   Json.ps1 · MemoriaCau.ps1 · Excel.ps1 · Docx.ps1 · Settings.ps1 · Migracio.ps1   (base: només depenen l'un de l'altre, en aquest ordre)
 ```
 
 **Els que més fan servir els altres** (fitxers que en criden alguna funció):
@@ -35,8 +35,9 @@ qui els carrega. Aquí, les capes i qui depèn de qui:
 `CatalegJson.ps1` 9.
 
 **Dependències**: 233 arestes entre fitxers i **cap cicle** (hi ha guard).
-`Format.ps1`, `Json.ps1`, `Excel.ps1`, `UiFinestra.ps1` i `Docx.ps1` no depenen
-de cap altre fitxer; `MotorInforme.ps1` només de `Camps`, `CatalegJson`, `Format`
+`Format.ps1`, `Json.ps1`, `UiFinestra.ps1` i `Docx.ps1` no depenen de cap altre
+fitxer; `Excel.ps1` només de `MemoriaCau.ps1` (la còpia de l'Excel, desembre
+2026), i aquest només de `Json.ps1`; `MotorInforme.ps1` només de `Camps`, `CatalegJson`, `Format`
 i `Migracio` (tots de més avall). Cap mòdul genèric no crida cap client seu.
 
 ## 2. Què s'ha fet (un commit cadascun, tot amb la suite en verd i els 19 fitxers d'or)

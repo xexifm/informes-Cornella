@@ -349,19 +349,19 @@ Assert ((_SenseComentaris (Join-Path $exSup 'ExcelErrorsPantalla.ps1')).Contains
     Assert $false ("15-excel-errors (llistats): excepcio no controlada: " + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
 }
 
-Write-Host "`n--- Get-AforamentsLlibre: l'aforament de la fulla Recreatives (doble de COM) ---"
-# El Value2 d'un rang de COM es un array 2D que comenca per 1, com aquest.
+Write-Host "`n--- Get-AforamentsLlibre: l'aforament de la fulla Recreatives (del llibre) ---"
+# El Value2 d'un rang de COM es un array 2D que comenca per 1, com aquest. Des
+# del desembre de 2026 arriba amb el LLIBRE (Get-LlibreExcel: totes les fulles,
+# de la copia o de l'Excel), no amb la fulla per COM.
 $afD = [Array]::CreateInstance([object], [int[]]@(4, 3), [int[]]@(1, 1))
 $afD[1, 1] = 'ID Activitat'; $afD[1, 2] = ('Ra' + [char]0x00F3 + ' social'); $afD[1, 3] = 'Aforament recreatives'
 $afD[2, 1] = [double]1557; $afD[2, 3] = [double]0
 $afD[3, 1] = [double]1559; $afD[3, 3] = '74'
 $afD[4, 1] = '1560'; $afD[4, 3] = $null
-$afRec = [pscustomobject]@{ Name = 'Recreatives'; UsedRange = [pscustomobject]@{ Value2 = $afD } }
-$afEst = [pscustomobject]@{ Name = ('Est' + [char]0x00E8 + 's') }
-$afSh = [pscustomobject]@{ Parent = [pscustomobject]@{ Worksheets = @($afEst, $afRec) } }
-$afM = Get-AforamentsLlibre $afSh
+$afLl = @{ Noms = [string[]]@(('Est' + [char]0x00E8 + 's'), 'Recreatives'); Fulles = [object[]]@($null, $afD) }
+$afM = Get-AforamentsLlibre $afLl
 AssertEq ([string]$afM['1557']) '0' 'Get-AforamentsLlibre: el 0 (numero de l''Excel) i l''ID sense decimals'
 AssertEq ([string]$afM['1559']) '74' 'Get-AforamentsLlibre: un aforament de text'
 AssertEq ([string]$afM['1560']) '' 'Get-AforamentsLlibre: una cel.la buida'
-AssertEq (@((Get-AforamentsLlibre ([pscustomobject]@{ Parent = [pscustomobject]@{ Worksheets = @($afEst) } })).Keys).Count) 0 'Get-AforamentsLlibre: sense fulla Recreatives -> buit (i tot com abans)'
+AssertEq (@((Get-AforamentsLlibre @{ Noms = [string[]]@('Estes'); Fulles = [object[]]@($null) }).Keys).Count) 0 'Get-AforamentsLlibre: sense fulla Recreatives -> buit (i tot com abans)'
 AssertEq (@((Get-AforamentsLlibre $null).Keys).Count) 0 'Get-AforamentsLlibre: no llanca mai'

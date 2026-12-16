@@ -462,7 +462,7 @@ Write-Host "`n--- Activitats.ps1: la lectura rapida i la base desada al disc ---
 # l'Excel. Aqui: que el bucle nou dona el mateix (els casos que l'han de
 # distingir: double enter, double amb decimals, data, buit, espais, columna
 # que no hi es) i que el disc nomes es fa servir amb el MATEIX Excel.
-$origRFE2 = ${function:Read-FullaEstesa}; $origInit = ${function:Initialize-ActivitatsCache}; $origDisc = ${function:_ActCacheDiscPath}
+$origRFE2 = ${function:Read-FullaEstesa}; $origInit = ${function:Initialize-ActivitatsCache}; $origMcDir = $Script:MemoriaCauDir
 $discTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('actdisc-' + [guid]::NewGuid().ToString('N'))
 try {
     $matY = New-Object 'object[,]' 4, 61
@@ -486,16 +486,12 @@ try {
     AssertEq (@($cY.ById['501'].Keys).Count) 10 'Activitats: les 10 dades de sempre a ById'
 
     # El format del disc, anada i tornada (tambe per JSON, com al PC).
-    $clauY = 'y.xls|10|20'
-    $jY = (ConvertTo-ActCacheDisc $cY $clauY) | ConvertTo-Json -Depth 5 -Compress
-    $tY = ConvertFrom-ActCacheDisc ($jY | ConvertFrom-Json) $clauY
+    $jY = (ConvertTo-ActCacheDisc $cY) | ConvertTo-Json -Depth 5 -Compress
+    $tY = ConvertFrom-ActCacheDisc ($jY | ConvertFrom-Json)
     AssertEq "$($tY.ById.Count)|$($tY.ById['501'].ADRECA)|$($tY.ById['502'].CLASSIFICACIO)|$($tY.Contactes['501'].TITULAR)" "2|$($a1.ADRECA)|Llei 18/2020|EXEMPLE SL" 'Disc: la base torna igual del JSON'
     Assert ($tY.ById['501'].ContainsKey('TITULAR')) 'Disc: ById torna com a hashtable (el Cercar fa ContainsKey)'
-    Assert ($null -eq (ConvertFrom-ActCacheDisc ($jY | ConvertFrom-Json) 'y.xls|11|20')) 'Disc: un altre Excel (una altra clau) no la fa servir'
-    $vell = $jY | ConvertFrom-Json; $vell.v = 0
-    Assert ($null -eq (ConvertFrom-ActCacheDisc $vell $clauY)) 'Disc: una altra versio del format no la fa servir'
-    Assert ($null -eq (ConvertFrom-ActCacheDisc $null $clauY)) 'Disc: sense fitxer, res'
-    AssertEq (_ActCacheClau ([pscustomobject]@{ FullName = 'x.xls' })) '' 'Disc: un fitxer sense mida ni data (doble de proves) no te clau'
+    Assert ($null -eq (ConvertFrom-ActCacheDisc $null)) 'Disc: sense fitxer, res'
+    AssertEq (Get-EmpremtaFonts @([pscustomobject]@{ FullName = 'x.xls' })) '' 'Disc: un fitxer sense mida ni data (doble de proves) no te empremta'
 
     # Get-ActivitatsCacheFitxer: el segon cop ja no obre l'Excel, i un Excel
     # que canvia si.
@@ -503,7 +499,7 @@ try {
     $xlsY = Join-Path $discTmp 'ExportacioActivitats_20261215.xls'
     Set-Content -LiteralPath $xlsY -Value 'a'
     $obertures = @{ N = 0 }
-    ${function:_ActCacheDiscPath} = { return (Join-Path $discTmp 'activitats-cache.json') }.GetNewClosure()
+    $Script:MemoriaCauDir = $discTmp
     ${function:Initialize-ActivitatsCache} = { param($excelFile) $obertures.N++; return $cY }.GetNewClosure()
     $g1 = Get-ActivitatsCacheFitxer (Get-Item -LiteralPath $xlsY)
     $g2 = Get-ActivitatsCacheFitxer (Get-Item -LiteralPath $xlsY)
@@ -518,7 +514,7 @@ try {
 } finally {
     Set-Item -Path function:Read-FullaEstesa -Value $origRFE2
     Set-Item -Path function:Initialize-ActivitatsCache -Value $origInit
-    Set-Item -Path function:_ActCacheDiscPath -Value $origDisc
+    $Script:MemoriaCauDir = $origMcDir
     Remove-Item -LiteralPath $discTmp -Recurse -Force -ErrorAction SilentlyContinue
 }
 

@@ -435,8 +435,8 @@ function Save-ExTriats($triats, [string]$path = '') {
 # LA LECTURA (Excel + base de contactes)
 # ----------------------------------------------------------------------------
 # @{ Ok; Files; Col; File; Error }.
-function _ReadExcelErrors {
-    $latest = Find-LatestActivitatsExcel
+function _ReadExcelErrors($latest = $null) {
+    if ($null -eq $latest) { $latest = Find-LatestActivitatsExcel }
     if ($null -eq $latest) { return @{ Ok = $false; Error = ("No s'ha trobat cap Excel d'activitats (" + (_ExcelBaseNomText) + ").") } }
     try {
         $lectura = Read-FullaEstesa $latest.File {
@@ -445,7 +445,7 @@ function _ReadExcelErrors {
             if ($null -eq $data) { return @{ Ok = $true; Files = @(); Col = (_ExColumnes @()); File = $latest.File.Name } }
             $col = _ExColumnes $x.Headers
             $get = $x.Cel
-            $afor = Get-AforamentsLlibre $x.Sheet
+            $afor = Get-AforamentsLlibre $x.Llibre
             $files = New-Object System.Collections.ArrayList
             for ($ri = 2; $ri -le $x.Rows; $ri++) {
                 $id = Get-IdDeCella $data[$ri, $col.ID]
@@ -485,4 +485,33 @@ function _ExPeu($col, [bool]$ambContactes, [int]$nAct) {
     if ($falten.Count -gt 0) { [void]$l.Add(("Columnes que no s'han trobat (aquelles comprovacions no s'han fet): " + ($falten -join ', ') + '.')) }
     if (-not $ambContactes) { [void]$l.Add(("Sense la base de contactes (la fa 'Actualitzar base') no s'han pogut mirar: " + $Script:ExTipus['tecnic'] + '; ' + $Script:ExTipus['documents'] + '.')) }
     return ($l -join "`r`n")
+}
+
+# ----------------------------------------------------------------------------
+# EL RESULTAT, de la memoria cau si res no ha canviat (desembre 2026)
+# ----------------------------------------------------------------------------
+# L'usuari: "Excel Errors [...] cada vegada que s'obre tarda molt en carregar".
+# Els errors surten de TRES fonts: l'Excel d'activitats, la base de contactes
+# i el programa (les regles). Mentre l'empremta de les tres es la mateixa, el
+# resultat es el que es va desar (MemoriaCau.ps1) i no es llegeix ni es
+# recorre res. La tria de tipus i les tretes dels llistats NO hi entren: es
+# fan despres, sobre aquests errors. Ho fan servir la finestra, els tres
+# llistats del correu i l'automatic: un sol cami.
+# Torna @{ Ok; Error; Errors; Peu; File }.
+$Script:ExResultatVersio = 1
+function Get-ExcelErrorsResultat {
+    $latest = Find-LatestActivitatsExcel
+    if ($null -eq $latest) { return @{ Ok = $false; Error = ("No s'ha trobat cap Excel d'activitats (" + (_ExcelBaseNomText) + ").") } }
+    $codi = Get-EmpremtaCodi
+    $eXl = Get-EmpremtaExcel $latest.File
+    $clau = if ($codi -and $eXl) { $eXl + ';' + (Get-EmpremtaFonts @((Get-ContactesDbPath))) + ';' + $codi } else { '' }
+    $d = Read-ResultatDesat 'excel-errors' $clau $Script:ExResultatVersio
+    if ($null -ne $d) { return @{ Ok = $true; Error = ''; Errors = @($d.errors); Peu = [string]$d.peu; File = [string]$d.file } }
+    $res = _ReadExcelErrors $latest
+    if ($null -eq $res -or -not [bool]$res.Ok) { return @{ Ok = $false; Error = $(if ($res) { [string]$res.Error } else { 'Error desconegut.' }) } }
+    $ct = _ExContactes
+    $errors = @(Get-ExcelErrors @($res.Files) $res.Col $ct)
+    $peu = _ExPeu $res.Col ($null -ne $ct) @($res.Files).Count
+    Save-ResultatDesat 'excel-errors' $clau ([ordered]@{ errors = $errors; peu = $peu; file = [string]$res.File }) $Script:ExResultatVersio 4
+    return @{ Ok = $true; Error = ''; Errors = $errors; Peu = $peu; File = [string]$res.File }
 }

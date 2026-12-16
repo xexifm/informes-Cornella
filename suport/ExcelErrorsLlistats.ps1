@@ -198,10 +198,9 @@ function New-ExcelErrorsLlistats($errors, $tipusTriats, $exclosos, [string]$dir 
 # llistats amb la tria desada. Sense cap finestra: el fan servir el boto i
 # l'automatic. Torna el de New-ExcelErrorsLlistats (+ Origen).
 function Invoke-ExcelErrorsLlistats {
-    $res = _ReadExcelErrors
+    $res = Get-ExcelErrorsResultat
     if (-not [bool]$res.Ok) { return @{ Ok = $false; Error = [string]$res.Error } }
-    $errors = @(Get-ExcelErrors @($res.Files) $res.Col (_ExContactes))
-    $g = New-ExcelErrorsLlistats $errors @(Read-ExTriats) @(Read-ExExclosos)
+    $g = New-ExcelErrorsLlistats @($res.Errors) @(Read-ExTriats) @(Read-ExExclosos)
     if ($g.Ok) { $g.Origen = [string]$res.File }
     return $g
 }

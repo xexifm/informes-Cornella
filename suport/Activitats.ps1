@@ -299,34 +299,22 @@ function Initialize-ActivitatsCache($excelFile) {
 # ----------------------------------------------------------------------------
 # L'usuari: "quan he de fer un informe triga molt en obrir la pestanya on es
 # tria l'activitat segons l'ID". La cache de la sessio (a sota) nomes valia per
-# a un mateix proces, i el que costa es obrir l'Excel (arrencar-lo, obrir un
-# .xls de 4.000 files x 130 columnes, portar-ne les cel·les) i el bucle. Ara el
-# resultat es desa a %LOCALAPPDATA%\InformesCornella\activitats-cache.json
-# amb la CLAU de l'Excel (ruta, mida i data de modificacio): mentre l'Excel no
-# canvia, es llegeix d'alla i l'Excel no s'obre. La fa a primera hora la
-# baixada automatica del GIA (ExportaDades -Activitats, en un proces a part),
-# o sigui que el primer informe del dia ja la troba feta.
-# NO va a local\ (a la unitat de xarxa) ni al repositori: porta les dades de
-# contacte dels titulars, i %LOCALAPPDATA% es el perfil de l'usuari al PC.
+# a un mateix proces, i el que costa es obrir l'Excel i el bucle. Ara el
+# resultat es desa a la MEMORIA CAU del programa (MemoriaCau.ps1, la mateixa
+# que fan servir la copia de l'Excel i les eines) amb l'EMPREMTA de l'Excel:
+# mentre l'Excel no canvia, es llegeix d'alla i ni s'obre l'Excel ni es torna
+# a fer el bucle (mesurat: el bucle sol son 0,8 s per 4.200 files a pwsh 7, i
+# el doble al PowerShell 5.1). La fa a primera hora la baixada automatica del
+# GIA (ExportaDades -Activitats, en un proces a part), o sigui que el primer
+# informe del dia ja la troba feta.
 # Format compacte (llistes de valors en l'ordre de kById / kCt): els objectes
 # amb nom per cada activitat es converteixen molt mes a poc a poc al PS 5.1.
-$Script:ActCacheDiscVersio = 1
-
-function _ActCacheDiscPath { return [string](Join-Path $AppDataDir 'activitats-cache.json') }
-
-# La clau d'un Excel: ruta, mida i data de modificacio. '' si l'objecte no les
-# te (els dobles de les proves): llavors no es fa servir el disc. PURA.
-function _ActCacheClau($file) {
-    if ($null -eq $file) { return '' }
-    try {
-        $len = $file.Length; $t = $file.LastWriteTimeUtc
-        if ($null -eq $len -or -not ($t -is [datetime])) { return '' }
-        return ('{0}|{1}|{2}' -f [string]$file.FullName, [int64]$len, $t.Ticks)
-    } catch { return '' }
-}
+# La 'v' del format, si canvia com es desa (Read-ResultatDesat).
+$Script:ActCacheDiscVersio = 2
+$Script:ActCacheDiscNom = 'activitats'
 
 # La cache (ById, Contactes, Warnings) en el format del disc. PURA.
-function ConvertTo-ActCacheDisc($cache, [string]$clau) {
+function ConvertTo-ActCacheDisc($cache) {
     $ids = @($cache.ById.Keys)
     $kb = [string[]]@(); $kc = [string[]]@()
     if ($ids.Count -gt 0) {
@@ -342,18 +330,14 @@ function ConvertTo-ActCacheDisc($cache, [string]$clau) {
         $c = [string[]]@(foreach ($k in $kc) { if ($null -ne $ct) { [string]$ct[$k] } else { '' } })
         $files.Add(@([string]$id, $b, $c))
     }
-    return [ordered]@{
-        v = $Script:ActCacheDiscVersio; clau = $clau; kById = $kb; kCt = $kc
-        avisos = [string[]]@($cache.Warnings); files = $files.ToArray()
-    }
+    return [ordered]@{ kById = $kb; kCt = $kc; avisos = [string[]]@($cache.Warnings); files = $files.ToArray() }
 }
 
 # El que s'ha llegit del disc, tornat a la cache de sempre, o $null si no es
-# d'aquest Excel (una altra clau, una altra versio, malmes). PURA.
-function ConvertFrom-ActCacheDisc($o, [string]$clau) {
-    if ($null -eq $o -or [string]::IsNullOrWhiteSpace($clau)) { return $null }
+# pot. PURA.
+function ConvertFrom-ActCacheDisc($o) {
+    if ($null -eq $o) { return $null }
     try {
-        if ([int]$o.v -ne $Script:ActCacheDiscVersio -or [string]$o.clau -ne $clau) { return $null }
         $kb = [string[]]@($o.kById); $kc = [string[]]@($o.kCt)
         $byId = @{}; $contactes = @{}
         foreach ($f in @($o.files)) {
@@ -372,19 +356,20 @@ function ConvertFrom-ActCacheDisc($o, [string]$clau) {
     } catch { return $null }
 }
 
-# LA BASE D'UN EXCEL: del disc si ja s'hi havia llegit aquest mateix fitxer;
-# si no, de l'Excel (Initialize-ActivitatsCache), i es desa per a la propera.
-# Ho fan servir tots els que abans cridaven Initialize-ActivitatsCache amb el
-# fitxer de la base. Si el disc no es pot llegir o escriure, es com abans.
+# LA BASE D'UN EXCEL: de la memoria cau si ja s'hi havia llegit aquest mateix
+# fitxer; si no, de l'Excel (Initialize-ActivitatsCache, que llegeix la copia
+# de l'Excel si n'hi ha) i es desa per a la propera. Ho fan servir tots els
+# que abans cridaven Initialize-ActivitatsCache amb el fitxer de la base. Si
+# el disc no es pot llegir o escriure, es com abans.
 function Get-ActivitatsCacheFitxer($file) {
-    $clau = _ActCacheClau $file
-    if ($clau -ne '') {
-        $c = ConvertFrom-ActCacheDisc (Read-JsonFile (_ActCacheDiscPath)) $clau
-        if ($null -ne $c) { return $c }
-    }
+    $clau = Get-EmpremtaExcel $file
+    $c = ConvertFrom-ActCacheDisc (Read-ResultatDesat $Script:ActCacheDiscNom $clau $Script:ActCacheDiscVersio)
+    if ($null -ne $c) { return $c }
     $cache = Initialize-ActivitatsCache -excelFile $file
-    if ($clau -ne '' -and $null -ne $cache -and $null -ne $cache.ById -and $cache.ById.Count -gt 0) {
-        try { Write-JsonText (_ActCacheDiscPath) ((ConvertTo-ActCacheDisc $cache $clau) | ConvertTo-Json -Depth 5 -Compress) } catch { }
+    if ($null -ne $cache -and $null -ne $cache.ById -and $cache.ById.Count -gt 0) {
+        Save-ResultatDesat $Script:ActCacheDiscNom $clau (ConvertTo-ActCacheDisc $cache) $Script:ActCacheDiscVersio 5
+        # On anava abans (fins al desembre de 2026): ja no es llegeix.
+        try { if ($AppDataDir) { Remove-Item -LiteralPath (Join-Path $AppDataDir 'activitats-cache.json') -Force -ErrorAction SilentlyContinue } } catch { }
     }
     return $cache
 }

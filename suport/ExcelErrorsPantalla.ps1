@@ -291,13 +291,14 @@ function Invoke-ExcelErrors {
     $sp.Show()
     [System.Windows.Forms.Application]::DoEvents()
 
-    $res = $null; $ct = $null
-    try { $res = _ReadExcelErrors; $ct = _ExContactes } finally { try { $sp.Close() } catch { } }
+    # Get-ExcelErrorsResultat: de la memoria cau si ni l'Excel, ni la base de
+    # contactes, ni el programa han canviat (llavors aixo dura un instant).
+    $res = $null
+    try { $res = Get-ExcelErrorsResultat } finally { try { $sp.Close() } catch { } }
     if ($null -eq $res -or -not [bool]$res.Ok) {
         $msg = if ($res) { [string]$res.Error } else { 'Error desconegut.' }
         [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir la base d'activitats:`n$msg", $titol, 'OK', 'Error') | Out-Null
         return
     }
-    $errors = @(Get-ExcelErrors @($res.Files) $res.Col $ct)
-    Show-ExcelErrorsFinestra $errors (_ExPeu $res.Col ($null -ne $ct) @($res.Files).Count) ([string]$res.File)
+    Show-ExcelErrorsFinestra @($res.Errors) ([string]$res.Peu) ([string]$res.File)
 }

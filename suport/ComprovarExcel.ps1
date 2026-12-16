@@ -74,8 +74,8 @@ function _CxNomEina { return ('Inf ' + [char]0x2192 + ' GIA Comprovar') }
 # ============================================================================
 # Llegeix els "Camp Info N - Nom/Valor" de la fulla "Estès" i els indexa per GIA
 # (columna 1). Retorna @{ Ok; Map = @{ gia -> @(@{Nom;Valor}) }; Error }.
-function _ReadExcelCampInfoPerGia {
-    $latest = Find-LatestActivitatsExcel
+function _ReadExcelCampInfoPerGia($latest = $null) {
+    if ($null -eq $latest) { $latest = Find-LatestActivitatsExcel }
     if ($null -eq $latest) { return @{ Ok = $false; Error = "No s'ha trobat cap Excel d'activitats." } }
     # Read-FullaEstesa LLANCA quan l'Excel no arrenca o la fulla no hi es; aqui
     # el crider espera un @{ Ok = $false; Error }, o sigui que s'hi posa un catch.
@@ -391,4 +391,33 @@ function _CxPeu($db, $res) {
         }
     }
     return $sb.ToString()
+}
+
+# ----------------------------------------------------------------------------
+# EL RESULTAT, de la memoria cau si res no ha canviat (desembre 2026)
+# ----------------------------------------------------------------------------
+# Els avisos surten de TRES fonts: la base d'informes, l'Excel d'activitats i
+# el programa. Mentre l'empremta de les tres es la mateixa, es el que es va
+# desar (MemoriaCau.ps1): ni es llegeix la base d'informes (un JSON gran, lent
+# al PowerShell 5.1) ni l'Excel. Els descartats NO hi entren: es filtren
+# despres. Torna @{ Ok; Error; SenseBase; Avisos; Peu; File }.
+$Script:CxResultatVersio = 1
+function Get-CxResultat {
+    $dbPath = Get-InformesDbPath
+    if (-not (Test-Path -LiteralPath $dbPath)) { return @{ Ok = $false; SenseBase = $true; Error = "Encara no hi ha cap base d'informes." } }
+    $latest = Find-LatestActivitatsExcel
+    if ($null -eq $latest) { return @{ Ok = $false; SenseBase = $false; Error = "No s'ha trobat cap Excel d'activitats." } }
+    $codi = Get-EmpremtaCodi
+    $eXl = Get-EmpremtaExcel $latest.File
+    $clau = if ($codi -and $eXl) { (Get-EmpremtaFonts @($dbPath)) + ';' + $eXl + ';' + $codi } else { '' }
+    $d = Read-ResultatDesat 'inf-gia-comprovar' $clau $Script:CxResultatVersio
+    if ($null -ne $d) { return @{ Ok = $true; SenseBase = $false; Error = ''; Avisos = @($d.avisos); Peu = [string]$d.peu; File = [string]$d.file } }
+    $db = $null
+    try { $db = Read-JsonFile $dbPath } catch { return @{ Ok = $false; SenseBase = $false; Error = ("No s'ha pogut llegir la base d'informes:`n" + $_.Exception.Message) } }
+    $res = _ReadExcelCampInfoPerGia $latest
+    if (-not $res.Ok) { return @{ Ok = $false; SenseBase = $false; Error = ("No s'ha pogut llegir l'Excel:`n" + [string]$res.Error) } }
+    $avisos = @(Get-ComprovacioExcelAvisos $db $res)
+    $peu = _CxPeu $db $res
+    Save-ResultatDesat 'inf-gia-comprovar' $clau ([ordered]@{ avisos = $avisos; peu = $peu; file = [string]$res.File }) $Script:CxResultatVersio 4
+    return @{ Ok = $true; SenseBase = $false; Error = ''; Avisos = $avisos; Peu = $peu; File = [string]$res.File }
 }

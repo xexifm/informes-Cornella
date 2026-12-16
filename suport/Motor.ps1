@@ -95,7 +95,8 @@
     UiComuns.ps1        finestres, la banda granat, _AddConfigRow (el peu de
                         botons i els estils, a UiFinestra.ps1)
     Docx.ps1            llegir/editar un .docx SENSE Word (ZIP + WordprocessingML)
-    Excel.ps1           llegir la fulla "Estes" de l'Excel d'activitats
+    MemoriaCau.ps1      l'empremta de les fonts i els resultats desats (memoria cau)
+    Excel.ps1           llegir la fulla "Estes" de l'Excel d'activitats (de la copia)
     Settings.ps1        settings.json d'aquest ordinador
     DriveApi.ps1        client de Google Drive
     Xifrat.ps1          xifrar els secrets per a aquest usuari del Windows (DPAPI)
@@ -223,6 +224,7 @@ $RepoRoot        = Split-Path -Parent $ScriptRoot
 # Lector de la fulla "Estes" de l'Excel d'activitats, i _NormalitzaText. Va TAN
 # AMUNT perque el fa servir mig programa i perque nomes defineix funcions: es el
 # mateix fitxer que carrega rutes\Ruta.ps1, que corre en un proces a part.
+. (Join-Path $ScriptRoot 'MemoriaCau.ps1')   # l'empremta de les fonts i els resultats desats (abans d'Excel.ps1)
 . (Join-Path $ScriptRoot 'Excel.ps1')
 
 

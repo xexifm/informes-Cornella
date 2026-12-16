@@ -80,25 +80,268 @@ function _HeadersDeFila1($data, [int]$cols) {
     return ,$out
 }
 
+# EL NOM d'una fulla entre els d'un llibre: l'index (0-based) o -1. Es compara
+# normalitzat ("Estes" = "Estès"). PURA.
+function _IndexFulla([string[]]$noms, [string]$fulla = 'estes') {
+    $cerca = _NormalitzaText $fulla
+    for ($i = 0; $i -lt @($noms).Count; $i++) { if ((_NormalitzaText $noms[$i]) -eq $cerca) { return $i } }
+    return -1
+}
+
 # La fulla "Estes" d'un llibre ja obert, o $null. Torna tambe els noms de totes
 # les fulles, que es el que fa util el missatge quan no la troba.
 function _TrobaFullaEstesa($wb, [string]$fulla = 'estes') {
-    $cerca = _NormalitzaText $fulla
-    $noms = @()
-    foreach ($s in $wb.Sheets) {
-        $noms += [string]$s.Name
-        if ((_NormalitzaText $s.Name) -eq $cerca) { return @{ Sheet = $s; Noms = $noms } }
-    }
+    $fulles = @($wb.Sheets)
+    $i = _IndexFulla ([string[]]@($fulles | ForEach-Object { [string]$_.Name })) $fulla
+    $noms = @($fulles | ForEach-Object { [string]$_.Name })
+    if ($i -ge 0) { return @{ Sheet = $fulles[$i]; Noms = $noms } }
     return @{ Sheet = $null; Noms = $noms }
 }
 
-# LA SEQÜENCIA COMPARTIDA: obre l'Excel en NOMES LECTURA, busca la fulla
-# "Estes", llegeix la matriu i li passa tot al cos; despres tanca passi el que
-# passi.
+# ----------------------------------------------------------------------------
+# OBRIR I TANCAR L'EXCEL, en UN sol lloc (hi ha guard). $fes rep el llibre
+# obert. Nomes lectura, tret de -Escriure (i llavors es desa si $fes acaba be:
+# un llibre a mig escriure no es desa mai).
+# ----------------------------------------------------------------------------
+function _AmbLlibreExcel($excelFile, [scriptblock]$fes, [switch]$Escriure) {
+    $excel = $null
+    try { $excel = New-Object -ComObject Excel.Application } catch { $excel = $null }
+    if ($null -eq $excel) {
+        throw "No s'ha pogut iniciar Microsoft Excel. Comprova que estigui instal-lat i que l'hagis obert almenys un cop."
+    }
+    $excel.Visible = $false
+    $excel.DisplayAlerts = $false
+
+    $wb = $null
+    try {
+        $wb = $excel.Workbooks.Open($excelFile.FullName, 0, (-not $Escriure))   # ReadOnly, tret de -Escriure
+        $resultat = & $fes $wb
+        if ($Escriure) { $wb.Save() }
+        return $resultat
+    } finally {
+        # CADA PAS DINS DEL SEU try. Si el Close peta i s'endu el Quit, l'Excel
+        # es queda corrent invisible amb el fitxer agafat: es el defecte que
+        # tenien les tres copies de rutes/.
+        if ($null -ne $wb)    { try { $wb.Close($false) } catch { } }
+        # I SURT DE DEBO (Close-AppOffice, OfficeProces.ps1): abans l'EXCEL.EXE
+        # es quedava mig tancat, amagat, fins que es tancava el programa, i
+        # penjava l'explorador en obrir un document.
+        $wb = $null
+        if ($null -ne $excel) { [void](Close-AppOffice $excel 'Excel') }
+    }
+}
+
+# Una matriu de cel·les tal com la dona UsedRange.Value2: una 2D 1-based, o
+# $null si la fulla es buida. Una fulla d'UNA sola cel·la dona el valor PELAT
+# (no una matriu): es posa en una 1x1, que es el que esperen tots els cossos.
+function _MatriuDeValue2($v) {
+    if ($null -eq $v) { return $null }
+    if ($v -is [array] -and $v.Rank -eq 2) { return ,$v }
+    $m = [Array]::CreateInstance([object], [int[]]@(1, 1), [int[]]@(1, 1))
+    $m.SetValue($v, 1, 1)
+    return ,$m
+}
+
+# ----------------------------------------------------------------------------
+# LA COPIA DE L'EXCEL (desembre 2026)
+# ----------------------------------------------------------------------------
+# L'usuari: "hi ha moltes eines [...] que cada vegada que s'obren tarden molt en
+# carregar". El que costa es OBRIR L'EXCEL (arrencar-lo, obrir un .xls de 4.000
+# files x 130 columnes des de la xarxa i portar-ne les cel·les per COM): uns
+# quants segons cada vegada, i ho feien totes les eines.
+#
+# Ara el llibre es llegeix de l'Excel UN SOL COP per fitxer: TOTES les fulles,
+# tal com les dona UsedRange.Value2 (cap transformacio: els mateixos numeros,
+# textos i buits que veuen els cossos), i es desa a la memoria cau
+# (MemoriaCau.ps1) amb l'EMPREMTA del fitxer. Mentre l'Excel no canvia, totes
+# les eines llegeixen la copia (mesurat: 0,16 s per 4.200 x 135) i l'Excel no
+# s'obre. La fa la baixada diaria del GIA (ExportaDades -Activitats, en un
+# proces a part): el primer que obre una eina ja la troba feta.
+#
+# EL FORMAT es binari i comprimit, escrit en C#: un JSON de mig milio de
+# cel·les es llegeix molt a poc a poc al PowerShell 5.1, i un bucle de
+# PowerShell per cel·la tambe (segons). Guarda els tipus que dona Value2
+# (null, text, double, bool, i l'Int32 dels errors de cel·la), o sigui que la
+# matriu que en surt es IDENTICA a la de l'Excel. Si el fitxer no es pot
+# llegir (malmes, d'una altra versio, d'un altre Excel), es llegeix l'Excel.
+$Script:CopiaExcelCs = @'
+using System; using System.IO; using System.IO.Compression; using System.Text;
+namespace CornellaApp {
+public static class CopiaExcel {
+  const int Versio = 1;
+  public static void Desa(string path, string clau, string[] noms, object[] fulles) {
+    string tmp = path + ".tmp";
+    using (var fs = File.Create(tmp))
+    using (var gz = new GZipStream(fs, CompressionLevel.Fastest))
+    using (var w = new BinaryWriter(gz, Encoding.UTF8)) {
+      w.Write(Versio); w.Write(clau); w.Write(noms.Length);
+      for (int i = 0; i < noms.Length; i++) {
+        w.Write(noms[i] ?? "");
+        Array a = fulles[i] as Array;
+        if (a == null || a.Rank != 2) { w.Write(0); w.Write(0); continue; }
+        int r = a.GetLength(0), c = a.GetLength(1), lr = a.GetLowerBound(0), lc = a.GetLowerBound(1);
+        w.Write(r); w.Write(c);
+        for (int y = 0; y < r; y++) for (int x = 0; x < c; x++) {
+          object v = a.GetValue(lr + y, lc + x);
+          if (v == null) w.Write((byte)0);
+          else if (v is string) { w.Write((byte)1); w.Write((string)v); }
+          else if (v is double) { w.Write((byte)2); w.Write((double)v); }
+          else if (v is bool) { w.Write((byte)3); w.Write((bool)v); }
+          else if (v is int) { w.Write((byte)4); w.Write((int)v); }
+          else { w.Write((byte)1); w.Write(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture)); }
+        }
+      }
+    }
+    if (File.Exists(path)) File.Delete(path);
+    File.Move(tmp, path);
+  }
+  // null si no es d'aquesta versio o d'aquesta clau.
+  public static object[] Llegeix(string path, string clau) {
+    using (var fs = File.OpenRead(path))
+    using (var gz = new GZipStream(fs, CompressionMode.Decompress))
+    using (var r = new BinaryReader(gz, Encoding.UTF8)) {
+      if (r.ReadInt32() != Versio) return null;
+      if (r.ReadString() != clau) return null;
+      int n = r.ReadInt32(); var noms = new string[n]; var fulles = new object[n];
+      for (int i = 0; i < n; i++) {
+        noms[i] = r.ReadString(); int rr = r.ReadInt32(), cc = r.ReadInt32();
+        if (rr == 0 || cc == 0) { fulles[i] = null; continue; }
+        Array a = Array.CreateInstance(typeof(object), new int[] { rr, cc }, new int[] { 1, 1 });
+        for (int y = 1; y <= rr; y++) for (int x = 1; x <= cc; x++) {
+          object v = null;
+          switch (r.ReadByte()) {
+            case 1: v = r.ReadString(); break;
+            case 2: v = r.ReadDouble(); break;
+            case 3: v = r.ReadBoolean(); break;
+            case 4: v = r.ReadInt32(); break;
+          }
+          if (v != null) a.SetValue(v, y, x);
+        }
+        fulles[i] = a;
+      }
+      return new object[] { noms, fulles };
+    }
+  }
+}}
+'@
+
+# El tipus de C#, compilat el primer cop que es fa servir en aquest proces.
+# $false si no es pot (llavors tot va com abans: Excel cada vegada).
+function _CopiaExcelTipus {
+    if ($null -ne ('CornellaApp.CopiaExcel' -as [type])) { return $true }
+    try { Add-Type -TypeDefinition $Script:CopiaExcelCs -Language CSharp -ErrorAction Stop; return $true } catch { return $false }
+}
+
+# El fitxer de la copia d'un Excel: un per TIPUS d'Excel (el nom sense la data:
+# ExportacioActivitats_20261209.xls -> llibre-exportacioactivitats.bin), aixi
+# l'Excel d'un dia nou trepitja el del dia d'abans i no se n'acumulen.
+function _CopiaExcelFitxer($excelFile) {
+    $base = [System.IO.Path]::GetFileNameWithoutExtension([string]$excelFile.FullName)
+    $tipus = ([regex]::Replace($base, '[^A-Za-z]', '')).ToLowerInvariant()
+    if ($tipus -eq '') { $tipus = 'excel' }
+    return (_MemoriaCauFitxer ('llibre-' + $tipus + '.bin'))
+}
+
+# EL LLIBRE: @{ Noms = [string[]]; Fulles = [object[]] (una matriu per fulla,
+# o $null si es buida) }. De la copia si es d'aquest mateix fitxer; si no, de
+# l'Excel (totes les fulles) i es desa la copia per a la propera. Llanca si
+# l'Excel no s'obre (com abans).
+function Get-LlibreExcel($excelFile) {
+    $clau = Get-EmpremtaExcel $excelFile
+    $path = if ($clau -ne '') { _CopiaExcelFitxer $excelFile } else { '' }
+    $tipus = ($path -ne '') -and (_CopiaExcelTipus)
+    if ($tipus -and (Test-Path -LiteralPath $path)) {
+        try {
+            $o = [CornellaApp.CopiaExcel]::Llegeix($path, $clau)
+            if ($null -ne $o) { return @{ Noms = [string[]]$o[0]; Fulles = [object[]]$o[1] } }
+        } catch { }
+    }
+    $llibre = _AmbLlibreExcel $excelFile {
+        param($wb)
+        $noms = New-Object System.Collections.Generic.List[string]
+        $fulles = New-Object System.Collections.Generic.List[object]
+        foreach ($s in @($wb.Sheets)) {
+            $noms.Add([string]$s.Name)
+            # Una fulla de grafic no te UsedRange: buida, i les altres segueixen.
+            $m = $null
+            try { $m = _MatriuDeValue2 $s.UsedRange.Value2 } catch { $m = $null }
+            $fulles.Add($m)
+        }
+        return @{ Noms = $noms.ToArray(); Fulles = $fulles.ToArray() }
+    }
+    if ($tipus) {
+        try {
+            $dir = Split-Path -Parent $path
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            [CornellaApp.CopiaExcel]::Desa($path, $clau, [string[]]$llibre.Noms, [object[]]$llibre.Fulles)
+        } catch { }
+    }
+    return $llibre
+}
+
+# La matriu d'una fulla del llibre (pel nom, normalitzat), o $null. PURA.
+function Get-FullaLlibre($llibre, [string]$fulla) {
+    if ($null -eq $llibre) { return $null }
+    $i = _IndexFulla ([string[]]@($llibre.Noms)) $fulla
+    if ($i -lt 0) { return $null }
+    $m = $llibre.Fulles[$i]
+    if ($null -eq $m) { return $null }
+    return ,$m
+}
+
+# El context que reben els cossos, a partir d'una matriu. $cel es el lector
+# de cel·la (vegeu mes avall). PURA.
+function _ContextFulla($data, $sheet, $noms, $llibre) {
+    $rows = 0; $cols = 0
+    if ($null -ne $data) { $rows = $data.GetLength(0); $cols = $data.GetLength(1) }
+    # Cel: llegeix UNA cel·la ja retallada, o '' si la fila/columna no hi
+    # es. Aquest bloc estava copiat als CINC cossos -Activitats,
+    # ControlsPeriodics, Ruta, Precintades i Coordenades-, identic fins a
+    # l'espaiat: es va unificar la carcassa i es va deixar el helper a dins
+    # de cada cos. Ara ve amb el context.
+    #
+    # EL .GetNewClosure() ES OBLIGATORI, i esta MESURAT: sense ell, el bloc
+    # resol $data i $cols quan es crida, i els cossos es declaren els SEUS
+    # ($data = $x.Data). Amb un cos que faci aixo -i en fan tots- el lector
+    # acabaria indexant la variable del cos: a la prova, treure la closure
+    # fa que '$get 2 1' torni 'O' en lloc del valor de la cel·la.
+    #
+    # Compte que aixo va AL REVES que els blocs -Desa/-Restaurar de
+    # Show-EditorAssumpteCos, que NO en porten: alla el bloc s'escriu al
+    # crider i s'executa a la funcio compartida (i per tant ja veu els
+    # locals de qui el va escriure); aqui s'escriu a la funcio compartida i
+    # s'executa al crider. La direccio decideix la resposta, i per aixo cada
+    # cas te la seva prova.
+    $cel = {
+        param($r, $c)
+        if ($c -lt 1 -or $c -gt $cols) { return '' }
+        $v = $data[$r, $c]
+        if ($null -eq $v) { return '' }
+        return ([string]$v).Trim()
+    }.GetNewClosure()
+    return @{
+        Data    = $data
+        Rows    = $rows
+        Cols    = $cols
+        Headers = (_HeadersDeFila1 $data $cols)
+        Cel     = $cel
+        Sheet   = $sheet
+        Noms    = @($noms)
+        Llibre  = $llibre
+    }
+}
+
+# LA SEQÜENCIA COMPARTIDA: agafa el llibre (de la COPIA si l'Excel no ha
+# canviat; si no, l'obre en NOMES LECTURA, en llegeix totes les fulles i el
+# tanca passi el que passi: Get-LlibreExcel), busca la fulla "Estes" i li
+# passa la matriu al cos.
 #
 # El cos arriba com a SCRIPTBLOCK i rep un context:
 #
-#   @{ Data; Rows; Cols; Headers; Sheet; Noms }
+#   @{ Data; Rows; Cols; Headers; Cel; Sheet; Noms; Llibre }
+#
+# Sheet (la fulla per COM) nomes hi es amb -Desa; per llegir una ALTRA fulla
+# del mateix llibre, Get-FullaLlibre $x.Llibre 'nom' (com Get-AforamentsLlibre).
 #
 # Es el mateix patro que Write-InformeDocx (MotorInforme.ps1), i com alla el
 # scriptblock va SENSE .GetNewClosure(): ha de veure els locals del cridador en
@@ -140,77 +383,29 @@ function _TrobaFullaEstesa($wb, [string]$fulla = 'estes') {
 # -Fulla: una altra fulla que no sigui "Estes" (l'Excel d'ESTABLIMENTS porta la
 # fulla "Establiments"). Es compara normalitzada, com "Estes".
 function Read-FullaEstesa($excelFile, [scriptblock]$cos, [switch]$Desa, [string]$Fulla = '') {
-    $excel = $null
-    try { $excel = New-Object -ComObject Excel.Application } catch { $excel = $null }
-    if ($null -eq $excel) {
-        throw "No s'ha pogut iniciar Microsoft Excel. Comprova que estigui instal-lat i que l'hagis obert almenys un cop."
+    $nomFulla = if ($Fulla -ne '') { $Fulla } else { 'Est' + [char]0x00E8 + 's' }
+    # -Desa escriu a l'Excel de debo: res de copia.
+    if ($Desa) {
+        return (_AmbLlibreExcel $excelFile {
+            param($wb)
+            $trobada = _TrobaFullaEstesa $wb $nomFulla
+            $sh = $trobada.Sheet
+            if ($null -eq $sh) {
+                throw ("No s'ha trobat la fulla '" + $nomFulla + "' al fitxer Excel. Fulles disponibles: " + (@($trobada.Noms) -join ', '))
+            }
+            $resultat = & $cos (_ContextFulla (_MatriuDeValue2 $sh.UsedRange.Value2) $sh $trobada.Noms $null)
+            return $resultat
+        } -Escriure)
     }
-    $excel.Visible = $false
-    $excel.DisplayAlerts = $false
-
-    $wb = $null
-    try {
-        $wb = $excel.Workbooks.Open($excelFile.FullName, 0, (-not $Desa))   # ReadOnly, tret de -Desa
-        $nomFulla = if ($Fulla -ne '') { $Fulla } else { 'Est' + [char]0x00E8 + 's' }
-        $trobada = _TrobaFullaEstesa $wb $nomFulla
-        $sh = $trobada.Sheet
-        if ($null -eq $sh) {
-            throw ("No s'ha trobat la fulla '" + $nomFulla + "' al fitxer Excel. Fulles disponibles: " + (@($trobada.Noms) -join ', '))
-        }
-
-        $data = $sh.UsedRange.Value2
-        $rows = 0; $cols = 0
-        if ($null -ne $data) { $rows = $data.GetLength(0); $cols = $data.GetLength(1) }
-
-        # Cel: llegeix UNA cel·la ja retallada, o '' si la fila/columna no hi
-        # es. Aquest bloc estava copiat als CINC cossos -Activitats,
-        # ControlsPeriodics, Ruta, Precintades i Coordenades-, identic fins a
-        # l'espaiat: es va unificar la carcassa i es va deixar el helper a dins
-        # de cada cos. Ara ve amb el context.
-        #
-        # EL .GetNewClosure() ES OBLIGATORI, i esta MESURAT: sense ell, el bloc
-        # resol $data i $cols quan es crida, i els cossos es declaren els SEUS
-        # ($data = $x.Data). Amb un cos que faci aixo -i en fan tots- el lector
-        # acabaria indexant la variable del cos: a la prova, treure la closure
-        # fa que '$get 2 1' torni 'O' en lloc del valor de la cel·la.
-        #
-        # Compte que aixo va AL REVES que els blocs -Desa/-Restaurar de
-        # Show-EditorAssumpteCos, que NO en porten: alla el bloc s'escriu al
-        # crider i s'executa a la funcio compartida (i per tant ja veu els
-        # locals de qui el va escriure); aqui s'escriu a la funcio compartida i
-        # s'executa al crider. La direccio decideix la resposta, i per aixo cada
-        # cas te la seva prova.
-        $cel = {
-            param($r, $c)
-            if ($c -lt 1 -or $c -gt $cols) { return '' }
-            $v = $data[$r, $c]
-            if ($null -eq $v) { return '' }
-            return ([string]$v).Trim()
-        }.GetNewClosure()
-
-        $resultat = & $cos @{
-            Data    = $data
-            Rows    = $rows
-            Cols    = $cols
-            Headers = (_HeadersDeFila1 $data $cols)
-            Cel     = $cel
-            Sheet   = $sh
-            Noms    = @($trobada.Noms)
-        }
-
-        if ($Desa) { $wb.Save() }
-        return $resultat
-    } finally {
-        # CADA PAS DINS DEL SEU try. Si el Close peta i s'endu el Quit, l'Excel
-        # es queda corrent invisible amb el fitxer agafat: es el defecte que
-        # tenien les tres copies de rutes/.
-        if ($null -ne $wb)    { try { $wb.Close($false) } catch { } }
-        # I SURT DE DEBO (Close-AppOffice, OfficeProces.ps1): abans l'EXCEL.EXE
-        # es quedava mig tancat, amagat, fins que es tancava el programa, i
-        # penjava l'explorador en obrir un document.
-        $sh = $null; $wb = $null
-        if ($null -ne $excel) { [void](Close-AppOffice $excel 'Excel') }
+    # La lectura, de la copia (o de l'Excel, el primer cop). El cos s'executa
+    # amb l'Excel JA TANCAT: un cos que peta no pot deixar cap EXCEL.EXE.
+    $llibre = Get-LlibreExcel $excelFile
+    $i = _IndexFulla ([string[]]@($llibre.Noms)) $nomFulla
+    if ($i -lt 0) {
+        throw ("No s'ha trobat la fulla '" + $nomFulla + "' al fitxer Excel. Fulles disponibles: " + (@($llibre.Noms) -join ', '))
     }
+    $resultat = & $cos (_ContextFulla $llibre.Fulles[$i] $null $llibre.Noms $llibre)
+    return $resultat
 }
 
 # ----------------------------------------------------------------------------
@@ -271,19 +466,14 @@ function Get-IdDeCella($cell) {
 }
 
 # L'AFORAMENT de cada activitat: @{ 'ID' = 'aforament' }. Es a la fulla
-# "Recreatives" del MATEIX llibre (a Estes no hi es); $sh es la fulla Estes que
-# ja te oberta Read-FullaEstesa. Columnes pel nom ('ID Activitat' i la que
-# comenca per 'Aforament'). Si la fulla o la columna no hi son, torna buit (i
-# tot va com abans). No llanca mai.
-function Get-AforamentsLlibre($sh) {
+# "Recreatives" del MATEIX llibre (a Estes no hi es); $llibre es el que porta
+# el context de Read-FullaEstesa ($x.Llibre). Columnes pel nom ('ID Activitat'
+# i la que comenca per 'Aforament'). Si la fulla o la columna no hi son, torna
+# buit (i tot va com abans). No llanca mai.
+function Get-AforamentsLlibre($llibre) {
     $out = @{}
     try {
-        $rs = $null
-        foreach ($w in @($sh.Parent.Worksheets)) {
-            if ((_NormalitzaText ([string]$w.Name)) -eq 'recreatives') { $rs = $w; break }
-        }
-        if ($null -eq $rs) { return $out }
-        $d = $rs.UsedRange.Value2
+        $d = Get-FullaLlibre $llibre 'recreatives'
         if ($null -eq $d) { return $out }
         $nr = $d.GetLength(0); $nc = $d.GetLength(1)
         $cId = 0; $cAf = 0
