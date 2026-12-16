@@ -247,7 +247,7 @@ function ConvertFrom-FullaActivitatsPlanol($data, [int]$rows, $headers) {
         $out[$id] = [pscustomobject]@{
             Id        = $id
             # El TITULAR (la rao social), no el nom comercial: l'usuari (octubre
-            # 2026) hi veia "BAR EXEMPLE SL" i volia saber de qui es l'activitat.
+            # 2026) hi veia el nom comercial d'un bar i volia saber de qui es l'activitat.
             Titular   = _PlanolValor (_PlanolCel $data $r $c.Tit)
             Activitat = _PlanolValor (_PlanolCel $data $r $c.Act)
             Rc        = _PlanolRcNeta (_PlanolCel $data $r $c.Rc)

@@ -1096,9 +1096,14 @@ AssertEq $batAdds.Count 2 'Actualitzar.bat: estadia els fitxers seguits d''ESTRU
 Assert (-not ($batAct -like '*git add "ESTRUCTURALS/*.docx"*')) 'Actualitzar.bat: NO estadia els .docx a piu (les vistes velles no s''han de pujar)'
 # El reset --hard esborra el que no s'ha commitejat: no hi pot arribar res sense
 # haver-ho desat al stash abans.
-$iStash = $batAct.IndexOf('Actualitzar.bat: abans de posar-me al dia')
-$iReset = $batAct.IndexOf('git reset --hard origin/main')
-Assert ([bool]($iStash -gt 0 -and $iReset -gt $iStash)) 'Actualitzar.bat: el stash de seguretat va ABANS del reset --hard'
+# N'hi ha dos (el pull que no acaba i l'historial reescrit, desembre 2026), i
+# tots dos han de tenir el seu stash just abans.
+$batResets = @([regex]::Matches($batAct, [regex]::Escape('git reset --hard origin/main')))
+Assert ($batResets.Count -ge 2) 'Actualitzar.bat: els dos reset --hard (pull que no acaba, historial reescrit)'
+foreach ($rs in $batResets) {
+    $iStash = $batAct.LastIndexOf('git stash push -u -m "Actualitzar.bat: ', $rs.Index)
+    Assert ([bool]($iStash -gt 0 -and ($rs.Index - $iStash) -lt 200)) 'Actualitzar.bat: el stash de seguretat va JUST ABANS de cada reset --hard'
+}
 # Sortida real de 'git status --porcelain' (git enquota els noms amb espais).
 $gs = @(
     ' M "ESTRUCTURALS/0 CONCLUSIONS.json"',

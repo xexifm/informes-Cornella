@@ -132,7 +132,7 @@ Com es decideix (`Get-CasesActivitats` + `Get-EtiquetesGrup`, a `PlanolDades.ps1
   tancaria la fitxa que s'acaba d'obrir.
 - **El nom que surt és el TITULAR** (la raó social, `Get-ColumnaTitular` de
   `Ruta.ps1`, la mateixa que fa servir Coordenades), **no el nom comercial**
-  (octubre 2026: l'usuari hi veia «BAR EXEMPLE SL» i volia saber de qui és
+  (octubre 2026: l'usuari hi veia el nom comercial d'un bar i volia saber de qui és
   l'activitat). A la fitxa d'**una** activitat, el titular va a dalt en gran
   («ID 1484 · titular») i a la fila només hi ha l'activitat i el local; a la de
   la **parcel·la**, cada fila porta el titular i l'activitat a sota en gris

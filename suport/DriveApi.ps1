@@ -6,7 +6,8 @@
 
   L'autorització única es fa amb Authorize-Drive.ps1, que desa les credencials
   a:  %LOCALAPPDATA%\InformesCornella\drive-credencials.json
-  (fora del repositori; conté secrets i NO s'ha de pujar mai a GitHub).
+  (fora del repositori; el secret i el refresh token XIFRATS amb DPAPI per a
+  aquest usuari del Windows, Xifrat.ps1; NO s'ha de pujar mai a GitHub).
 
   Aquest fitxer NOMÉS defineix funcions; es pot carregar (dot-source) sense
   efectes secundaris. Les rutes/IDs de carpetes les posa config.ps1
@@ -26,20 +27,41 @@ function Get-DriveCredPath {
     return (Join-Path $dir 'drive-credencials.json')
 }
 
+# Les credencials van XIFRADES per a aquest usuari del Windows (Xifrat.ps1;
+# repas de seguretat, desembre 2026): el client_secret i sobretot el
+# refresh_token obren el Drive sencer del compte, i fins llavors eren en clar.
+# Un fitxer vell en clar es xifra sol la primera vegada que es llegeix.
 function Test-DriveApiConfigured {
     $c = Read-JsonFile (Get-DriveCredPath)
     if ($null -eq $c) { return $false }
-    return [bool]($c.client_id -and $c.client_secret -and $c.refresh_token)
+    return [bool]($c.client_id -and ($c.client_secret -or $c.client_secret_xifrat) -and ($c.refresh_token -or $c.refresh_token_xifrat))
 }
 
 function Get-DriveCredentials {
     $c = Read-JsonFile (Get-DriveCredPath)
     if ($null -eq $c) { throw "No hi ha credencials de Drive. Executa Authorize-Drive.ps1 primer." }
-    return $c
+    if ($c.client_secret -or $c.refresh_token) {
+        $pla = [pscustomobject]@{ client_id = [string]$c.client_id; client_secret = [string]$c.client_secret; refresh_token = [string]$c.refresh_token }
+        try { Save-DriveCredentials $pla } catch { }
+        return $pla
+    }
+    try {
+        return [pscustomobject]@{
+            client_id     = [string]$c.client_id
+            client_secret = (Unprotect-TextUsuari ([string]$c.client_secret_xifrat) 'Drive')
+            refresh_token = (Unprotect-TextUsuari ([string]$c.refresh_token_xifrat) 'Drive')
+        }
+    } catch {
+        throw "Les credencials de Drive no es poden desxifrar (es d'un altre usuari del Windows o d'un altre PC). Torna a executar Authorize-Drive.ps1."
+    }
 }
 
 function Save-DriveCredentials($cred) {
-    Write-JsonFile (Get-DriveCredPath) $cred 5
+    Write-JsonFile (Get-DriveCredPath) ([pscustomobject]@{
+        client_id            = [string]$cred.client_id
+        client_secret_xifrat = (Protect-TextUsuari ([string]$cred.client_secret) 'Drive')
+        refresh_token_xifrat = (Protect-TextUsuari ([string]$cred.refresh_token) 'Drive')
+    }) 5
 }
 
 # Torna un access token vàlid, renovant-lo amb el refresh token si cal.

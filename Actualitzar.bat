@@ -189,35 +189,58 @@ if errorlevel 1 (
     goto :ERROR
 )
 
-REM SEMPRE rebase, mai "--ff-only" primer.
-REM
-REM Abans es provava 'git pull --ff-only' i, si fallava, es feia el rebase. El
-REM problema es que al pas 2 aquest mateix .bat ACABA DE FER UN COMMIT local
-REM dels catalegs, o sigui que, si el repositori remot tambe ha avancat, el
-REM fast-forward es IMPOSSIBLE PER DEFINICIO. No era cap error, pero cada
-REM actualitzacio escopia un "fatal: Not possible to fast-forward, aborting."
-REM amb quatre pantalles de "hint:" que feien patir sense motiu.
-REM
-REM Un rebase quan NO hi ha res local es exactament un fast-forward, aixi que
-REM fer sempre rebase no perd res i el missatge espantos desapareix.
-echo Integrant els canvis del GitHub...
-git pull --rebase origin main
-if errorlevel 1 (
+REM HISTORIAL REESCRIT (desembre 2026, repas de seguretat). Per treure dades
+REM personals de l'historial public, el GitHub pot tenir un historial NOU amb
+REM els mateixos fitxers pero uns altres commits. Un 'pull --rebase' damunt
+REM d'aixo tornaria a apilar TOT l'historial vell (amb les dades que es volien
+REM treure) i el pas 5 el tornaria a pujar. suport\historial.txt porta un
+REM numero que nomes canvia quan es reescriu: si el del GitHub no es el
+REM d'aquest clone, no es barreja res, es desa el que hi hagi i es posa al
+REM dia de cop. Els catalegs de l'usuari es tornen a aplicar igual que sempre
+REM al pas 4b (si n'hi havia de canviats).
+set "HIST_LOCAL="
+set "HIST_REMOT="
+for /f "delims=" %%h in ('git show HEAD:suport/historial.txt 2^>nul') do set "HIST_LOCAL=%%h"
+for /f "delims=" %%h in ('git show origin/main:suport/historial.txt 2^>nul') do set "HIST_REMOT=%%h"
+set "REESCRIT=0"
+if not "!HIST_REMOT!"=="" if not "!HIST_REMOT!"=="!HIST_LOCAL!" set "REESCRIT=1"
+if "!REESCRIT!"=="1" (
     echo.
-    echo  El pull no ha pogut acabar. Els TEUS catalegs manen:
-    echo    em poso al dia i els torno a aplicar.
-    REM Nomes s'avorta el rebase si N'HI HA UN a mitges. Si el pull s'ha negat a
-    REM comencar (per exemple per canvis sense estadiar), no n'hi ha cap i el
-    REM 'git rebase --abort' nomes escopia un "fatal: no rebase in progress"
-    REM que feia patir sense motiu.
-    if exist ".git\rebase-merge" git rebase --abort
-    if exist ".git\rebase-apply" git rebase --abort
-    REM I ABANS del reset, desar el que hi hagi. El 'reset --hard' esborra els
-    REM canvis no commitejats i aqui hi arribava, per exemple, la capcalera que
-    REM l'usuari acabava de retocar: es salvava de miracle, per la copia de
-    REM seguretat del pas 2. Amb el stash queda desada tambe al propi git.
-    git stash push -u -m "Actualitzar.bat: abans de posar-me al dia" >nul 2>&1
+    echo  El GitHub ha renovat el seu historial. Em poso al dia sense barrejar-lo
+    echo  amb el vell ^(els teus catalegs es tornen a aplicar igual^).
+    git stash push -u -m "Actualitzar.bat: abans de l'historial nou" >nul 2>&1
     git reset --hard origin/main
+) else (
+    REM SEMPRE rebase, mai "--ff-only" primer.
+    REM
+    REM Abans es provava 'git pull --ff-only' i, si fallava, es feia el rebase. El
+    REM problema es que al pas 2 aquest mateix .bat ACABA DE FER UN COMMIT local
+    REM dels catalegs, o sigui que, si el repositori remot tambe ha avancat, el
+    REM fast-forward es IMPOSSIBLE PER DEFINICIO. No era cap error, pero cada
+    REM actualitzacio escopia un "fatal: Not possible to fast-forward, aborting."
+    REM amb quatre pantalles de "hint:" que feien patir sense motiu.
+    REM
+    REM Un rebase quan NO hi ha res local es exactament un fast-forward, aixi que
+    REM fer sempre rebase no perd res i el missatge espantos desapareix.
+    echo Integrant els canvis del GitHub...
+    git pull --rebase origin main
+    if errorlevel 1 (
+        echo.
+        echo  El pull no ha pogut acabar. Els TEUS catalegs manen:
+        echo    em poso al dia i els torno a aplicar.
+        REM Nomes s'avorta el rebase si N'HI HA UN a mitges. Si el pull s'ha negat a
+        REM comencar (per exemple per canvis sense estadiar), no n'hi ha cap i el
+        REM 'git rebase --abort' nomes escopia un "fatal: no rebase in progress"
+        REM que feia patir sense motiu.
+        if exist ".git\rebase-merge" git rebase --abort
+        if exist ".git\rebase-apply" git rebase --abort
+        REM I ABANS del reset, desar el que hi hagi. El 'reset --hard' esborra els
+        REM canvis no commitejats i aqui hi arribava, per exemple, la capcalera que
+        REM l'usuari acabava de retocar: es salvava de miracle, per la copia de
+        REM seguretat del pas 2. Amb el stash queda desada tambe al propi git.
+        git stash push -u -m "Actualitzar.bat: abans de posar-me al dia" >nul 2>&1
+        git reset --hard origin/main
+    )
 )
 
 REM --- 4a. Endrecar la carpeta 'local' ---
@@ -299,7 +322,16 @@ REM    (commits fets per aquest .bat: plantilles, textos del correu, o algun de
 REM    pendent d'una execucio anterior que no es va poder pujar).
 set "PENDENTS=1"
 for /f %%c in ('git rev-list --count origin/main..HEAD') do set "PENDENTS=%%c"
+REM    ABANS, que el que es puja es pugui fer public (desembre 2026, repas de
+REM    seguretat): cap fitxer fora de la llista, cap correu, telefon ni DNI
+REM    (suport\ComprovaPublicacio.ps1, les mateixes regles que la publicacio del
+REM    programa). Si no, no es puja res i els commits es queden en local.
+set "PUBLICABLE=1"
 if not "%PENDENTS%"=="0" (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0suport\ComprovaPublicacio.ps1"
+    if errorlevel 1 set "PUBLICABLE=0"
+)
+if not "%PENDENTS%"=="0" if "%PUBLICABLE%"=="1" (
     echo Pujant els canvis locals a GitHub...
     git push origin main
     if errorlevel 1 (

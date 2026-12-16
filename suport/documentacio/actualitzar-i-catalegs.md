@@ -6,7 +6,7 @@ Tret de `suport/CLAUDE.md` (desembre 2026). Llegeix-lo abans de tocar
 perquè, i cada punt ve d'un incident real.**
 
 ## El clone viu en una unitat de XARXA: manteniment del git desactivat
-- El clone de l'usuari està a `\\servidor\Activitats_Ordenances\...`. Allà, el
+- El clone de l'usuari està a una unitat de xarxa (`\\servidor\...`). Allà, el
   **`geometric-repack`** que el git llança sol després d'un `fetch`/`push` **falla**:
   no pot reanomenar el `.idx` (SMB el té bloquejat) i escup
   `Permission denied` + `error: task 'geometric-repack' failed`.
@@ -144,6 +144,36 @@ exportador nous.
 - Proves amb un git de debò i un «GitHub» de mentida (un repositori nu) a
   `tests/proves/19-publicacio.ps1`: només hi van els `.json`, el push que no va
   deixa el clone com estava, una altra branca o codi a l'índex no es toquen.
+
+## QUÈ es pot pujar sol: el repositori és PÚBLIC (`PublicacioFiltre.ps1`, desembre 2026)
+Del repàs de seguretat amb l'usuari. Abans es pujava **qualsevol** `.json`
+d'`ESTRUCTURALS` i de `docs/dades` sense mirar-ne el contingut; la llista de
+còpia oculta del mòbil, amb quatre correus de la feina, va arribar així a
+l'historial. Ara, abans de pujar res:
+- **Nom:** una llista tancada (`Test-PubNomPermes`). Un fitxer nou a
+  `docs/dades` no puja fins que s'afegeix a `$Script:PubDadesPermesos`, a posta.
+- **Contingut:** cap correu (fora d'`exemple`/`example`), telèfon ni DNI/NIE
+  (`Get-PubDadesPersonals`), i `docs/dades/activitats.json` només si és la DEMO.
+- Ho fan servir **els dos camins**: `Invoke-PublicacioGit` (no fa cap commit i
+  ho apunta al registre) i `Actualitzar.bat`, que abans del push del pas 5
+  crida `suport\ComprovaPublicacio.ps1` (mira els commits locals tal com són al
+  commit) i, si diu que no, **no puja res** i els commits es queden en local.
+- Hi ha una prova que tots els fitxers que ja hi ha al repositori passen: si
+  no, la publicació quedaria aturada el primer dia.
+
+## L'historial reescrit (`suport\historial.txt`, desembre 2026)
+Per treure dades personals de l'historial públic, el GitHub pot passar a tenir
+un historial **nou** (els mateixos fitxers, uns altres commits). Un
+`pull --rebase` damunt d'això tornaria a apilar tot l'historial vell —amb les
+dades que es volien treure— i el pas 5 el tornaria a pujar. Per això
+`suport\historial.txt` porta un número que **només** canvia quan es reescriu
+l'historial: si el del GitHub (`git show origin/main:…`) no és el del clone, el
+pas 4 no fa el pull sinó `stash` + `reset --hard origin/main`, i els catàlegs
+de l'usuari es tornen a aplicar al pas 4b com sempre. **Si mai reescrius
+l'historial, apuja el número al mateix temps**, i abans assegura't que
+l'usuari ha passat l'`Actualitzar.bat` que ja ho sap fer i que no li queda
+res per pujar (el Backup no troba els commits sense pujar si no hi ha
+`merge-base`).
 
 ## L'avís d'actualització en obrir el programa (`ComprovaActualitzacio.ps1`)
 

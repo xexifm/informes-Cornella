@@ -194,12 +194,12 @@ app), s'usa **EmailJS** (gratuït per a poc volum):
 7. **Perquè l'eina «Enviar correu» del PC funcioni** (no només el mòbil): el PC
    envia des de PowerShell, no des del navegador, i EmailJS ho bloqueja per
    defecte. A **Account → Security** activa **«Allow EmailJS API for non-browser
-   applications»** i desa la **Private key** (Account → General → Private Key) a
-   `local\emailjs.json`:
-   ```json
-   { "private_key": "la-teva-private-key" }
-   ```
-   Si no, en clicar «Enviar correu» al PC surt **«Error en el servidor remot:
+   applications»**. La **Private key** (Account → General → Private Key) la
+   demana el mateix programa el primer cop que envies per EmailJS, i la desa
+   **xifrada amb el teu usuari del Windows** a
+   `%LOCALAPPDATA%\InformesCornella\emailjs-clau.json` (fins al desembre de
+   2026 anava en clar a `local\emailjs.json`, a la unitat de xarxa: si encara hi
+   és, el programa la xifra i l'esborra sol). Si no, en clicar «Enviar correu» al PC surt **«Error en el servidor remot:
    (403) Prohibido»** (el mòbil sí que envia, perquè ho fa des del navegador).
 
 L'assumpte del correu surt sempre com **`GIA <id> Requeriments`**. Si no

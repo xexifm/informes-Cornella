@@ -1245,8 +1245,14 @@ AssertEq (_CertCommonName 'sense cn') 'sense cn' '_CertCommonName sense CN -> re
 AssertEq (_CertCommonName '') '' '_CertCommonName buit -> buit'
 # Signatura VISIBLE (caixetí).
 AssertEq (_AutoFirmaVisibleExtraParams '') '' '_AutoFirmaVisibleExtraParams buit -> buit'
-$cxDef = _DefaultCaixeti
-AssertEq ([bool]($cxDef -like "*Nom Cognom*")) $true '_DefaultCaixeti: conté el nom'
+$cxDef = _CaixetiAmbNom (_DefaultCaixeti) 'Nom Cognom Exemple'
+Assert (-not (_DefaultCaixeti).Contains('Nom Cognom')) '_DefaultCaixeti: no porta cap nom escrit (repositori public)'
+AssertEq ([bool]($cxDef -like "*Nom Cognom Exemple*")) $true '_CaixetiAmbNom: hi posa el nom'
+AssertEq (_CaixetiAmbNom 'Persona Ja Desada' 'Un Altre') 'Persona Ja Desada' '_CaixetiAmbNom: un caixeti ja desat no es toca'
+AssertEq (_CaixetiAmbNom (_DefaultCaixeti) '') (_DefaultCaixeti) '_CaixetiAmbNom: sense nom, tal qual'
+AssertEq (_CaixetiNomDelCert 'NOM COGNOM SEGON - 12345678Z') 'Nom Cognom Segon' '_CaixetiNomDelCert: sense el DNI i en majuscula inicial'
+AssertEq (_CaixetiNomDelCert 'NOM COGNOM (AUTENTICACION)') 'Nom Cognom' '_CaixetiNomDelCert: sense el que va entre parentesis'
+AssertEq (_CaixetiNomDelCert '') '' '_CaixetiNomDelCert: buit'
 AssertEq ([bool]($cxDef -like '*$$SIGNDATE=*')) $true '_DefaultCaixeti: conté el marcador de data'
 $ep = _AutoFirmaVisibleExtraParams $cxDef
 AssertEq ([bool]($ep -like '*signaturePage=1*')) $true '_AutoFirmaVisibleExtraParams: signaturePage=1'
@@ -1298,7 +1304,7 @@ AssertEq (@($ep -split '\\n').Count) 8 '_AutoFirmaVisibleExtraParams: 8 parells 
 # seguent no tindria cap '=' i AutoFirma petaria amb "begin 0, end -1, length 21"
 # (21 = els caracters de "Enginyer d'Activitats"). Comprovat al registre real.
 $valLayer2 = (@($ep -split '\\n') | Where-Object { $_ -like 'layer2Text=*' })
-AssertEq ([bool]($valLayer2 -like ('*Nom Cognom ' + [char]0x00B7 + ' Enginyer*'))) $true '_AutoFirmaVisibleExtraParams: el text va en una linia amb punt volat'
+AssertEq ([bool]($valLayer2 -like ('*Nom Cognom Exemple ' + [char]0x00B7 + ' Enginyer*'))) $true '_AutoFirmaVisibleExtraParams: el text va en una linia amb punt volat'
 AssertEq ([bool]([string]$valLayer2 -like '*\*')) $false '_AutoFirmaVisibleExtraParams: cap barra invertida dins del layer2Text'
 # Mode IMATGE: l'unica manera de tenir el caixeti de diverses linies.
 $epImg = _AutoFirmaVisibleExtraParams $cxDef $ara 'imatge'

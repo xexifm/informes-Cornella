@@ -265,7 +265,7 @@ AssertEq (Get-NormativaPdfDeText 'Llei 3/2010') '' 'fitxa d''ajuda: sense la car
 
 Write-Host "`n--- Les peticions HTTP viuen on toca (guard) ---"
 # PER QUE. Les banderes d'una peticio son el que la fa funcionar darrere del
-# proxy de l'Ajuntament (-UseDefaultCredentials) i amb els servidors que
+# proxy de l'Ajuntament i amb els servidors que
 # redirigeixen mes de 5 vegades (-MaximumRedirection 10). Escrites a ma a cada
 # lloc, un lloc se'n deixa alguna: ProvarVigencia.ps1 es muntava la seva nomes
 # per afegir-hi un Accept, i pel cami perdia les dues i enviava
@@ -335,7 +335,15 @@ AssertEq ([int]$nmHttpPerFitxer['Normativa.ps1']) 2 'Normativa.ps1: nomes DUES p
 # ...i totes dues amb les banderes. Aqui si que es pot comptar sobre el text
 # cru: els comentaris parlen de les banderes pel seu nom, no en la forma
 # exacta en que van escrites a la crida.
-AssertEq (@([regex]::Matches($nmNorm, '-MaximumRedirection 10 -UseDefaultCredentials')).Count) 2 'Normativa.ps1: les dues peticions porten les dues banderes'
+AssertEq (@([regex]::Matches($nmNorm, '-MaximumRedirection 10 -')).Count) 2 'Normativa.ps1: les dues peticions porten -MaximumRedirection 10'
+# I cap peticio del programa porta -UseDefaultCredentials (desembre 2026): dona
+# les credencials del Windows a la web de DESTI si les demana, i les webs son
+# de fora. El proxy de l'Ajuntament les rep per DefaultWebProxy.Credentials.
+$nmUdc = @()
+foreach ($f in @(Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Recurse -Filter *.ps1 | Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' })) {
+    if ((_SenseComentaris $f.FullName) -match '-UseDefaultCredentials\b') { $nmUdc += $f.Name }
+}
+AssertEq ($nmUdc -join ',') '' 'cap peticio web envia les credencials del Windows al desti (-UseDefaultCredentials)'
 
 } catch {
     Assert $false ('Normativa: la prova ha petat: ' + $_.Exception.Message + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')')

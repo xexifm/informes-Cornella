@@ -79,8 +79,22 @@ $Script:LocalSubdirs = [ordered]@{
 # ja te els altres noms de carpeta (vegeu $Script:LocalSubdirs aqui sobre).
 # Abans la ruta estava escrita a tots dos llocs, i el CLAUDE.md donava aquesta
 # duplicacio per resolta quan nomes ho estava per a les subcarpetes de local\.
-function Get-ActivitatsDirDefault {
-    return 'I:\Activitats_Ordenances\Activitats\5.- Nom Cognom\2_Controls Excels'
+#
+# Es DEDUEIX de la carpeta del clone (desembre 2026, repas de seguretat: abans
+# hi havia la ruta de la xarxa escrita, amb el nom de l'usuari, en un
+# repositori public). El clone viu a <carpeta de l'usuari>\0_Plantilles\
+# informes-Cornella i els Excels a <carpeta de l'usuari>\2_Controls Excels:
+# dos nivells amunt i '2_Controls Excels'. Si el clone es en un altre lloc, la
+# carpeta es posa a Configuracio (o a config.ps1).
+function Get-ActivitatsDirDefault([string]$repoRoot) {
+    $r = ([string]$repoRoot).TrimEnd('\', '/')
+    for ($i = 0; $i -lt 2; $i++) {
+        $k = $r.LastIndexOfAny([char[]]@('\', '/'))
+        if ($k -le 0) { return '' }
+        $r = $r.Substring(0, $k)
+    }
+    $sep = if ($r.Contains('\') -or $r -match '^[A-Za-z]:$') { '\' } else { '/' }
+    return ($r + $sep + '2_Controls Excels')
 }
 
 function Get-LocalDir([string]$repoRoot) {

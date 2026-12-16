@@ -803,7 +803,7 @@ cada vegada «s'està actualitzant sola ara mateix».
 - `ValidarClassificacio` fa servir el text desat de debò
   (`$Script:DocTextCacheDir`), no el de la seva carpeta temporal.
 - El motor de la base d'informes és `suport/Informes.ps1`: escaneja `$InformesDir`
-  (per defecte `...\5.- Nom Cognom\Informes`) i, per cada informe (`.docx` o
+  (per defecte la carpeta `Informes` germana de la dels Excels) i, per cada informe (`.docx` o
   `.doc` antic amb data al principi del nom), en treu **data + ID GIA +
   conclusió**, agrupat per activitat (per GIA; si no en té, per **carpeta**), a
   `local\base-dades-activitats\informes-db.json` (dins de `local/`: mai es puja).
@@ -1430,10 +1430,9 @@ cada vegada «s'està actualitzant sola ara mateix».
   la clau primaria** i la data la darrera: la columna triada nomes desempata
   DINS de cada activitat (ordenacio programatica; `SortMode='Programmatic'`).
 - **On és la carpeta d'informes:** a la feina, `$InformesDir` per defecte és
-  `I:\Activitats_Ordenances\Activitats\5.- Nom Cognom\Informes`. **A casa**,
+  la carpeta `Informes` de la unitat de xarxa (`I:\…\Informes`). **A casa**,
   l'usuari en té una còpia en un **disc extern**:
-  `F:\CARPETA\5.- Nom Cognom` (per tant, els informes
-  són a `F:\CARPETA\5.- Nom Cognom\Informes`). Per
+  `F:\…` (per tant, els informes són a `F:\…\Informes`). Per
   treballar-hi en local **NO editis `suport/config.ps1`** (és compartit via
   git i trepitjaria l'altra màquina) — fes servir el botó **⚙ Configuració**
   del programa (vegeu secció següent) o, en una sessió de Claude Code sense

@@ -54,7 +54,6 @@ function _CorreuRepoRoot {
 
 # --- Configuració (claus d'EmailJS) ------------------------------------------
 function _CorreuConfig {
-    $repo = _CorreuRepoRoot
     # Un sol lector (ConfigJs.ps1), no quatre regex escampats: cadascun exigia
     # cometes dobles i el nom literal, i amb qualsevol reformat del .js la clau
     # es quedava buida EN SILENCI. Ara hi ha prova contra el fitxer de debo.
@@ -63,15 +62,49 @@ function _CorreuConfig {
     $svc = Get-ConfigJsValue $cjs 'EMAILJS_SERVICE_ID'
     $tpl = Get-ConfigJsValue $cjs 'EMAILJS_TEMPLATE_ID'
     $from = Get-ConfigJsValue $cjs 'EMAIL_FROM_NAME' 'Ajuntament de Cornellà de Llobregat - Activitats'
-    # Private key: carpeta local/ (fora del repositori public).
-    $priv = ''
-    $pkPath = Join-Path $repo (Join-Path 'local' 'emailjs.json')
-    $j = Read-JsonFile $pkPath
-    if ($null -ne $j -and $j.private_key) { $priv = [string]$j.private_key }
+    $priv = Get-EmailJsClauPrivada
     return [pscustomobject]@{
         PublicKey = $pub; ServiceId = $svc; TemplateId = $tpl; FromName = $from; PrivateKey = $priv
-        PrivatePath = $pkPath
     }
+}
+
+# --- La Private key d'EmailJS, XIFRADA (desembre 2026) ------------------------
+# Abans era en clar a local\emailjs.json, dins de la carpeta del programa: a la
+# UNITAT DE XARXA, on la pot llegir qualsevol amb acces a la carpeta. Amb la
+# Private key i les claus publiques de docs\config.js es pot enviar correu
+# com l'Ajuntament. Ara va xifrada per a aquest usuari del Windows
+# (Xifrat.ps1) a %LOCALAPPDATA%, i el fitxer vell es xifra i s'esborra sol la
+# primera vegada que es llegeix.
+function _EmailJsClauPath {
+    $base = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { [System.IO.Path]::GetTempPath() }
+    return [string](Join-Path $base (Join-Path 'InformesCornella' 'emailjs-clau.json'))
+}
+function _EmailJsClauVellaPath { return [string](Join-Path (_CorreuRepoRoot) (Join-Path 'local' 'emailjs.json')) }
+
+function Save-EmailJsClauPrivada([string]$clau) {
+    $clau = ([string]$clau).Trim()
+    if (-not $clau) { throw 'La Private key no pot ser buida.' }
+    $p = _EmailJsClauPath
+    $dir = Split-Path -Parent $p
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    Write-JsonFile $p ([pscustomobject]@{ private_key_xifrada = (Protect-TextUsuari $clau 'EmailJS') })
+}
+
+# La clau desxifrada, o '' si no n'hi ha o no es pot desxifrar (un altre
+# usuari del Windows, un altre PC). Migra el fitxer vell en clar.
+function Get-EmailJsClauPrivada {
+    $vella = _EmailJsClauVellaPath
+    if (Test-Path -LiteralPath $vella) {
+        $j = Read-JsonFile $vella
+        $k = if ($null -ne $j -and $j.private_key) { ([string]$j.private_key).Trim() } else { '' }
+        try {
+            if ($k) { Save-EmailJsClauPrivada $k }
+            [void](Remove-FitxerSecret $vella)
+        } catch { if ($k) { return $k } }
+    }
+    $j = Read-JsonFile (_EmailJsClauPath)
+    if ($null -eq $j -or -not $j.private_key_xifrada) { return '' }
+    try { return (Unprotect-TextUsuari ([string]$j.private_key_xifrada) 'EmailJS') } catch { return '' }
 }
 
 # ES POT ENVIAR CORREU? Torna '' si si, i si no el MOTIU, per ensenyar-lo tal
@@ -85,7 +118,7 @@ function Test-CorreuLlest {
     if (-not $c.PublicKey -or -not $c.ServiceId -or -not $c.TemplateId) {
         return "falten les claus d'EmailJS a docs\config.js"
     }
-    if (-not $c.PrivateKey) { return "falta la Private key d'EmailJS a $($c.PrivatePath)" }
+    if (-not $c.PrivateKey) { return "falta la Private key d'EmailJS (es posa a Enviar correu, i queda xifrada en aquest PC)" }
     return ''
 }
 
@@ -128,7 +161,7 @@ function _EmailJsErrorText([int]$status, [string]$body, [string]$fallback) {
         [void]$lines.Add('')
         [void]$lines.Add("El 403 (Prohibit) vol dir que EmailJS rebutja la crida des del PC. Comprova, al teu compte d'EmailJS (https://dashboard.emailjs.com):")
         [void]$lines.Add(" 1) Account -> Security: activa 'Allow EmailJS API for non-browser applications'. Aquesta eina envia des del PC (PowerShell), no des del navegador, i per defecte EmailJS ho bloqueja.")
-        [void]$lines.Add(" 2) Que la Private key desada a local\emailjs.json sigui la correcta (Account -> General -> Private Key).")
+        [void]$lines.Add(" 2) Que la Private key desada en aquest PC sigui la correcta (Account -> General -> Private Key). Si no ho es, esborra el fitxer emailjs-clau.json de %LOCALAPPDATA%\InformesCornella i el programa la tornara a demanar.")
         [void]$lines.Add("El mòbil segueix enviant perquè ho fa des del navegador; el PC necessita aquest permís.")
     }
     return ($lines -join "`n")

@@ -112,6 +112,15 @@ function Invoke-PublicacioGit([string]$repo, [string]$missatge = $Script:PubMiss
     $st = _PubGit $repo @('status', '--porcelain', '-uall', '--', 'ESTRUCTURALS', 'docs/dades') 30
     $nous = @(([string]$st.Out) -split "`r?`n" | Where-Object { $_.Length -gt 3 } | ForEach-Object { $_.Substring(3).Trim().Trim('"') } | Where-Object { _PubEsPublicable $_ })
     if ($nous.Count -eq 0) { return @{ Estat = 'res'; Detall = '' } }
+    # El CONTINGUT (PublicacioFiltre.ps1): el repositori es public, i un .json
+    # amb correus, telefons o DNI no puja mai sol, encara que el nom quadri.
+    $motius = @(foreach ($n in $nous) {
+        $t = ''
+        try { $t = [System.IO.File]::ReadAllText((Join-Path $repo $n)) } catch { }
+        $m = Get-PubMotiuFitxer $n $t
+        if ($m -ne '') { $m }
+    })
+    if ($motius.Count -gt 0) { return @{ Estat = 'no'; Detall = ('no es puja res: ' + ($motius -join '; ')) } }
     $add = _PubGit $repo (@('add', '--') + $nous) 30
     if ($add.Codi -ne 0) { return @{ Estat = 'no'; Detall = ('git add: ' + ([string]$add.Err).Trim()) } }
     $c = _PubGit $repo @('-c', "user.name=Generador d'informes", '-c', 'user.email=generador@local', 'commit', '-q', '-m', $missatge) 30

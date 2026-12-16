@@ -278,7 +278,7 @@ function _PrecinteEfectiu([string]$n) {
 }
 
 # Classifica el text de la CONCLUSIO (ja extreta per _ExtractConclusio) en un
-# dels $Script:ConclusioBreuOpcions, mirant les frases reals amb que Nom tanca
+# dels $Script:ConclusioBreuOpcions, mirant les frases reals amb que l'usuari tanca
 # cada tipus de tramit. 'Revisar' quan no hi ha conclusio o no es reconeix cap
 # frase (inclou "desfavorable", deliberadament: no es vol confondre amb
 # "Favorable"). Funcio PURA (nomes text).

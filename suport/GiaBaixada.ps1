@@ -71,20 +71,12 @@ $Script:GiaPerfilMarca = 'informes-gia-edge-'
 # ----------------------------------------------------------------------------
 function _GiaAccesPath { return [string](Join-Path (Join-Path $env:LOCALAPPDATA 'InformesCornella') 'gia-acces.json') }
 
-$Script:GiaEntropia = [System.Text.Encoding]::UTF8.GetBytes('InformesCornella.GIA')
-
-# Xifrar / desxifrar per a aquest usuari del Windows. Les proves (Linux, sense
-# DPAPI) les redefineixen.
-function _GiaXifra([string]$text) {
-    Add-Type -AssemblyName System.Security
-    $b = [System.Security.Cryptography.ProtectedData]::Protect([System.Text.Encoding]::UTF8.GetBytes($text), $Script:GiaEntropia, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
-    return [Convert]::ToBase64String($b)
-}
-function _GiaDesxifra([string]$b64) {
-    Add-Type -AssemblyName System.Security
-    $b = [System.Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($b64), $Script:GiaEntropia, [System.Security.Cryptography.DataProtectionScope]::CurrentUser)
-    return [System.Text.Encoding]::UTF8.GetString($b)
-}
+# Xifrar / desxifrar per a aquest usuari del Windows (Xifrat.ps1, el comu amb
+# la clau d'EmailJS i el permis del Drive). El proposit 'GIA' dona la mateixa
+# entropia que abans ('InformesCornella.GIA'): la contrasenya ja desada es
+# continua llegint. Les proves (Linux, sense DPAPI) les redefineixen.
+function _GiaXifra([string]$text) { return (Protect-TextUsuari $text 'GIA') }
+function _GiaDesxifra([string]$b64) { return (Unprotect-TextUsuari $b64 'GIA') }
 
 # Desa l'acces i treu el bloqueig per contrasenya (si n'hi havia): la seguent
 # volta del rellotge ja pot tornar-ho a provar. Torna $true / $false.

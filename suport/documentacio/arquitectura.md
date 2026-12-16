@@ -303,7 +303,7 @@ per **comparar** no pot dependre de l'idioma del Windows.
 `$null` amb un missatge útil, `Visible`/`DisplayAlerts`, i sobretot
 **`AutomationSecurity = 1`**, que és el que impedeix que el Word obri en **Vista
 protegida** els fitxers d'una unitat de xarxa — i els informes són a
-`I:\Activitats_Ordenances\…`, que és exactament el cas per al qual aquella línia
+a la unitat de xarxa (`I:\…`), que és exactament el cas per al qual aquella línia
 hi és. **Quatre** llocs se la saltaven amb un `New-Object` a pèl i cada un hi
 perdia coses; el pitjor, `EnviarCorreu.ps1`, **no tenia cap guarda del `$null`**
 i el «mètode sobre NULL» arribava tal qual al quadre «Error llegint l'informe»

@@ -63,6 +63,8 @@
                         (sol, cada dia), la contrasenya xifrada i la finestra
     Publicacio.ps1      publicar al mobil i a la web (el mapa de precintades, les
                         dades dels catalegs) sense Actualitzar.bat: git amb compte
+    PublicacioFiltre.ps1 QUE es pot pujar sol (nom i contingut: cap correu,
+                        telefon ni DNI); tambe el fa servir Actualitzar.bat
     Enllacos.ps1        els enllacos dels catalegs i si responen (tambe per consola)
     PdfUnio.ps1         ajuntar l'informe de llicencia amb els PDF dels organismes
     PdfText.ps1         el text d'un PDF generat (Tj/TJ, ToUnicode), per als contactes
@@ -91,6 +93,7 @@
     Excel.ps1           llegir la fulla "Estes" de l'Excel d'activitats
     Settings.ps1        settings.json d'aquest ordinador
     DriveApi.ps1        client de Google Drive
+    Xifrat.ps1          xifrar els secrets per a aquest usuari del Windows (DPAPI)
 
   Tot va amb DOT-SOURCE al mateix ambit: una funcio d'un modul veu les dels
   altres i les variables d'aqui. Per aixo l'ORDRE de carrega importa nomes per
@@ -198,6 +201,10 @@ $RepoRoot        = Split-Path -Parent $ScriptRoot
 # atomic). Va TAN AMUNT perque Settings.ps1 el fa servir mentre es carrega:
 # Load-AppSettings es crida al bloc de configuracio de mes avall.
 . (Join-Path $ScriptRoot 'Json.ps1')
+
+# Xifrar els secrets (contrasenya del GIA, clau privada d'EmailJS, permis del
+# Drive) per a aquest usuari del Windows: un sol lloc (Xifrat.ps1).
+. (Join-Path $ScriptRoot 'Xifrat.ps1')
 
 # Lector de docs\config.js (les claus de servei del mobil). Va aqui perque el
 # bloc de configuracio de mes avall n'hi treu els IDs de les carpetes de Drive.
@@ -346,7 +353,7 @@ $ConclusionsPath = Join-Path $EstructuralsDir '0 CONCLUSIONS.json'
 # OutputDir per defecte: local\informes-generats\, dins del clone pero fora del
 # repositori (local\ s'ignora sencera). Es pot canviar a la Configuracio.
 $OutputDir              = Get-LocalSubdir $RepoRoot 'Informes'
-$ActivitatsDir          = Get-ActivitatsDirDefault
+$ActivitatsDir          = Get-ActivitatsDirDefault $RepoRoot
 $AlwaysConclusionsCount = 2
 
 # Carpeta on l'eina "Copiar informes" (menu INFORMES) fa una copia de seguretat
@@ -634,6 +641,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # llegeixen la base) i la finestra de la rajola. DESPRES d'AvisAbansAuto.ps1
 # (s'apunta als seus ganxos) i dels altres automatismes (va l'ultim del rellotge).
 . (Join-Path $ScriptRoot 'DevTools.ps1')
+. (Join-Path $ScriptRoot 'PublicacioFiltre.ps1')
 . (Join-Path $ScriptRoot 'Publicacio.ps1')
 . (Join-Path $ScriptRoot 'GiaBaixada.ps1')
 . (Join-Path $ScriptRoot 'GiaBaixadaPantalla.ps1')

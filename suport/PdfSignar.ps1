@@ -345,6 +345,8 @@ function _ShowConvertPdfOptions {
             if ($respCert -ne 'Yes') { return }
         }
         $caixeti = [string]$st.caixeti
+        # En un PC nou el caixeti per defecte no porta cap nom: el del certificat.
+        if ($certFilter) { $caixeti = _CaixetiAmbNom $caixeti (_CaixetiNomDelCert ($certFilter -replace '^subject\.contains:', '')) }
         $result.Value = @{
             Folder = $f; Sign = [bool]$cbSign.Checked
             CertFilter = $certFilter; CertThumb = $certThumb

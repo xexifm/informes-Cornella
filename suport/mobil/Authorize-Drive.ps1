@@ -31,6 +31,11 @@ $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Aquest script viu a suport/mobil/. DriveApi.ps1 (mòdul compartit) viu a
 # suport/, que es el directori pare.
 $SuportDir  = Split-Path -Parent $ScriptRoot
+# Json.ps1 (Write-JsonFile) i Xifrat.ps1 (les credencials es desen xifrades):
+# abans nomes es carregava DriveApi.ps1, i Save-DriveCredentials cridava un
+# Write-JsonFile que aqui no existia.
+. (Join-Path $SuportDir 'Json.ps1')
+. (Join-Path $SuportDir 'Xifrat.ps1')
 . (Join-Path $SuportDir 'DriveApi.ps1')
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }

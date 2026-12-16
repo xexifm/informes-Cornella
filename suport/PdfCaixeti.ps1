@@ -12,13 +12,38 @@
 # Text per defecte del CAIXETÍ de la signatura visible (reprodueix l'aspecte
 # "CERTIFICAT SENSE DNI" de l'usuari: nom / càrrec / organisme / data, SENSE DNI).
 # La data la posa AutoFirma amb el marcador $$SIGNDATE=...$$.
+#
+# EL NOM no hi es escrit (desembre 2026, repas de seguretat: era el de l'usuari,
+# en un repositori public). El caixeti que es fa servir es el DESAT a
+# pdf-signar-state.json, que porta el nom des de la primera signatura; en un PC
+# nou, el marcador $Script:CaixetiNomPendent es canvia pel nom del certificat
+# triat (_CaixetiAmbNom), en clicar Comença.
+$Script:CaixetiNomPendent = '[Nom i cognoms]'
 function _DefaultCaixeti {
     return (@(
-        'Nom Cognom'
+        $Script:CaixetiNomPendent
         "Enginyer d'Activitats"
         'Aj.Cornellà de Llobregat'
         '$$SIGNDATE=yyyy.MM.dd HH:mm:ss$$'
     ) -join "`n")
+}
+
+# El nom de la persona a partir del CN del certificat: sense el DNI ('NOM
+# COGNOM - 12345678Z'), sense el que va entre parentesis i en majuscula
+# inicial. PURA.
+function _CaixetiNomDelCert([string]$cn) {
+    $n = ([string]$cn) -replace '\([^)]*\)', ''
+    $n = ($n -split '\s+-\s+')[0]
+    $n = ($n -replace '\s+', ' ').Trim()
+    if (-not $n) { return '' }
+    return ((Get-Culture).TextInfo.ToTitleCase($n.ToLower()))
+}
+
+# El caixeti amb el nom posat: si encara porta el marcador i hi ha nom, el
+# canvia; si no, el deixa tal qual. PURA.
+function _CaixetiAmbNom([string]$caixeti, [string]$nom) {
+    if ([string]::IsNullOrWhiteSpace($nom) -or -not ([string]$caixeti).Contains($Script:CaixetiNomPendent)) { return [string]$caixeti }
+    return ([string]$caixeti).Replace($Script:CaixetiNomPendent, $nom.Trim())
 }
 
 # Posició del caixetí a la pàgina (A4 595x842 pt): a DALT A LA DRETA, ALINEAT amb

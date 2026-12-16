@@ -78,7 +78,7 @@ function _CtEmailExclos([string]$email) {
 }
 
 # Un correu d'assessoria o de gestoria PEL NOM (l'usuari, 2a ronda:
-# "asesoriaexemple2000@hotmail.es" sortia de correu del titular). La part d'abans
+# "asesoria...@hotmail..." sortia de correu del titular). La part d'abans
 # de l'@ ho diu i el nom del titular no. PURA.
 $Script:CtPatronsGestoriaNom = @('asesor', 'assessor', 'gestor', 'gestoria', 'advocat', 'abogad', 'ingenier', 'enginy', 'arquitect')
 function _CtCorreuGestoriaPelNom([string]$email, [string]$titular) {

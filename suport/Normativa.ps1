@@ -10,15 +10,20 @@
 # ----------------------------------------------------------------------------
 function _NormativaPreparaXarxa {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-    # El proxy de l'Ajuntament (si n'hi ha) amb l'usuari del Windows.
+    # El proxy de l'Ajuntament (si n'hi ha) amb l'usuari del Windows. NOMES al
+    # proxy: abans totes les peticions portaven a mes -UseDefaultCredentials,
+    # que dona les credencials del Windows (NTLM) a QUALSEVOL web que les
+    # demani, i els enllacos del cataleg son de fora (repas de seguretat,
+    # desembre 2026).
     try { [System.Net.WebRequest]::DefaultWebProxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } catch { }
 }
 
 # TOTES les peticions del programa passen per aqui, i les banderes son la rao
 # per la qual ha de ser aixi: -MaximumRedirection 10 (el valor per defecte es 5,
-# i hdl.handle.net en gasta mes) i -UseDefaultCredentials (el proxy de
-# l'Ajuntament amb l'usuari del Windows). Escriure-les a ma a cada lloc vol dir
-# que un lloc se'n deixara una.
+# i hdl.handle.net en gasta mes). El proxy de l'Ajuntament el resol
+# _NormativaPreparaXarxa, NO una bandera de credencials a la peticio (que les
+# enviaria a la web de desti). Escriure-les a ma a cada lloc vol dir que un
+# lloc se'n deixara una.
 #
 # L'$accept nomes el fa servir el diagnostic de vigencia, i NOMES per a les
 # dades obertes del BOE (XML). Abans el diagnostic es muntava la seva peticio
@@ -29,7 +34,7 @@ function _NormativaPreparaXarxa {
 function _NormativaGet([string]$url, [string]$accept = '') {
     $extra = @{}
     if (-not [string]::IsNullOrWhiteSpace($accept)) { $extra['Headers'] = @{ Accept = $accept } }
-    $r = Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $Script:WebUA -TimeoutSec 60 -MaximumRedirection 10 -UseDefaultCredentials -ErrorAction Stop @extra
+    $r = Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $Script:WebUA -TimeoutSec 60 -MaximumRedirection 10 -ErrorAction Stop @extra
     return $r
 }
 
@@ -48,7 +53,7 @@ function _NormativaUrlFinal($r, [string]$url) {
 # aquell segon cas es muntava la seva Invoke-WebRequest nomes per canviar el
 # numero -i hi afegia un -PassThru que no es llegia enlloc-.
 function _NormativaGetBytes([string]$url, [string]$desti, [int]$timeoutSec = 180) {
-    Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $Script:WebUA -TimeoutSec $timeoutSec -MaximumRedirection 10 -UseDefaultCredentials -OutFile $desti -ErrorAction Stop | Out-Null
+    Invoke-WebRequest -Uri $url -UseBasicParsing -UserAgent $Script:WebUA -TimeoutSec $timeoutSec -MaximumRedirection 10 -OutFile $desti -ErrorAction Stop | Out-Null
     return [System.IO.File]::ReadAllBytes($desti)
 }
 

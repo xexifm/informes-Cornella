@@ -12,9 +12,45 @@
   Enviament: per EmailJS (API REST) o per l'Outlook de l'ordinador, segons el
   que es triï (CorreuVia.ps1, que també té les claus d'EmailJS). La Public key /
   Service ID / Template ID es llegeixen de docs/config.js (no secretes). La
-  Private key es desa a la carpeta local/ del repositori (gitignored):
-  local/emailjs.json -> { "private_key": "..." }.
+  Private key la demana Show-EmailJsClauDialeg el primer cop i es desa XIFRADA
+  per a aquest usuari del Windows a %LOCALAPPDATA%\InformesCornella\
+  emailjs-clau.json (CorreuVia.ps1). Abans era en clar a local\emailjs.json,
+  a la unitat de xarxa (repas de seguretat, desembre 2026).
 #>
+
+# Demana la Private key d'EmailJS (amagada mentre s'escriu) i la desa xifrada.
+# Torna $true si s'ha desat.
+function Show-EmailJsClauDialeg {
+    $form = _NewForm
+    $form.Text = "Private key d'EmailJS"
+    $form.FormBorderStyle = 'FixedDialog'
+    $form.MaximizeBox = $false
+    $form.ClientSize = New-Object System.Drawing.Size(480, 250)
+    $info = New-Object System.Windows.Forms.Label
+    $info.Location = New-Object System.Drawing.Point(20, 70)
+    $info.Size = New-Object System.Drawing.Size(440, 62)
+    $info.Text = ("Enganxa la Private key del teu compte d'EmailJS (dashboard.emailjs.com: Account -> General -> Private Key). Es desa en aquest PC, xifrada amb el teu usuari del Windows: no va enlloc m" + [char]0x00E9 + "s.")
+    $tk = New-Object System.Windows.Forms.TextBox
+    $tk.Location = New-Object System.Drawing.Point(20, 140); $tk.Width = 440; $tk.UseSystemPasswordChar = $true
+    foreach ($c in @($info, $tk)) { [void]$form.Controls.Add($c) }
+    $res = @{ Desat = $false }
+    $peu = _AddPeuBotons $form @(@{ Nom = 'Cancel'; Text = ('Cancel' + [char]0x00B7 + 'la') }) @(@{ Nom = 'Ok'; Text = 'Desa'; Estil = 'primari' }) 194
+    $peu.Cancel.add_Click({ $form.Close() }.GetNewClosure())
+    $peu.Ok.add_Click({
+        $k = ([string]$tk.Text).Trim()
+        if (-not $k) { [void][System.Windows.Forms.MessageBox]::Show('Cal la Private key.', 'EmailJS', 'OK', 'Warning'); return }
+        try { Save-EmailJsClauPrivada $k; $res.Desat = $true } catch {
+            [void][System.Windows.Forms.MessageBox]::Show("No s'ha pogut desar: $($_.Exception.Message)", 'EmailJS', 'OK', 'Error'); return
+        } finally { $k = $null; $tk.Text = '' }
+        $form.Close()
+    }.GetNewClosure())
+    [void](_AddBrandHeader $form 'EmailJS' 'Private key' 56)
+    $form.AcceptButton = $peu.Ok
+    _AjustaFinestraAPantalla $form
+    [void]$form.ShowDialog()
+    $form.Dispose()
+    return [bool]$res.Desat
+}
 
 # _CorreuRepoRoot, les claus d'EmailJS (_CorreuConfig, Test-CorreuLlest) i
 # l'enviament (Send-EmailJs, _EmailJsRespError) viuen a CorreuVia.ps1, amb
@@ -575,10 +611,9 @@ function Send-CorreuPerDocx($docxPath) {
             return
         }
         if (-not $cfg.PrivateKey) {
-            [System.Windows.Forms.MessageBox]::Show(
-                "Falta la Private key d'EmailJS. Crea el fitxer:`n$($cfg.PrivatePath)`n`namb el contingut:`n{ ""private_key"": ""GOCSPX...la teva private key..."" }",
-                'Enviar correu', 'OK', 'Warning') | Out-Null
-            return
+            if (-not (Show-EmailJsClauDialeg)) { return }
+            $cfg = _CorreuConfig
+            if (-not $cfg.PrivateKey) { return }
         }
     }
     $res = _CorreuDestinatariBuit $res.To $res.Bcc @(_CorreuBccOpcions)

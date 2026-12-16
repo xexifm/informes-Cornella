@@ -90,7 +90,7 @@ $RutesOutputDir = Get-LocalSubdir $RepoRoot 'Rutes'
 # La carpeta de l'Excel d'activitats surt del MATEIX lloc que per al programa
 # (Migracio.ps1). Ha d'anar aqui, despres del dot-source, i no amb la resta de
 # valors per defecte de mes amunt.
-$ActivitatsDir  = Get-ActivitatsDirDefault
+$ActivitatsDir  = Get-ActivitatsDirDefault $RepoRoot
 # Servidor de rutes OSRM. Per defecte el servidor public de demostracio
 # (router.project-osrm.org). NOMES s'hi envien coordenades (mai noms ni
 # adreces). Si tens un OSRM propi, posa la seva URL base a config.ps1:

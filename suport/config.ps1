@@ -16,15 +16,19 @@
 # Directori que conte la base de dades d'activitats en format Excel. El
 # fitxer ha de seguir el nom "ExportacioActivitats_AAAAMMDD.xls" (o l'antic
 # "YYYY-MM-DD ACTIVITATS.xls"); els establiments, "ExportacioEstabliments_AAAAMMDD.xls".
-$ActivitatsDir = 'I:\Activitats_Ordenances\Activitats\5.- Nom Cognom\2_Controls Excels'
+# Per defecte es '2_Controls Excels', dos nivells per sobre del clone (el
+# clone viu a <la teva carpeta>\0_Plantilles\informes-Cornella). Si la tens en
+# un altre lloc, posa-la a Configuracio o descomenta:
+#
+# $ActivitatsDir = 'I:\...\2_Controls Excels'
 
 # Carpeta ARREL dels informes ja generats. La fa servir el boto "Actualitzar
 # base d'informes" del menu, que la recorre i escriu
 # local\base-dades-activitats\informes-db.json (ID GIA + data + conclusio per
 # informe, agrupat per activitat). Per defecte es la germana de $ActivitatsDir:
-# ...\5.- Nom Cognom\Informes. Descomenta si la tens en una altra ubicacio:
+# <la teva carpeta>\Informes. Descomenta si la tens en una altra ubicacio:
 #
-# $InformesDir = 'I:\Activitats_Ordenances\Activitats\5.- Nom Cognom\Informes'
+# $InformesDir = 'I:\...\Informes'
 
 # Carpeta on l'eina "Copiar informes" (menu INFORMES) fa una copia de seguretat
 # PLANA (tots els Word a una sola carpeta) dels informes. Sense valor per

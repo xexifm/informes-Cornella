@@ -68,10 +68,15 @@ function Get-CatalegUrls([string]$path) {
 # falla sense dir res, GET: hi ha servidors que no contesten el HEAD.
 function Test-EnllacViu([string]$u) {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.ServicePointManager]::SecurityProtocol } catch { }
+    # Les credencials del Windows, NOMES al proxy de l'Ajuntament. Abans la
+    # peticio portava -UseDefaultCredentials, que les dona a la web de l'enllac
+    # si les demana: un domini caducat d'un enllac del cataleg en podia
+    # recollir el resum (repas de seguretat, desembre 2026).
+    try { [System.Net.WebRequest]::DefaultWebProxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials } catch { }
     $codi = $null; $ok = $false
     foreach ($method in 'Head', 'Get') {
         try {
-            $r = Invoke-WebRequest -Uri $u -Method $method -TimeoutSec 25 -UserAgent $Script:WebUA -UseBasicParsing -MaximumRedirection 5 -UseDefaultCredentials -ErrorAction Stop
+            $r = Invoke-WebRequest -Uri $u -Method $method -TimeoutSec 25 -UserAgent $Script:WebUA -UseBasicParsing -MaximumRedirection 5 -ErrorAction Stop
             $codi = [int]$r.StatusCode; $ok = ($codi -lt 400); break
         } catch {
             $resp = $null; try { $resp = $_.Exception.Response } catch { }
