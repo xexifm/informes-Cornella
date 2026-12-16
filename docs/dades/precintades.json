@@ -1,8 +1,8 @@
 {
-    "GeneratedAt":  "2026-12-15T12:33:24.3879051+01:00",
-    "Font":  "ExportacioActivitats_20261215.xls",
-    "SourceDate":  "2026-12-15",
-    "Comptador":  14,
+    "GeneratedAt":  "2026-12-16T15:39:54.3884277+01:00",
+    "Font":  "ExportacioActivitats_20261216.xls",
+    "SourceDate":  "2026-12-16",
+    "Comptador":  13,
     "Activitats":  [
                        {
                            "id":  "1438",
@@ -31,13 +31,6 @@
                            "adreca":  "C VISTALEGRE 40",
                            "lat":  41.36217355577017,
                            "lon":  2.0753598414585244
-                       },
-                       {
-                           "id":  "641",
-                           "activitat":  "TALLER MECÀNIC",
-                           "adreca":  "C ISCLE SOLER 1",
-                           "lat":  41.365291850274843,
-                           "lon":  2.0760304512808609
                        },
                        {
                            "id":  "467",
