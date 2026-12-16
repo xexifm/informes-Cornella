@@ -135,7 +135,12 @@ function ConvertTo-Mapa($o) {
 # mica imbricada, i val mes haver-hi pensat.
 #
 # Crea la carpeta de desti si cal, que abans repetia cada _Save* pel seu compte.
-function Write-JsonFile([string]$Path, $Object, [int]$Depth) {
+# Sense $Depth, 5. Abans quedava a 0, i a PowerShell 5.1 ConvertTo-Json -Depth 0
+# PETA ("el argumento (0) es menor que el intervalo minimo permitido de 1"): la
+# Private key d'EmailJS no es podia desar (desembre 2026). A pwsh 7, el de les
+# proves, -Depth 0 si que s'accepta: per aixo el guard mira la font.
+function Write-JsonFile([string]$Path, $Object, [int]$Depth = 5) {
+    if ($Depth -lt 1) { $Depth = 5 }
     Write-JsonText $Path ($Object | ConvertTo-Json -Depth $Depth)
 }
 

@@ -33,6 +33,11 @@ try {
     Write-JsonFile (_EmailJsClauPath) ([pscustomobject]@{ private_key_xifrada = (Protect-TextUsuari 'x' 'Drive') })
     AssertEq (Get-EmailJsClauPrivada) '' 'EmailJS: una clau que no es desxifra -> buida (el programa la torna a demanar)'
 
+    # Write-JsonFile sense profunditat (com el desat de la clau): a PowerShell 5.1
+    # -Depth 0 petava. A pwsh 7 no, o sigui que el guard mira la font.
+    $secJs = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'Json.ps1')
+    Assert ($secJs -match 'function Write-JsonFile\(\[string\]\$Path, \$Object, \[int\]\$Depth = [1-9]\d*\)' -and $secJs -match 'if \(\$Depth -lt 1\) \{ \$Depth = ') 'Write-JsonFile: sense profunditat no passa mai -Depth 0 (PowerShell 5.1 hi peta)'
+
     Write-Host "`n--- Secrets: les credencials del Drive ---"
     Assert (-not (Test-DriveApiConfigured)) 'Drive: sense fitxer -> no configurat'
     $secDp = Get-DriveCredPath
