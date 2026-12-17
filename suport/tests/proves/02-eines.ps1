@@ -584,13 +584,6 @@ try {
     $eApagat = _CopiaInformesEstat
     AssertEq ([datetime]$eApagat['copiat_el']) ([datetime]'2026-09-01T10:00:00') 'estat: apagar-lo tampoc no toca la data'
 
-    # Des de quina data es miren els fitxers.
-    $eD = _CopiaInformesEstat
-    AssertEq (_CopiaInformesDesDe $eD 'D:\Copia') ([datetime]'2026-09-01T10:00:00').ToUniversalTime() '_CopiaInformesDesDe: la data de l''ultima copia al MATEIX desti'
-    AssertEq (_CopiaInformesDesDe $eD 'D:\Altra') ([datetime]::MinValue) '_CopiaInformesDesDe: si el desti ha canviat, es torna a mirar TOT'
-    AssertEq (_CopiaInformesDesDe @{ desti = 'D:\Copia'; copiat_el = '' } 'D:\Copia') ([datetime]::MinValue) '_CopiaInformesDesDe: sense data, tot'
-    AssertEq (_CopiaInformesDesDe @{ desti = 'D:\Copia'; copiat_el = 'no es una data' } 'D:\Copia') ([datetime]::MinValue) '_CopiaInformesDesDe: data il-legible, tot'
-
     # La tria: nomes els modificats DESPRES i que no siguin ja al desti.
     $desti = Join-Path $copiaDir 'desti'
     [void](New-Item -ItemType Directory -Path $desti -Force)
@@ -606,18 +599,26 @@ try {
     $fVell = & $mkF '2026-09-01_Req_V.docx' ([datetime]'2026-08-01T00:00:00Z')
     $fNou  = & $mkF '2026-09-02_Req_N.docx' ([datetime]'2026-09-05T00:00:00Z')
     $fJa   = & $mkF '2026-09-03_Req_A.docx' ([datetime]'2026-09-05T00:00:00Z')
-    $tria = _CopiaInformesTria @($fVell, $fNou, $fJa) ([datetime]'2026-09-02T00:00:00Z') $desti
-    AssertEq @($tria.ToCopy).Count 1 '_CopiaInformesTria: nomes el modificat despres i que no hi es'
-    AssertEq ([string]@($tria.ToCopy)[0].Name) '2026-09-02_Req_N.docx' '_CopiaInformesTria: ...i es el que toca'
-    AssertEq ([int]$tria.Skipped) 1 '_CopiaInformesTria: el que ja hi era compta com a omes'
+    # El de l'usuari (desembre 2026): "2026-12-14_Llic_Req1_GIA 1567" no es
+    # copiava. Un informe MOGUT a la carpeta de l'activitat conserva la data de
+    # quan es va generar, i si era d'abans de l'ultima copia no es copiava mai.
+    # Ara es copia tot el que no es al desti, sigui de quan sigui ($fVell).
+    $fLlic = & $mkF '2026-12-14_Llic_Req1_GIA 1567.docx' ([datetime]'2026-01-01T00:00:00Z')
+    $sub = Join-Path $copiaDir 'GIA 2'; [void](New-Item -ItemType Directory -Path $sub -Force)
+    $pDup = Join-Path $sub '2026-09-02_Req_N.docx'; Set-Content -LiteralPath $pDup -Value 'y'
+    $tria = _CopiaInformesTria @($fVell, $fNou, $fJa, $fLlic, (Get-Item -LiteralPath $pDup)) $desti
+    AssertEq (@($tria.ToCopy | ForEach-Object { $_.Name }) -join ',') '2026-09-01_Req_V.docx,2026-09-02_Req_N.docx,2026-12-14_Llic_Req1_GIA 1567.docx' '_CopiaInformesTria: tot el que no es al desti, TAMBE el que te una data de modificacio vella (un informe mogut)'
+    AssertEq ([int]$tria.Skipped) 2 '_CopiaInformesTria: el que ja hi era, i el mateix nom d''una altra carpeta, compten com a omesos'
+    AssertEq (@((_CopiaInformesTria @($fNou) (Join-Path $copiaDir 'no-hi-es')).ToCopy).Count) 1 '_CopiaInformesTria: si el desti encara no existeix, ho copia tot'
+    $tria = _CopiaInformesTria @($fVell, $fNou, $fJa) $desti
 
     # La copia de debo (la que comparteixen el manual i l'automatic).
     $resC = _CopiaInformesCopia @($tria.ToCopy) $desti $null
-    AssertEq ([int]$resC.Copied) 1 '_CopiaInformesCopia: copia el que se li dona'
+    AssertEq ([int]$resC.Copied) 2 '_CopiaInformesCopia: copia el que se li dona'
     AssertEq ([int]$resC.Errors) 0 '_CopiaInformesCopia: sense errors'
     Assert (Test-Path -LiteralPath (Join-Path $desti '2026-09-02_Req_N.docx')) '_CopiaInformesCopia: el fitxer es al desti'
     # I el callback pot aturar-la (es el boto Cancel.lar del mode manual).
-    $resX = _CopiaInformesCopia @($fVell, $fNou) $desti { param($fets, $total, $cop, $err) return $false }
+    $resX = _CopiaInformesCopia @($fLlic, $fNou) $desti { param($fets, $total, $cop, $err) return $false }
     AssertEq ([bool]$resX.Cancelled) $true '_CopiaInformesCopia: el callback pot cancel-lar'
     AssertEq ([int]$resX.Copied) 1 '_CopiaInformesCopia: ...i s''atura al primer'
 } finally {

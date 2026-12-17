@@ -1349,10 +1349,20 @@ cada vegada «s'està actualitzant sola ara mateix».
   `$CopiaInformesDir` (nova carpeta configurable, vegeu Configuració). **Només
   copia INFORMES**: `.doc`/`.docx` (ignora `~$…`) **amb data al principi del
   nom** (`_ParseDataInformeFromName`, el mateix criteri que "Actualitzar base");
-  qualsevol altre Word NO es copia. Guarda `copia-informes-state.json`
-  (`copiat_el`, mateix patró que `actualitzat_el`) i només mira els fitxers
-  modificats després de l'última còpia; si el nom ja és al destí NO el recopia;
-  **mai** esborra res del destí; si el destí desat canvia, fa còpia completa.
+  qualsevol altre Word NO es copia. **Copia tot informe que no sigui al destí
+  (pel nom), sigui de quan sigui**: si el nom ja hi és NO el recopia; **mai**
+  esborra res del destí. Guarda `copia-informes-state.json` (`copiat_el`, la
+  data verda del menú).
+  - **Abans (fins al desembre de 2026) només mirava els modificats després de
+    l'última còpia, i se'n perdien.** L'usuari: «no m'està copiant alguns
+    informes. Per exemple un que es diu "2026-12-14_Llic_Req1_GIA 1567"». Els
+    informes es generen a `local\Informes` i l'usuari els **mou** a la carpeta
+    de l'activitat: moure'ls conserva la data de modificació (la de quan es van
+    generar), i si entremig hi havia hagut una còpia ja no es copiaven mai.
+    Ara `_CopiaInformesTria` llista el destí un cop (un `HashSet` de noms, no un
+    `Test-Path` per fitxer, que a la xarxa és lent) i copia el que hi falta; la
+    primera passada recupera els que s'havien perdut. Si l'usuari esborra un
+    informe del destí, la propera passada el torna a copiar.
   Mostra una **finestra de progrés amb botó Cancel·lar** i **confirma abans de
   copiar** (amb el nombre d'informes) — mai comença "a cegues". Si es cancel·la,
   NO desa `copiat_el` (la propera vegada torna a comprovar el que faltava).

@@ -21,8 +21,9 @@
 #    AMB DATA AL PRINCIPI DEL NOM (AAAA-MM-DD, AA_MM_DD, etc.) — mateix criteri
 #    que "Actualitzar base" (_ParseDataInformeFromName). Qualsevol altre Word
 #    (plantilles, esborranys, documents diversos) NO es copia;
-#  - guarda la data de l'última còpia (copia-informes-state.json) i només mira
-#    els fitxers modificats DESPRÉS;
+#  - es copia tot informe que NO sigui al destí (pel NOM), sigui de quan sigui
+#    (desembre 2026: vegeu _CopiaInformesTria; abans només es miraven els
+#    modificats després de l'última còpia i se'n perdien);
 #  - si el fitxer ja és al destí (mateix nom), NO es torna a copiar;
 #  - MAI esborra res del destí (còpia additiva).
 #
@@ -95,17 +96,6 @@ function _CopiaInformesPrepara {
     return @{ Ok = $true; Icona = 'Information'; Error = '' }
 }
 
-# Des de quina data (UTC) mirem els fitxers: només els modificats DESPRÉS de
-# l'última còpia. Si el destí desat NO és el d'ara, es torna a mirar TOT
-# ([datetime]::MinValue): la carpeta nova no té res a dins. Funció PURA.
-function _CopiaInformesDesDe($est, [string]$desti) {
-    if ($null -eq $est) { return [datetime]::MinValue }
-    if ([string]$est['desti'] -ne [string]$desti) { return [datetime]::MinValue }
-    $t = [string]$est['copiat_el']
-    if ([string]::IsNullOrWhiteSpace($t)) { return [datetime]::MinValue }
-    try { return ([datetime]::Parse($t)).ToUniversalTime() } catch { return [datetime]::MinValue }
-}
-
 # Enumera els INFORMES de $InformesDir. Retorna @{ Files; Cancelled }.
 #
 # $onProgres (opcional) es crida cada 200 fitxers explorats amb
@@ -138,16 +128,28 @@ function _CopiaInformesCerca($onProgres) {
     return @{ Files = $files; Cancelled = $stop }
 }
 
-# Quins cal copiar de veritat: els modificats després de l'última còpia i que
-# encara no siguin al destí (mai recopiem ni esborrem).
-# Retorna @{ ToCopy; Skipped }.
-function _CopiaInformesTria($files, [datetime]$desDe, [string]$desti) {
+# Quins cal copiar de veritat: TOTS els que encara no siguin al destí (mai
+# recopiem ni esborrem). Retorna @{ ToCopy; Skipped }.
+#
+# PEL NOM, NO PER LA DATA (desembre 2026). Abans només es miraven els fitxers
+# modificats DESPRÉS de l'última còpia, i se'n perdien: l'informe es genera a
+# la carpeta de sortida (local\Informes) i l'usuari el MOU després a la
+# carpeta de l'activitat. Moure'l (o copiar-lo amb l'Explorador) conserva la
+# data de modificació, que és la de quan es va generar: si entremig hi havia
+# hagut una còpia, quedava "més vell" que la còpia i no es copiava MAI. Va
+# passar amb "2026-12-14_Llic_Req1_GIA 1567". Ara es mira el destí UN cop (un
+# sol llistat, no un Test-Path per fitxer, que a la xarxa és lent) i es copia
+# tot el que no hi és, sigui de quan sigui; així també es recuperen els que
+# s'havien perdut. Un mateix nom a dues carpetes es copia una sola vegada.
+function _CopiaInformesTria($files, [string]$desti) {
     $toCopy = New-Object System.Collections.ArrayList
     $skipped = 0
+    $hiSon = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    if (-not [string]::IsNullOrWhiteSpace($desti) -and (Test-Path -LiteralPath $desti)) {
+        foreach ($d in @(Get-ChildItem -LiteralPath $desti -File -ErrorAction SilentlyContinue)) { [void]$hiSon.Add($d.Name) }
+    }
     foreach ($f in @($files)) {
-        if ($f.LastWriteTimeUtc -le $desDe) { continue }
-        $dest = [System.IO.Path]::Combine($desti, $f.Name)
-        if (Test-Path -LiteralPath $dest) { $skipped++; continue }
+        if (-not $hiSon.Add([string]$f.Name)) { $skipped++; continue }
         [void]$toCopy.Add($f)
     }
     return @{ ToCopy = $toCopy; Skipped = $skipped }
@@ -182,9 +184,6 @@ function Invoke-CopiarInformes {
         [System.Windows.Forms.MessageBox]::Show([string]$prep.Error, 'Copiar informes', 'OK', [string]$prep.Icona) | Out-Null
         return
     }
-
-    $est   = _CopiaInformesEstat
-    $desDe = _CopiaInformesDesDe $est $CopiaInformesDir
 
     # ---- Finestra de progrés amb CANCEL·LAR --------------------------------
     # Running: mentre és cert, la X de la finestra es tracta com a "cancel·lar"
@@ -247,7 +246,7 @@ function Invoke-CopiarInformes {
             # 2. Quins cal copiar de veritat.
             $lbl.Text = "Preparant la llista d'informes a copiar..."
             [System.Windows.Forms.Application]::DoEvents()
-            $tria = _CopiaInformesTria $cerca.Files $desDe $CopiaInformesDir
+            $tria = _CopiaInformesTria $cerca.Files $CopiaInformesDir
             $skipped = [int]$tria.Skipped
             $toCopy = @($tria.ToCopy)
 
@@ -364,10 +363,8 @@ function Invoke-CopiarInformesAuto {
         return @{ Ok = $false; Copiats = 0; Omesos = 0; Errors = 0; Trobats = 0; Motiu = [string]$prep.Error }
     }
 
-    $est   = _CopiaInformesEstat
-    $desDe = _CopiaInformesDesDe $est $CopiaInformesDir
     $cerca = _CopiaInformesCerca $null
-    $tria  = _CopiaInformesTria $cerca.Files $desDe $CopiaInformesDir
+    $tria  = _CopiaInformesTria $cerca.Files $CopiaInformesDir
     $toCopy = @($tria.ToCopy)
     $res = _CopiaInformesCopia $toCopy $CopiaInformesDir $null
 
