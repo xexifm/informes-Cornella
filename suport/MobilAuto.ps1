@@ -42,7 +42,7 @@ function _MobilHiHaPaquets {
     return $false
 }
 
-$res = [ordered]@{ ok = 0; err = 0; pending = 0; correus = 0; correusErr = 0; correusPend = 0; avisCorreu = '' }
+$res = [ordered]@{ ok = 0; err = 0; pending = 0; esperen = 0; correus = 0; correusErr = 0; correusPend = 0; avisCorreu = '' }
 $mtx = $null; $tinc = $false
 try {
     $mtx = New-Object System.Threading.Mutex($false, 'Global\InformesCornella.MobilAuto')
@@ -55,7 +55,7 @@ try {
         try {
             & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path (Join-Path $ScriptRoot 'mobil') 'Vigilant.ps1') -ResultFile $tmp | Out-Null
             $v = Read-JsonFile $tmp
-            if ($null -ne $v) { $res.ok = [int]$v.ok; $res.err = [int]$v.err; $res.pending = [int]$v.pending }
+            if ($null -ne $v) { $res.ok = [int]$v.ok; $res.err = [int]$v.err; $res.pending = [int]$v.pending; $res.esperen = [int]$v.esperen }
         } finally { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
     }
 
@@ -68,13 +68,14 @@ try {
     # L'estat per a la rajola (el segell i, en A, l'avis dels informes fets).
     $canvis = @{ mode = $(if ($Manual) { 'manual' } else { 'auto' }) }
     if ($Manual -or $res.pending -gt 0 -or $res.correusPend -gt 0) { $canvis['revisat_el'] = (Get-Date).ToString('o') }
-    if (-not $Manual -and $res.pending -gt 0) {
+    # (Els que fallen o surten incomplets ja hi han deixat el seu avis: Add-MobilAvis.)
+    if (-not $Manual -and $res.ok -gt 0) {
         $ant = [string](Get-MobilEstat)['avis_informes']
-        $nou = ("Informes generats: " + $res.ok + $(if ($res.err -gt 0) { " (errors: " + $res.err + ")" } else { '' }))
+        $nou = ("Informes generats: " + $res.ok)
         $canvis['avis_informes'] = $(if ($ant) { $ant + "`n" + $nou } else { $nou })
     }
     if ($Manual -or $res.pending -gt 0 -or $res.correusPend -gt 0) { [void](Save-MobilEstat $canvis) }
-    if ($res.pending -gt 0) { _CorreuCuaLog ("Informes del mobil: " + $res.ok + " fets, " + $res.err + " errors.") }
+    if ($res.pending -gt 0) { _CorreuCuaLog ("Informes del mobil: " + $res.ok + " fets, " + $res.err + " errors, " + $res.esperen + " es tornaran a provar.") }
     $code = $(if ($res.err -gt 0 -or $res.correusErr -gt 0) { 1 } else { 0 })
 } catch {
     _CorreuCuaLog ("ERROR no controlat: " + $_.Exception.Message)

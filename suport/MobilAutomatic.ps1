@@ -24,15 +24,7 @@
 
 $Script:MobilAutoMinuts = 5
 $Script:MobilAuto = @{ UltimaVolta = [datetime]::MinValue }
-$Script:MobilEstatPlantilla = [ordered]@{ auto = $true; mode = ''; revisat_el = ''; avis_informes = '' }
-
-function _MobilStatePath {
-    if ([string]::IsNullOrWhiteSpace($LocalActivitatsDir)) { return '' }
-    return [string](Join-Path $LocalActivitatsDir 'mobil-state.json')
-}
-function Get-MobilEstat { return (Read-EstatAuto (_MobilStatePath) $Script:MobilEstatPlantilla) }
-function Save-MobilEstat($canvis) { return (Save-EstatAuto (_MobilStatePath) $canvis $Script:MobilEstatPlantilla) }
-
+# L'estat (l'interruptor, l'avis) es a MobilCua.ps1: hi escriu tambe la passada.
 function _MobilAutoActiu { return [bool](Get-MobilEstat)['auto'] }
 function _MobilAutoDesaActiu([bool]$on) {
     if ($on) { $Script:MobilAuto.UltimaVolta = [datetime]::MinValue }
@@ -85,10 +77,12 @@ function _MobilResumText($r) {
     $pend = [int]$r.pending; $cp = [int]$r.correusPend
     if ($pend -eq 0 -and $cp -eq 0) { return ("No hi havia res pendent del m" + [char]0x00F2 + "bil.") }
     if ($pend -gt 0) { [void]$l.Add("Informes generats: " + [int]$r.ok + $(if ([int]$r.err -gt 0) { " (errors: " + [int]$r.err + ")" } else { '' })) }
+    if ([int]$r.esperen -gt 0) { [void]$l.Add("Informes que no s'han pogut fer ara i es tornaran a provar: " + [int]$r.esperen) }
     if ($cp -gt 0) {
         [void]$l.Add("Correus enviats: " + [int]$r.correus + $(if ([int]$r.correusErr -gt 0) { " (errors: " + [int]$r.correusErr + ")" } else { '' }))
         if ([string]$r.avisCorreu -eq 'clau') { [void]$l.Add("Els correus esperen: falta la Private key d'EmailJS en aquest PC.") }
         elseif ([string]$r.avisCorreu -eq 'enviament') { [void]$l.Add("Algun correu no ha sortit: es tornar" + [char]0x00E0 + " a provar sol.") }
+        elseif ([string]$r.avisCorreu -eq 'dolent') { [void]$l.Add("Algun correu no es pot enviar i no es tornar" + [char]0x00E0 + " a provar.") }
     }
     return ($l -join "`n")
 }
@@ -98,7 +92,7 @@ function Show-MobilAvisSiCal {
     $t = [string](Get-MobilEstat)['avis_informes']
     if ([string]::IsNullOrWhiteSpace($t)) { return }
     [void](Save-MobilEstat @{ avis_informes = '' })
-    [void][System.Windows.Forms.MessageBox]::Show(("Han arribat informes del m" + [char]0x00F2 + "bil i ja s'han fet:`n`n" + $t), ('Revisar m' + [char]0x00F2 + 'bil'), 'OK', 'Information')
+    [void][System.Windows.Forms.MessageBox]::Show(("Informes que han arribat del m" + [char]0x00F2 + "bil:`n`n" + $t), ('Revisar m' + [char]0x00F2 + 'bil'), 'OK', 'Information')
 }
 
 # ----------------------------------------------------------------------------

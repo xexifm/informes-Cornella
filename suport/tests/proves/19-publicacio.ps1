@@ -27,7 +27,7 @@ AssertEq @(Get-PubDadesPersonals '{"t":"Llei 20/2009, art. 59.1.d; 41.3567891, 2
 AssertEq @(Get-PubDadesPersonals 'escriu a nom.cognom@exemple.cat o a algu@example.com').Count 0 'contingut: els correus d''exemple no compten'
 Assert ((@(Get-PubDadesPersonals 'cco: algu@aj-cornella.cat') -join '') -match 'correu') 'contingut: un correu de debo, si'
 Assert ((@(Get-PubDadesPersonals 'tel. 612 34 56 78') -join '') -match 'telefon') 'contingut: un mobil amb espais'
-Assert ((@(Get-PubDadesPersonals 'tel: 933770212.') -join '') -match 'telefon') 'contingut: un fix enganxat'
+Assert ((@(Get-PubDadesPersonals 'tel: 933771234.') -join '') -match 'telefon') 'contingut: un fix enganxat'
 Assert ((@(Get-PubDadesPersonals 'DNI 12345678Z') -join '') -match 'DNI') 'contingut: un DNI'
 Assert ((@(Get-PubDadesPersonals 'NIE X1234567L') -join '') -match 'DNI') 'contingut: un NIE'
 AssertEq @(Get-PubDadesPersonals '"lat": 41.369876543, "id": 1234567890123').Count 0 'contingut: el tros d''un numero mes llarg no es un telefon'
@@ -153,7 +153,8 @@ Assert ($Script:ScriptsSegonPla -contains 'PublicacioAuto.ps1') 'Aturar: la publ
 $pubHist = ([System.IO.File]::ReadAllText((Join-Path $pubSup 'historial.txt'))).Trim()
 Assert ($pubHist -match '^\d+$') 'historial.txt: un numero i prou (el .bat el compara tal qual)'
 Assert ($pubBatCodi -match "git show HEAD:suport/historial\.txt" -and $pubBatCodi -match "git show origin/main:suport/historial\.txt") 'Actualitzar.bat: compara el numero del clone i el del GitHub'
-Assert ($pubBatCodi -match '(?s)if "!REESCRIT!"=="1" \((?:(?!git pull).)*?git reset --hard origin/main\s*\) else \(.*?git pull --rebase origin main') 'Actualitzar.bat: historial reescrit -> reset sense pull; si no, el pull de sempre'
+Assert ($pubBatCodi -match '(?s)if "!REESCRIT!"=="1" \((?:(?!git pull).)*?git reset --hard origin/main\s*(?:echo[^\r\n]*\s*)*\) else \(.*?git pull --rebase origin main') 'Actualitzar.bat: historial reescrit -> reset sense pull; si no, el pull de sempre'
+Assert ($pubBatCodi -match '(?s)git pull --rebase origin main.*?git reset --hard origin/main\s*set "PROTEGITS_CANVIATS=1"') 'Actualitzar.bat: si el pull no acaba, els catalegs committejats sense pujar es tornen a aplicar'
 Assert ($pubBatCodi.IndexOf('REESCRIT') -lt $pubBatCodi.IndexOf('git pull --rebase')) 'Actualitzar.bat: es mira ABANS del pull'
 Assert ($pubBatCodi -match '(?s)ComprovaPublicacio\.ps1.{0,200}PUBLICABLE=0.{0,200}"%PUBLICABLE%"=="1" \(\s*echo Pujant[^\n]*\n\s*git push origin main') 'Actualitzar.bat: el push nomes si ComprovaPublicacio.ps1 ho deixa'
 Assert ((Get-Content -LiteralPath (Join-Path $pubSup 'PublicacioAuto.ps1') -Raw).Contains('Invoke-PublicacioPassada')) 'PublicacioAuto.ps1: fa la passada'

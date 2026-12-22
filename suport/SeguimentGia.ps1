@@ -920,7 +920,7 @@ function _SgExportar([string]$mode, $seleccio) {
 # SeguimentGiaAutomatic.ps1).
 # ultim_*: el PDF de l'ultim llistat i el que en deia el resum, per al correu
 # de PROVA (abans hi sortia "(n)" a cada llistat i "(Excel d'activitats)").
-$Script:SgEstatPlantilla = [ordered]@{ auto = $false; auto_el = ''; mode = ''; enviat_el = ''; ultim_pdf = ''; ultim_resum = ''; ultim_origen = '' }
+$Script:SgEstatPlantilla = Add-AutoReintentClaus ([ordered]@{ auto = $false; auto_el = ''; mode = ''; enviat_el = ''; ultim_pdf = ''; ultim_resum = ''; ultim_origen = '' })
 
 # El resum (pestanya -> activitats) en text per a l'estat, i al reves. Una
 # linia "NOM=n" per pestanya, en ordre. PURES.

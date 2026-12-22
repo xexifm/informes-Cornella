@@ -701,8 +701,14 @@ function _ApplySeguimentTransform {
         # "l'ultima pendent"). NOMES aquestes: la negreta d'una anotacio resolta
         # no es la marca del programa sino una paraula que l'usuari ha volgut
         # destacar, i abans aquest pas se la menjava.
+        # Si el punt SEGUEIX pendent i no s'hi ha escrit res de nou, l'ultima
+        # anotacio encara es la que val: es queda en negreta. Fins al desembre
+        # de 2026 es des-negretava igual i a la ronda seguent el punt sortia
+        # com a RESOLT.
+        $senseRes = ((-not [bool]$dec.Resolved) -and [string]::IsNullOrWhiteSpace([string]$dec.NewComment))
         foreach ($a in $req.Annotations) {
             if (-not [bool]$a.Pendent) { continue }
+            if ($senseRes) { continue }
             $annNode = $bodyParas[$a.ParaIndex - 1]
             if ($null -ne $annNode) { _SetParagraphBoldXml $xmlInfo $annNode $false }
         }
@@ -710,6 +716,8 @@ function _ApplySeguimentTransform {
         $wasResolved = [bool]$req.WasResolved
         $nowResolved = [bool]$dec.Resolved
         $comment     = [string]$dec.NewComment
+        # Estava resolt, ara no, i no diu res: sense cap linia es quedaria com a resolt.
+        if ($senseRes -and $wasResolved) { $comment = $Script:SeguimentPhraseNoResolt }
 
         # Si ja estava resolt I segueix resolt -> NO cal reescriure res (evita
         # "S'aporta." repetit en rondes posteriors).

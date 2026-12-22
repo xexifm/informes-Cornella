@@ -62,7 +62,11 @@ try {
     AssertEq $cmR.Errors 1 'passada: el trencat compta com a error'
     AssertEq (@($cmSt.Enviats) -join ' ') 'u@exemple.cat v@exemple.cat' 'passada: a qui toca'
     AssertEq (@($cmSt.Mous) -join ' ') '2 3 4' 'passada: els enviats i el trencat van a Processats (el trencat no es reintenta en bucle); el paquet no es toca'
-    AssertEq $cmR.Avis '' 'passada: tot be, cap avis'
+    AssertEq $cmR.Avis 'dolent' 'passada: un correu que no es tornara a provar -> avis'
+    Assert ((_CorreuCuaAvisText (Get-CorreuCuaEstat)) -match 'NO s.ha enviat') 'passada: ...i el programa ho dira'
+    Reset-CorreuCuaAvis
+    $cmSt = _CmFns @($cmFitxers | Where-Object { $_.Id -ne '3' }) $cmCfg { }
+    AssertEq (Invoke-CorreuCuaPassada $cmSt.Fns).Avis '' 'passada: tot be, cap avis'
     AssertEq ([string](Get-CorreuCuaEstat)['avis']) '' 'passada: l estat queda sense avis'
 
     $cmSt = _CmFns $cmFitxers @{ PublicKey = 'p'; ServiceId = 's'; TemplateId = 't'; PrivateKey = '' } { }

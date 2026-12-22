@@ -45,13 +45,39 @@
 function Read-JsonFile([string]$Path) {
     if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
     if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    $llegit = $false
     try {
-        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
-        if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
-        return ($raw | ConvertFrom-Json)
+        $raw = Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop
+        $llegit = $true
+        $obj = $null
+        if (-not [string]::IsNullOrWhiteSpace($raw)) { $obj = $raw | ConvertFrom-Json -ErrorAction Stop }
+        $Script:JsonNoLlegits.Remove($Path)
+        return $obj
     } catch {
+        $Script:JsonNoLlegits[$Path] = $(if ($llegit) { 'malmes' } else { 'lectura' })
         return $null
     }
+}
+
+# UNA LECTURA QUE HA FALLAT NO POT ACABAR EN UN FITXER BUIDAT (desembre 2026).
+# Molts magatzems petits es llegeixen amb Read-JsonFile ("sense fitxer, buit"),
+# hi afegeixen una cosa i ho desen tot: si la lectura havia fallat, el que es
+# desava era NOMES la cosa nova i la resta es perdia sense cap avis. Read-JsonFile
+# apunta aqui el que no ha pogut llegir i Write-JsonText ho mira abans d'escriure:
+#   'lectura'  no s'hi ha pogut accedir (la unitat de xarxa, un fitxer obert):
+#              NO s'escriu, es diu. Es torna a poder quan una lectura va be.
+#   'malmes'   s'ha llegit pero no es un JSON: es guarda a part com a
+#              <nom>.malmes-AAAAMMDD-HHMMSS i despres s'escriu.
+$Script:JsonNoLlegits = @{}
+function _JsonAbansDeDesar([string]$Path) {
+    if (-not $Script:JsonNoLlegits.ContainsKey($Path)) { return }
+    if (Test-Path -LiteralPath $Path) {
+        if ($Script:JsonNoLlegits[$Path] -eq 'lectura') {
+            throw ("Abans no s'ha pogut llegir " + $Path + ": no s'hi desa res, per no perdre el que hi ha. Torna a obrir la pantalla i prova-ho un altre cop.")
+        }
+        Copy-Item -LiteralPath $Path -Destination ($Path + '.malmes-' + (Get-Date).ToString('yyyyMMdd-HHmmss')) -Force -ErrorAction Stop
+    }
+    $Script:JsonNoLlegits.Remove($Path)
 }
 
 # LES BASES (informes-db.json, contactes-db.json): llegir-les O PARAR.
@@ -63,7 +89,13 @@ function Read-JsonFile([string]$Path) {
 # NOMES si el fitxer no existeix; si hi es i no es pot llegir (tres intents),
 # LLANCA, i qui crida no escriu res.
 function Read-JsonFileStrict([string]$Path) {
-    if ([string]::IsNullOrWhiteSpace($Path) -or -not (Test-Path -LiteralPath $Path)) { return $null }
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $null }
+    if (-not (Test-Path -LiteralPath $Path)) {
+        # Amb la unitat de xarxa caiguda TAMPOC existeix: no es "encara no n'hi ha".
+        $arrel = [System.IO.Path]::GetPathRoot($Path)
+        if ($arrel -and -not (Test-Path -LiteralPath $arrel)) { throw ("No s'ha pogut accedir a " + $arrel + " (" + $Path + ')') }
+        return $null
+    }
     $err = ''
     for ($i = 0; $i -lt 3; $i++) {
         try {
@@ -151,6 +183,7 @@ function Write-JsonFile([string]$Path, $Object, [int]$Depth = 5) {
 # cadena. Aquesta es la funcio que fa la feina; Write-JsonFile nomes serialitza
 # i delega, de manera que l'encoding i l'atomicitat son els mateixos per a tots.
 function Write-JsonText([string]$Path, [string]$Json) {
+    _JsonAbansDeDesar $Path
     $dir = Split-Path -Parent $Path
     if (-not [string]::IsNullOrWhiteSpace($dir) -and -not (Test-Path -LiteralPath $dir)) {
         New-Item -ItemType Directory -Path $dir -Force | Out-Null
@@ -164,7 +197,13 @@ function Write-JsonText([string]$Path, [string]$Json) {
     # sigui que en migrar-ho tot aqui els fitxers el perdien i el git els marcava
     # amb "\ No newline at end of file" a cada diff. Un fitxer de text acaba amb
     # un salt de linia.
-    $tmp = $Path + '.tmp'
-    [System.IO.File]::WriteAllText($tmp, ($Json + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
-    Move-Item -LiteralPath $tmp -Destination $Path -Force
+    # Amb el numero de proces: el programa i un automatic poden desar alhora.
+    $tmp = $Path + '.' + $PID + '.tmp'
+    try {
+        [System.IO.File]::WriteAllText($tmp, ($Json + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+        Move-Item -LiteralPath $tmp -Destination $Path -Force -ErrorAction Stop
+    } catch {
+        Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+        throw
+    }
 }

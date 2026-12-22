@@ -541,7 +541,7 @@ function _ReadPlaVerificacio($latest = $null) {
 function _ReadPvInformes {
     $p = Get-InformesDbPath
     if (-not $p -or -not (Test-Path -LiteralPath $p)) { return $null }
-    try { return (_PvInformesPerGia (Read-JsonFile $p)) } catch { return $null }
+    try { return (_PvInformesPerGia (Read-JsonFileStrict $p)) } catch { return $null }
 }
 
 # Els informes per GIA (_PvInformesPerGia: GIA -> llista de @{ Data; Breu;
@@ -596,7 +596,10 @@ function Get-PvResultat {
     $tF = ConvertTo-TaulaDesada $res.Files
     $tC = ConvertTo-TaulaDesada @(,$res.Col)
     $tI = if ($null -ne $inf) { _PvInformesATaula $inf } else { $null }
-    if ($null -ne $tF -and $null -ne $tC -and ($null -eq $inf -or $null -ne $tI)) {
+    # La base d'informes hi es pero no s'ha pogut llegir: es mostra sense, pero
+    # NO es desa (si no, sortiria sense fins que canvies l'Excel).
+    $infFallat = ($null -eq $inf -and (Test-Path -LiteralPath (Get-InformesDbPath)))
+    if (-not $infFallat -and $null -ne $tF -and $null -ne $tC -and ($null -eq $inf -or $null -ne $tI)) {
         Save-ResultatDesat 'pla-verificacio' $clau ([ordered]@{ files = $tF; col = $tC; teInformes = ($null -ne $inf); informes = $tI; file = [string]$res.File }) $Script:PvResultatVersio 5
     }
     return @{ Ok = $true; Error = ''; Files = $res.Files; Col = $res.Col; File = [string]$res.File; Informes = $inf }

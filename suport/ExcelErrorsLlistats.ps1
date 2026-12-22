@@ -311,7 +311,7 @@ function Send-ExcelErrorsCorreu($gen, [bool]$silenci, $ccoTriades = @()) {
 # L'estat de l'automatic (l'interruptor i qui va fer l'ultim enviament). Es aqui
 # i no a ExcelErrorsAutomatic.ps1 perque l'enviament (tambe el del boto) hi
 # apunta qui l'ha fet: si no, els dos fitxers dependrien l'un de l'altre.
-$Script:ExEstatPlantilla = [ordered]@{ auto = $false; auto_el = ''; mode = ''; enviat_el = '' }
+$Script:ExEstatPlantilla = Add-AutoReintentClaus ([ordered]@{ auto = $false; auto_el = ''; mode = ''; enviat_el = '' })
 function _ExAutoStatePath {
     if ([string]::IsNullOrWhiteSpace($LocalActivitatsDir)) { return '' }
     return [string](Join-Path $LocalActivitatsDir 'excel-errors-auto.json')

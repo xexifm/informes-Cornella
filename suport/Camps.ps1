@@ -337,7 +337,8 @@ function _RichTextOfBodyLines($bodyLines) {
 }
 
 # Separa el text d'una linia dels URLs que pugui contenir. Retorna:
-#   @{ Text = '<tot el que hi ha abans del primer URL>'; Urls = @(url1, url2...) }
+#   @{ Text = '<el text de la linia, sense els URLs>'; Urls = @(url1, url2...) }
+# El text de DARRERE d'un URL tambe hi va (fins al desembre de 2026 es perdia).
 #
 # Hi ha dues fonts d'URLs reconegudes:
 #   1. Prefix intern '[[URL]] ': l'ha posat el lector del cataleg quan el paragraf
@@ -358,8 +359,11 @@ function _SplitTextAndUrls($line) {
     $text = $line.Substring(0, $m.Index).Trim()
     $rest = $line.Substring($m.Index)
     $urls = @()
+    $darrere = @()
     foreach ($tok in ($rest -split '\s+')) {
-        if ($tok -match '^https?://') { $urls += $tok }
+        if ($tok -match '^https?://') { $urls += $tok } elseif ($tok -ne '') { $darrere += $tok }
     }
-    return @{ Text = $text; Urls = $urls }
+    # Un nexe sol entre URLs ("a i b") no es text de l'informe.
+    if (($darrere -join '') -match '^(i|y|o|e|u|[^\p{L}\p{N}{]*)$') { $darrere = @() }
+    return @{ Text = ((@($text) + $darrere) -join ' ').Trim(); Urls = $urls }
 }

@@ -58,6 +58,25 @@ function Build-ConclusionsFromTitles($selectable, $titles) {
     return $out.ToArray()
 }
 
+# El que el paquet demana i el PC NO te: @{ Punts; Conclusions } (claus i titols).
+# Un punt reanomenat o tret del cataleg entre que el mobil el va carregar i que
+# el PC fa l'informe desapareixia sense dir res (auditoria, desembre 2026). PURA.
+function Get-PaquetFaltes($sections, $selectable, $keys, $titles) {
+    $hiSon = New-Object System.Collections.Generic.HashSet[string]
+    foreach ($sec in @($sections)) {
+        foreach ($el in @($sec.Items)) {
+            if ($null -eq $el -or $el.Kind -in 'subsection','intro') { continue }
+            [void]$hiSon.Add([string](_ItemKey $sec.Title $el.Short))
+            foreach ($ch in @($el.Children)) { if ($null -ne $ch) { [void]$hiSon.Add([string](_ItemKey $sec.Title $el.Short $ch.Short)) } }
+        }
+    }
+    $tit = @(@($selectable) | ForEach-Object { [string]$_.Title })
+    return @{
+        Punts       = @(@($keys) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) -and -not $hiSon.Contains([string]$_) } | ForEach-Object { [string]$_ })
+        Conclusions = @(@($titles) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) -and $tit -cnotcontains [string]$_ } | ForEach-Object { [string]$_ })
+    }
+}
+
 # Construeix el diccionari de camps (com els passos 4-5) i hi aplica els valors
 # del paquet. $fieldValues pot ser un hashtable o un PSCustomObject (tal com el
 # torna ConvertFrom-Json). Els camps sense valor al paquet queden amb el seu
@@ -172,6 +191,13 @@ function Invoke-GenerateFromPaquet($paquetPath) {
             FieldValues     = (Get-FieldValuesForSession $fields)
             ConclusionTexts = $conclusionTitles
         }) ([string]$catName)
+
+        $faltes = Get-PaquetFaltes $parsed.Sections $conclAll.Selectable $selectedKeys $conclusionTitles
+        $ll = @(@($faltes.Punts) + @($faltes.Conclusions))
+        if ($ll.Count -gt 0) {
+            Add-MobilAvis ("ATENCIO, INFORME INCOMPLET: a " + (Split-Path -Leaf ([string]$outPath)) + " hi falten " + $ll.Count +
+                " textos triats al mobil que ja no son als catalegs del PC. Afegeix-los a ma:`n  - " + ($ll -join "`n  - "))
+        }
 
         Write-Host "Informe generat: $outPath"
         return $outPath

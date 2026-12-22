@@ -143,13 +143,13 @@ function _CpAvisatsPath {
     return [string](Join-Path $LocalActivitatsDir 'controls-periodics-avisats.json')
 }
 
-# GIA -> @{ ProperCp; El; Mode }. Mai peta (sense fitxer, buit).
+# GIA -> @{ ProperCp; El; Mode }. Sense fitxer, buit; si hi es i no es pot
+# llegir, LLANCA: donar-lo per buit tornava a preparar el correu a tothom.
 function Read-CpAvisats([string]$path = '') {
     if (-not $path) { $path = _CpAvisatsPath }
     $out = @{}
     if (-not $path) { return $out }
-    $o = $null
-    try { $o = Read-JsonFile $path } catch { $o = $null }
+    $o = Read-JsonFileStrict $path
     $a = _PropInf $o 'avisats'
     if ($null -eq $a) { return $out }
     foreach ($p in @($a.PSObject.Properties)) {

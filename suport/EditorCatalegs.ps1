@@ -82,6 +82,20 @@ function _Ed_AjudaFromJson($a) {
     return $h
 }
 
+# Els camps d'un node que l'editor ja te en compte. QUALSEVOL ALTRE (avui el
+# 'condicio' de LLIC.json) s'ha de conservar tal com ve: fins al desembre de 2026
+# desar LLIC l'esborrava i els punts "nomes provisional" i "nomes Annex II"
+# haurien sortit a totes les llicencies.
+$Script:EdCampsNode = @('tipus', 'titol', 'clau', 'favorit', 'important', 'ajuda', 'cos', 'fills')
+function _Ed_ExtraFromJson($n) {
+    $h = [ordered]@{}
+    if ($null -eq $n) { return $h }
+    foreach ($p in @($n.PSObject.Properties)) {
+        if ($Script:EdCampsNode -notcontains $p.Name) { $h[$p.Name] = $p.Value }
+    }
+    return $h
+}
+
 function _Ed_NodesFromJson($nodes) {
     $out = New-Object System.Collections.ArrayList
     foreach ($n in @($nodes)) {
@@ -93,6 +107,7 @@ function _Ed_NodesFromJson($nodes) {
             # Pas 3 (CatalegFavorits.ps1), no l'editor; aqui nomes s'ha de
             # CONSERVAR: si no, desar el cataleg les esborraria totes.
             favorit = (_NodeEsFavorit $n)
+            extra = (_Ed_ExtraFromJson $n)
             ajuda = (_Ed_AjudaFromJson $n.ajuda)
             cos   = (_Ed_ParasFromJson $n.cos)
             fills = (_Ed_NodesFromJson $n.fills)
@@ -152,7 +167,7 @@ function _Ed_NodesToJson($nodes) {
     $arr = @()
     foreach ($n in @($nodes)) {
         # Ordre de claus identic al dels JSON generats: tipus, titol, [clau],
-        # [favorit], [ajuda], cos, fills. 'clau' nomes s'escriu si te valor
+        # [els camps que l'editor no coneix], [favorit], [ajuda], cos, fills. 'clau' nomes s'escriu si te valor
         # (ACT_EXTR), 'favorit' nomes si es cert (un "false" a cada node seria
         # soroll) i 'ajuda' nomes si la fitxa te algun camp omplert.
         $no = [ordered]@{
@@ -160,6 +175,7 @@ function _Ed_NodesToJson($nodes) {
             titol = [string]$n.titol
         }
         if (-not [string]::IsNullOrEmpty([string]$n.clau)) { $no.clau = [string]$n.clau }
+        if ($null -ne $n.extra) { foreach ($k in @($n.extra.Keys)) { $no[$k] = $n.extra[$k] } }
         if ([bool]$n.favorit) { $no.favorit = $true }
         $aj = _Ed_AjudaToJson $n.ajuda
         if ($null -ne $aj) { $no.ajuda = $aj }
@@ -897,10 +913,45 @@ function _Ed_RefrescaVistes {
     return ($null -ne (Start-ScriptSegonPla 'GeneraVistes.ps1'))
 }
 
+# EL QUE EL LECTOR DEL CATALEG NO LLEGEIX (Read-CatalegJson / Read-ConclusionsJson):
+# un sub-punt dins d'un sub-punt i, a les conclusions, del segon paragraf en
+# avall. S'editava, es desava i no sortia mai a l'informe, sense cap avis
+# (desembre 2026). Torna la llista del que es perdria, buida si res. PURA.
+function _Ed_TextsQueNoSortirien($model) {
+    $out = New-Object System.Collections.ArrayList
+    $plens = { param($cos) @(@($cos) | Where-Object { ((@($_.runs) | ForEach-Object { [string]$_.t }) -join '').Trim() -ne '' }).Count }
+    if ([string]$model.familia -eq 'conclusions') {
+        foreach ($n in @($model.nodes)) {
+            $concl = if ([string]$n.tipus -eq 'seccio') { @($n.fills) } else { @($n) }
+            foreach ($c in $concl) {
+                if ((& $plens $c.cos) -gt 1) { [void]$out.Add(("La conclusi" + [char]0x00F3 + " '" + [string]$c.titol + "' t" + [char]0x00E9 + " m" + [char]0x00E9 + "s d'un par" + [char]0x00E0 + "graf: ajunta'ls en un de sol.")) }
+                foreach ($f in @($c.fills)) { [void]$out.Add(("'" + [string]$f.titol + "' " + [char]0x00E9 + "s dins de la conclusi" + [char]0x00F3 + " '" + [string]$c.titol + "': treu-lo un nivell enfora.")) }
+            }
+        }
+    } elseif ([string]$model.familia -eq 'cataleg') {
+        foreach ($sec in @($model.nodes)) {
+            foreach ($n in @($sec.fills)) {
+                foreach ($it in $(if ([string]$n.tipus -eq 'subseccio') { @($n.fills) } else { @($n) })) {
+                    foreach ($ch in @($it.fills)) {
+                        $sobren = if ([string]$it.tipus -eq 'text') { @($ch) } else { @($ch.fills) }
+                        foreach ($x in $sobren) { [void]$out.Add(("'" + [string]$x.titol + "' " + [char]0x00E9 + "s massa endins (dins de '" + $(if ([string]$it.tipus -eq 'text') { [string]$it.titol } else { [string]$ch.titol }) + "'): treu-lo un nivell enfora.")) }
+                    }
+                }
+            }
+        }
+    }
+    return $out.ToArray()
+}
+
 function _Ed_SaveDoc($state) {
     _Ed_FlushEditor $state
     $doc = $state.CurrentDoc
     if ($null -eq $doc) { return }
+    $perd = @(_Ed_TextsQueNoSortirien $state.Model)
+    if ($perd.Count -gt 0) {
+        [System.Windows.Forms.MessageBox]::Show(("No s'ha desat: hi ha text que no sortiria a cap informe.`n`n- " + (@($perd | Select-Object -First 6) -join "`n- ")), 'Editar catalegs', 'OK', 'Warning') | Out-Null
+        return
+    }
     $json = _Ed_JsonDeModel $state.Model
 
     # Validacio: passa el JSON pel lector corresponent i comprova que no peta.
@@ -959,7 +1010,8 @@ function _Ed_ConfirmDiscard($state) {
     if (-not $state.Dirty) { return $true }
     $r = [System.Windows.Forms.MessageBox]::Show('Hi ha canvis sense desar. Vols desar-los?', 'Editar catalegs', 'YesNoCancel', 'Warning')
     if ($r -eq 'Cancel') { return $false }
-    if ($r -eq 'Yes') { _Ed_SaveDoc $state }
+    # Si el desat falla (o el document no val), el canvi segueix pendent: NO es tanca.
+    if ($r -eq 'Yes') { _Ed_SaveDoc $state; return (-not $state.Dirty) }
     return $true
 }
 

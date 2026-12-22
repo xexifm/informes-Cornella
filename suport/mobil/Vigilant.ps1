@@ -38,6 +38,24 @@ $GenerarPs1 = Join-Path $SuportDir 'GenerarInforme.ps1'
 $Script:GeneratsOk  = 0
 $Script:GeneratsErr = 0
 $Script:Pendents    = 0
+$Script:Esperen     = 0   # es queden a l'Entrada i es tornen a provar
+
+# Genera l'informe en un proces a part amb el mode paquet. -ExecutionPolicy
+# Bypass perque funcioni sense tocar politiques. Llanca si falla.
+function _GeneraPaquet([string]$ruta) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $GenerarPs1 -DesDePaquet $ruta | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "GenerarInforme.ps1 ha retornat codi $LASTEXITCODE" }
+}
+
+# El que ha passat amb un paquet (Invoke-MobilPaquet, MobilCua.ps1) -> comptadors.
+function _ComptaPaquet([string]$nom, [string]$que) {
+    switch ($que) {
+        'ok'     { $Script:GeneratsOk++ }
+        'error'  { $Script:GeneratsErr++ }
+        'espera' { $Script:Esperen++ }
+    }
+    Write-Host ("[{0}] {1}: {2}" -f (Get-Date -Format 'HH:mm:ss'), $nom, $que)
+}
 
 function _EnsureDir($d) {
     if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
@@ -53,31 +71,21 @@ function Process-Pending {
     $Script:Pendents += $pending.Count
     foreach ($f in $pending) {
         Write-Host ("[{0}] Paquet detectat: {1}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name)
-        try {
-            # Generem en un proces a part amb el mode paquet. -ExecutionPolicy
-            # Bypass perque funcioni sense tocar politiques.
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $GenerarPs1 -DesDePaquet $f.FullName
-            if ($LASTEXITCODE -ne 0) { throw "GenerarInforme.ps1 ha retornat codi $LASTEXITCODE" }
-
-            $dest = Join-Path $DriveProcessatsDir $f.Name
-            if (Test-Path -LiteralPath $dest) {
-                $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss')
-                $dest = Join-Path $DriveProcessatsDir ("{0}_{1}{2}" -f $f.BaseName, $stamp, $f.Extension)
+        # Sense reserva: la carpeta del Drive d'escriptori no en te (el mutex de
+        # MobilAuto.ps1 ja evita fer-ho dues vegades en aquest PC).
+        _ComptaPaquet $f.Name (Invoke-MobilPaquet @{ Id = $f.Name; Name = $f.Name; Fitxer = $f } @{
+            Baixa  = { param($p) if (-not (Test-Path -LiteralPath $p.Fitxer.FullName)) { throw 'el fitxer ja no hi es' }; $p.Fitxer.FullName }
+            Genera = { param($r) _GeneraPaquet $r }
+            Mou    = {
+                param($p)
+                $dest = Join-Path $DriveProcessatsDir $p.Name
+                if (Test-Path -LiteralPath $dest) {
+                    $dest = Join-Path $DriveProcessatsDir ("{0}_{1}{2}" -f $p.Fitxer.BaseName, (Get-Date).ToString('yyyyMMdd-HHmmss'), $p.Fitxer.Extension)
+                }
+                Move-Item -LiteralPath $p.Fitxer.FullName -Destination $dest -Force -ErrorAction Stop
             }
-            Move-Item -LiteralPath $f.FullName -Destination $dest -Force
-            $Script:GeneratsOk++
-            Write-Host ("[{0}] OK. Paquet mogut a Processats." -f (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Green
-        } catch {
-            $Script:GeneratsErr++
-            Write-Host ("[{0}] ERROR amb {1}: {2}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name, $_.Exception.Message) -ForegroundColor Red
-            # Movem el paquet problematic a Processats amb sufix .error perque no
-            # es reintenti en bucle. El pots revisar a ma.
-            try {
-                $errDest = Join-Path $DriveProcessatsDir ($f.BaseName + '.error' + $f.Extension)
-                if (Test-Path -LiteralPath $errDest) { Remove-Item -LiteralPath $errDest -Force }
-                Move-Item -LiteralPath $f.FullName -Destination $errDest -Force
-            } catch { }
-        }
+            MouError = { param($p) Move-Item -LiteralPath $p.Fitxer.FullName -Destination (Join-Path $DriveProcessatsDir ($p.Fitxer.BaseName + '.error' + $p.Fitxer.Extension)) -Force -ErrorAction Stop }
+        })
     }
 }
 
@@ -94,23 +102,19 @@ function Process-PendingApi {
         Write-Host ("[{0}] Paquet detectat (Drive): {1}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name)
         $tmp = Join-Path $env:TEMP ("paquet_" + [guid]::NewGuid().ToString() + ".json")
         try {
-            Write-Host "   1/3 Baixant el paquet de Drive..."
-            $content = Get-DriveFileText $f.Id
-            Set-Content -LiteralPath $tmp -Value $content -Encoding UTF8
-
-            Write-Host "   2/3 Generant l'informe..."
-            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $GenerarPs1 -DesDePaquet $tmp
-            if ($LASTEXITCODE -ne 0) { throw "GenerarInforme.ps1 ha retornat codi $LASTEXITCODE (mira la finestra del generador)" }
-
-            Write-Host "   3/3 Movent el paquet a Processats..."
-            Move-DriveFile $f.Id $DriveProcessatsId $DriveEntradaId
-            $Script:GeneratsOk++
-            Write-Host ("[{0}] OK. Informe generat i paquet mogut a Processats." -f (Get-Date -Format 'HH:mm:ss')) -ForegroundColor Green
-        } catch {
-            $Script:GeneratsErr++
-            Write-Host ("[{0}] ERROR amb {1}: {2}" -f (Get-Date -Format 'HH:mm:ss'), $f.Name, $_.Exception.Message) -ForegroundColor Red
-            # El movem a Processats igualment perque no es reintenti en bucle.
-            try { Move-DriveFile $f.Id $DriveProcessatsId $DriveEntradaId } catch { }
+            _ComptaPaquet $f.Name (Invoke-MobilPaquet $f @{
+                Reserva = { param($p) Lock-MobilCua $p.Id }
+                Baixa   = {
+                    param($p)
+                    $content = Get-DriveFileText $p.Id
+                    if ([string]::IsNullOrWhiteSpace($content)) { throw 'ha arribat buit' }
+                    Set-Content -LiteralPath $tmp -Value $content -Encoding UTF8 -ErrorAction Stop
+                    $tmp
+                }
+                Genera   = { param($r) _GeneraPaquet $r }
+                Mou      = { param($p) Move-DriveFile $p.Id $DriveProcessatsId $DriveEntradaId }
+                MouError = { param($p) Move-DriveFile $p.Id $DriveProcessatsId $DriveEntradaId }
+            })
         } finally {
             if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
         }
@@ -156,11 +160,11 @@ function Process-All {
 try { Process-All } catch { Write-Host "Error: $($_.Exception.Message)" -ForegroundColor Red; $Script:GeneratsErr++ }
 
 Write-Host ""
-Write-Host ("Fet. Pendents: {0}  -  Generats: {1}  -  Errors: {2}" -f $Script:Pendents, $Script:GeneratsOk, $Script:GeneratsErr) -ForegroundColor Cyan
+Write-Host ("Fet. Pendents: {0}  -  Generats: {1}  -  Errors: {2}  -  Es tornaran a provar: {3}" -f $Script:Pendents, $Script:GeneratsOk, $Script:GeneratsErr, $Script:Esperen) -ForegroundColor Cyan
 
 # Resum en JSON per al programa que ens ha llancat (si ens ha passat -ResultFile).
 if (-not [string]::IsNullOrWhiteSpace($ResultFile)) {
     try {
-        Write-JsonFile $ResultFile ([pscustomobject]@{ ok = $Script:GeneratsOk; err = $Script:GeneratsErr; pending = $Script:Pendents }) 5
+        Write-JsonFile $ResultFile ([pscustomobject]@{ ok = $Script:GeneratsOk; err = $Script:GeneratsErr; pending = $Script:Pendents; esperen = $Script:Esperen }) 5
     } catch { }
 }

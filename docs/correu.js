@@ -41,8 +41,12 @@
     var m = /https?:\/\//.exec(line);
     if (!m) return { text: line.trim(), urls: [] };
     var text = line.substring(0, m.index).trim();
-    var urls = line.substring(m.index).split(/\s+/).filter(function (t) { return /^https?:\/\//i.test(t); });
-    return { text: text, urls: urls };
+    var urls = [], darrere = [];
+    line.substring(m.index).split(/\s+/).forEach(function (t) {
+      if (/^https?:\/\//i.test(t)) urls.push(t); else if (t) darrere.push(t);
+    });
+    if (/^(i|y|o|e|u|[^\p{L}\p{N}{]*)$/iu.test(darrere.join(""))) darrere = [];
+    return { text: [text].concat(darrere).join(" ").trim(), urls: urls };
   }
 
   // --- El contracte d'un paragraf (_CorreuParagrafHtml) ----------------------

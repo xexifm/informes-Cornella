@@ -207,7 +207,10 @@ function Invoke-CatalegsBackup {
         # repositori ha tocat el mateix fitxer (vegeu _CatalegHiHaColisio).
         # S'apunta AQUI perque aquesta fase corre abans del commit i del pull.
         $base = ''
-        try { $base = ([string](git rev-parse HEAD 2>$null)).Trim() } catch { $base = '' }
+        # Amb commits sense pujar, la base es d'on surten (el HEAD ja porta el
+        # canvi de l'usuari i sembla que el repositori hagi tocat el fitxer).
+        $base = $mb
+        if ($base -eq '') { try { $base = ([string](git rev-parse HEAD 2>$null)).Trim() } catch { $base = '' } }
         if (-not [string]::IsNullOrWhiteSpace($base)) {
             $base | Set-Content -LiteralPath (Join-Path $dest 'base.txt') -Encoding UTF8
         }
@@ -271,6 +274,10 @@ function Invoke-CatalegsRestore {
                 $shaAra  = ''
                 try { $shaBase = ([string](git rev-parse ("{0}:{1}" -f $base, $r) 2>$null)).Trim() } catch { $shaBase = '' }
                 try { $shaAra  = ([string](git hash-object -- $dst 2>$null)).Trim() } catch { $shaAra = '' }
+                $shaSeva = ''
+                try { $shaSeva = ([string](git hash-object -- $src 2>$null)).Trim() } catch { $shaSeva = '' }
+                # El que hi ha ja ES el de l'usuari (el seu commit ha entrat be).
+                if ($shaSeva -ne '' -and $shaSeva -eq $shaAra) { continue }
                 if (_CatalegHiHaColisio $shaBase $shaAra $true) {
                     [void]$colisions.Add($r)
                     Write-Host ""

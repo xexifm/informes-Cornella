@@ -180,7 +180,7 @@ AssertEq $cita2.Urls.Count 1                           '[[URL]] tambe accepta ww
 AssertEq $cita2.Urls[0] 'www.exemple.cat'              '[[URL]] captura www correctament'
 # Cas retrocompatible: sense marcador, http al mig (continua funcionant)
 $noflag = _SplitTextAndUrls 'Veure https://x.cat/y al web'
-AssertEq $noflag.Text 'Veure'                          'Sense [[URL]]: text abans de http (retrocompatibilitat)'
+AssertEq $noflag.Text 'Veure al web'                   'Sense [[URL]]: el text de darrere de l''enllac no es perd'
 AssertEq $noflag.Urls.Count 1                          'Sense [[URL]]: 1 url detectada per contingut'
 
 Write-Host "`n--- Fills sense numeracio (build emit) ---"

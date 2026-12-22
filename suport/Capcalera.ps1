@@ -208,6 +208,14 @@ function _MotiuVisitaDeCaselles([bool]$queixa, [bool]$pla) {
     return ''
 }
 
+# Les dades de la pantalla son d'un altre ID GIA? Cert si es van carregar (d'una
+# cerca, de l'ultim informe o en tornar enrere) per a $giaDades i ara n'hi ha un
+# altre. $giaDades buit = escrites a ma: no se'n diu res. PURA.
+function _CapcaleraDUnAltreGia([string]$giaDades, [string]$giaAra) {
+    if ([string]::IsNullOrWhiteSpace($giaDades)) { return $false }
+    return ($giaDades.Trim() -ne ([string]$giaAra).Trim())
+}
+
 # Precarrega valors d'una capcalera anterior als controls del formulari.
 # $preload pot ser un hashtable (navegacio en memoria) o un PSCustomObject
 # (dades de l'ultim informe llegides de JSON).
@@ -286,6 +294,10 @@ function Get-HeaderData {
     $btnRecover = $f.BtnRecover
 
     _PreloadHeaderControls $controls $preload
+    # DE QUIN ID GIA son les dades que hi ha als camps. Abans, canviar l'ID i
+    # premer "Seguent" sense "Cercar" feia l'informe amb el titular i l'adreca
+    # de l'activitat anterior (auditoria, desembre 2026).
+    $dades = @{ Gia = $controls['ID_GIA'].Text.Trim() }
 
     # Boto "Recuperar dades ultim informe": carrega les dades de l'ultim
     # informe generat amb exit i les deixa als formularis perque l'usuari
@@ -298,7 +310,7 @@ function Get-HeaderData {
             [System.Windows.Forms.MessageBox]::Show("No hi ha cap informe anterior d'aquest tipus desat.",'Sense dades','OK','Information') | Out-Null
             return
         }
-        if ($rep.Header) { _PreloadHeaderControls $controls $rep.Header }
+        if ($rep.Header) { _PreloadHeaderControls $controls $rep.Header; $dades.Gia = $controls['ID_GIA'].Text.Trim() }
         $script:_recoveredReport = $rep
         [System.Windows.Forms.MessageBox]::Show(
             "Dades de l'ultim informe carregades.`n`nRevisa-les i modifica el que calgui (per exemple, canvia l'ID GIA i prem 'Cercar' per a una activitat nova). En continuar, els passos seguents tambe sortiran precarregats.",
@@ -313,6 +325,7 @@ function Get-HeaderData {
             return $false
         }
         $act = Get-ActivitatFromCache $actCache $idGia
+        $dades.Gia = $idGia   # trobada o no: els camps queden plens o buits per a AQUEST
         if ($null -eq $act) {
             [System.Windows.Forms.MessageBox]::Show(
                 "L'ID GIA '$idGia' no s'ha trobat a la base de dades`n($($latest.File.Name)).",
@@ -340,6 +353,12 @@ function Get-HeaderData {
         $idGia = $controls['ID_GIA'].Text.Trim()
         if ([string]::IsNullOrWhiteSpace($idGia)) {
             [System.Windows.Forms.MessageBox]::Show("Has d'introduir un ID GIA.",'Falten dades','OK','Warning') | Out-Null
+            return
+        }
+        if (_CapcaleraDUnAltreGia $dades.Gia $idGia) {
+            if (& $doSearch) {
+                [System.Windows.Forms.MessageBox]::Show("Has canviat l'ID GIA: s'han carregat les dades de l'activitat $idGia.`n`nRevisa-les i torna a premer el boto per continuar.",'Dades actualitzades','OK','Information') | Out-Null
+            }
             return
         }
         if ([string]::IsNullOrWhiteSpace($controls['TITULAR'].Text) -or

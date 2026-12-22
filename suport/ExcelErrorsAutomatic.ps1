@@ -27,13 +27,14 @@ function _ExAutoLog([string]$msg) { Write-AutoLog 'excel-errors-log.txt' $msg }
 # LA PASSADA AUTOMATICA. Apunta 'auto_el' SEMPRE (si no, el menu la tornaria a
 # llancar cada minut). Torna @{ Ok; Error }.
 function Invoke-ExcelErrorsAuto {
-    $ini = @{ auto_el = (Get-Date).ToString('o') }
     $caixa = @{ Gen = $null; Env = $null }
     $lliure = Invoke-AmbMutexUnic $Script:ExMutexNom {
         $caixa.Gen = Invoke-ExcelErrorsLlistats
         if ([bool]$caixa.Gen.Ok) { $caixa.Env = Send-ExcelErrorsCorreu $caixa.Gen $true }
     }
-    [void](_ExAutoDesaEstat $ini)
+    $ok = ($lliure -and [bool]$caixa.Gen.Ok -and [bool]$caixa.Env.Ok)
+    $err = if ($null -eq $caixa.Gen -or $ok) { '' } elseif (-not [bool]$caixa.Gen.Ok) { [string]$caixa.Gen.Error } else { [string]$caixa.Env.Text }
+    [void](_ExAutoDesaEstat $(if ($lliure) { Get-AutoResultatEstat (_ExAutoEstat) $ok $err (Get-Date) } else { @{ auto_el = (Get-Date).ToString('o') } }))
     if (-not $lliure) { _ExAutoLog 'Passada automatica: ja se n''esta fent una, no es fa res.'; return @{ Ok = $false; Error = 'ocupat' } }
     if (-not [bool]$caixa.Gen.Ok) {
         _ExAutoLog ('ATURAT: ' + ([string]$caixa.Gen.Error -replace "`r?`n", ' '))
@@ -52,10 +53,11 @@ function Start-ExcelErrorsAuto { return (Start-ProcesAutoUnic 'excelerrors' 'Exc
 function Invoke-ExcelErrorsAutoSiToca {
     $est = _ExAutoEstat
     if (-not [bool]$est['auto']) { return $false }
-    if (-not (Test-ProgramacioToca 'excelerrors' (Get-Date) $est['auto_el'])) { return $false }
+    if (-not (Test-ProgramacioToca 'excelerrors' (Get-Date) $est['auto_el']) -and -not (Test-AutoReintentToca $est (Get-Date))) { return $false }
     return (Invoke-AutoConfirmat 'excelerrors' { Start-ExcelErrorsAuto })
 }
 
+[void]$Script:RellotgeGanxos.Despres.Add({ Show-AutoFallatSiCal 'Excel Errors' (_ExAutoEstat) { param($c) _ExAutoDesaEstat $c } })
 Register-ProgramacioAuto 'excelerrors' 'Excel Errors' 2 'setmanes' 1
 $Script:ModesAuto['excelerrors'] = @{
     Titol     = 'Excel Errors'

@@ -59,7 +59,10 @@
 # Orquestrador del mode ACT_EXTR
 # ----------------------------------------------------------------------------
 function Invoke-ActExtrFlow {
-    $registry = Load-ActExtrRegistry
+    try { $registry = Load-ActExtrRegistry } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Activitats extraordin$([char]0x00E0)ries", 'OK', 'Error') | Out-Null
+        return
+    }
     $word = $null
     try {
         while ($true) {
@@ -71,6 +74,23 @@ function Invoke-ActExtrFlow {
                 $h = Get-ActExtrHeader
                 if ($h.Nav -ne 'next') { continue }
                 $header = $h.Data
+                # Aquest GIA JA ES AL REGISTRE (nomes n'hi cap una per GIA):
+                # comencar de zero en substituiria les respostes i la
+                # documentacio apuntada. Es pregunta (desembre 2026).
+                $jaHiEs = Get-ActExtrActivity $registry ([string]$header.ID_GIA)
+                if ($null -ne $jaHiEs) {
+                    $q = [System.Windows.Forms.MessageBox]::Show(
+                        ("L'ID GIA " + [string]$header.ID_GIA + " ja t" + [char]0x00E9 + " una activitat extraordin" + [char]0x00E0 + "ria desada (" + [string]$jaHiEs.Header.ACTIVITAT + ").`n`n" +
+                         "S" + [char]0x00ED + " = obrir la que ja hi ha`nNo = comen" + [char]0x00E7 + "ar-la de zero (se'n substitueixen les dades; els informes fets es conserven)`nCancel" + [char]0x00B7 + "lar = tornar a la llista"),
+                        "Activitat extraordin$([char]0x00E0)ria", 'YesNoCancel', 'Question')
+                    if ($q -eq 'Cancel') { continue }
+                    if ($q -eq 'Yes') {
+                        $answers   = $jaHiEs.Decret
+                        $delivered = $jaHiEs.Punts
+                        $h = Get-ActExtrHeader -preload $jaHiEs.Header -lockId $true
+                        $header = if ($h.Nav -eq 'next') { $h.Data } else { $jaHiEs.Header }
+                    }
+                }
             } else {
                 $act = Get-ActExtrActivity $registry $sel.Id
                 if ($null -eq $act) { continue }
@@ -98,12 +118,21 @@ function Invoke-ActExtrFlow {
                 # ArrayList per a l'historial: amb '+=' sobre el resultat d'un
                 # 'if' de @(...) d'un sol element, PowerShell el desempaqueta a
                 # escalar i el '+=' peta ("op_Addition" sobre PSObject).
+                # Damunt del que hi ha ARA al disc (un altre PC hi pot haver desat).
+                $registry = Load-ActExtrRegistry
                 $existing = Get-ActExtrActivity $registry ([string]$header.ID_GIA)
                 $historial = New-Object System.Collections.ArrayList
                 if ($existing -and $existing.Historial) {
                     foreach ($h in @($existing.Historial)) { if ($null -ne $h) { [void]$historial.Add($h) } }
                 }
                 $creatAt = if ($existing -and $existing.CreatAt) { [string]$existing.CreatAt } else { (Get-Date).ToString('o') }
+
+                # LA MOBILITAT NO TE TEXT AL REQUERIMENT (nomes al favorable): si
+                # es pendent, qui el rep no ho sabria. Es diu ABANS de fer-lo.
+                if ($r.Action -eq 'req') {
+                    $avisMob = _ActExtrAvisMobilitat @(Get-ActExtrDeficiencies $decret $computed $delivered)
+                    if ($avisMob -ne '' -and [System.Windows.Forms.MessageBox]::Show($avisMob, "Requeriment", 'YesNo', 'Warning') -ne 'Yes') { continue }
+                }
 
                 $outPath = $null
                 if ($r.Action -in @('req','fav','no')) {

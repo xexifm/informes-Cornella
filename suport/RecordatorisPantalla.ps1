@@ -25,7 +25,10 @@ function Invoke-Recordatoris {
         return
     }
     $antig = _RecAntiguitatDb $db (Get-Date)
-    $estat = _RecLlegeix
+    try { $estat = _RecLlegeix } catch {
+        [System.Windows.Forms.MessageBox]::Show("No es poden obrir els recordatoris: no s'ha pogut llegir a qui ja s'ha escrit.`n`n$($_.Exception.Message)", 'Recordatoris', 'OK', 'Error') | Out-Null
+        return
+    }
     $quota = _QuotaLlegeix
 
     $form = _NewForm
@@ -175,7 +178,9 @@ function _RecMuntaTab($tab, $camp, $estat, $db) {
         $cfg['maxPerTanda']       = [int]$numMax.Value
         $cfg['mode']              = if ($rbAut.Checked) { 'auto' } else { 'manual' }
         $estat.campanyes[$clau]   = $cfg
-        _RecDesa $estat
+        try { $estat.historial[$clau] = (_RecDesaConfig $clau $cfg).historial[$clau] } catch {
+            [System.Windows.Forms.MessageBox]::Show("No s'ha pogut desar:`n$($_.Exception.Message)", 'Recordatoris', 'OK', 'Error') | Out-Null
+        }
     }.GetNewClosure()
 
     $fn.Calcula = {
@@ -238,8 +243,10 @@ function _RecMuntaTab($tab, $camp, $estat, $db) {
         if ($null -eq $grid.CurrentRow -or $null -eq $grid.CurrentRow.Tag) { return }
         $r = $grid.CurrentRow.Tag
         $nou = -not [bool]$r.Excloure
-        $estat.historial[$clau] = _RecHistorialExclou $estat.historial[$clau] ([string]$r.Id) $nou
-        _RecDesa $estat
+        try { $estat.historial[$clau] = (_RecDesaExclou $clau ([string]$r.Id) $nou).historial[$clau] } catch {
+            [System.Windows.Forms.MessageBox]::Show("No s'ha pogut desar:`n$($_.Exception.Message)", 'Recordatoris', 'OK', 'Error') | Out-Null
+            return
+        }
         & $fn.Refresca
     }.GetNewClosure())
 
@@ -301,7 +308,7 @@ function _RecMuntaTab($tab, $camp, $estat, $db) {
         $q2 = _QuotaLlegeix
         $resum += "`n`nQuota: $($q2.enviats) / $($q2.limit) aquest mes."
         [System.Windows.Forms.MessageBox]::Show($resum, 'Recordatoris', 'OK', 'Information') | Out-Null
-        $estat.historial[$clau] = (_RecLlegeix).historial[$clau]
+        try { $estat.historial[$clau] = (_RecLlegeix).historial[$clau] } catch { }
         & $fn.Refresca
     }.GetNewClosure())
 

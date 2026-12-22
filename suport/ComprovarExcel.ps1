@@ -413,7 +413,9 @@ function Get-CxResultat {
     $d = Read-ResultatDesat 'inf-gia-comprovar' $clau $Script:CxResultatVersio
     if ($null -ne $d) { return @{ Ok = $true; SenseBase = $false; Error = ''; Avisos = @($d.avisos); Peu = [string]$d.peu; File = [string]$d.file } }
     $db = $null
-    try { $db = Read-JsonFile $dbPath } catch { return @{ Ok = $false; SenseBase = $false; Error = ("No s'ha pogut llegir la base d'informes:`n" + $_.Exception.Message) } }
+    # Strict: amb Read-JsonFile, una lectura fallida donava 'cap avis' i aixo es
+    # quedava desat a la memoria cau fins que canviava l'Excel.
+    try { $db = Read-JsonFileStrict $dbPath } catch { return @{ Ok = $false; SenseBase = $false; Error = ("No s'ha pogut llegir la base d'informes:`n" + $_.Exception.Message) } }
     $res = _ReadExcelCampInfoPerGia $latest
     if (-not $res.Ok) { return @{ Ok = $false; SenseBase = $false; Error = ("No s'ha pogut llegir l'Excel:`n" + [string]$res.Error) } }
     $avisos = @(Get-ComprovacioExcelAvisos $db $res)

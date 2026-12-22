@@ -64,6 +64,8 @@
                         (sol, cada dia), la contrasenya xifrada i la finestra
     Publicacio.ps1      publicar al mobil i a la web (el mapa de precintades, les
                         dades dels catalegs) sense Actualitzar.bat: git amb compte
+    MobilCua.ps1        que se n'ha fet de cada fitxer del mobil (ni perdre'l ni
+                        fer-lo dues vegades), comu als correus i als informes
     CorreuMobilCua.ps1  els correus del mobil: el mobil els deixa al Drive i el PC
                         els envia amb la clau privada
     MobilAutomatic.ps1  «Revisar mobil» amb interruptor A/M: els informes i els
@@ -609,6 +611,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # Els correus del mobil, que ara envia el PC (desembre 2026): la cua del Drive
 # i el seu ganxo al rellotge. Despres de CorreuVia/EnviarCorreu (l'enviament i
 # la finestra de la clau) i de DriveApi.
+. (Join-Path $ScriptRoot 'MobilCua.ps1')
 . (Join-Path $ScriptRoot 'CorreuMobilCua.ps1')
 . (Join-Path $ScriptRoot 'MobilAutomatic.ps1')
 

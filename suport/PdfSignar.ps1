@@ -378,7 +378,8 @@ function _ShowConvertPdfOptions {
 # $db es pot passar ja carregada (les proves); si no, es llegeix.
 function _PdfAdjuntaLlicencia([string]$docPath, [string]$pdf, $db = $null) {
     $res = @{ Fet = $false; Adjunts = @(); Error = ''; Info = $null }
-    if ($null -eq $db) { try { $db = Load-LlicenciaDb } catch { return $res } }
+    # Si la base no es pot llegir no se sap si en porta: es diu, i no se signa.
+    if ($null -eq $db) { try { $db = Load-LlicenciaDb } catch { $res.Error = $_.Exception.Message; return $res } }
     $adj = @(Get-LlicenciaAdjuntsDeInforme $db $docPath)
     if ($adj.Count -eq 0) { return $res }
     $res.Adjunts = $adj
@@ -531,6 +532,13 @@ function _RunConvertPdf($opts) {
                     $errors++
                     [void]$errDetalls.Add(("Adjunts: {0} -> {1} (NO s'ha signat)" -f $f.Name, $aj.Error))
                     _PdfSignarLog ("ADJUNTS NO AJUNTATS " + $f.Name + " -> " + $aj.Error)
+                    # El PDF sense els adjunts NO s'ha de quedar: la passada
+                    # seguent el veia "al dia", se saltava la unio i el signava
+                    # sense avisar (auditoria, desembre 2026).
+                    try { Remove-Item -LiteralPath $pdf -Force -ErrorAction Stop } catch {
+                        [void]$errDetalls.Add(("Adjunts: esborra a ma {0}, que es incomplet" -f (Split-Path -Leaf $pdf)))
+                        _PdfSignarLog ("AVIS: no s'ha pogut esborrar el PDF incomplet " + $pdf + " -> " + $_.Exception.Message)
+                    }
                     continue
                 }
                 if ($aj.Fet) {

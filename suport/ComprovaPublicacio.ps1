@@ -5,10 +5,12 @@
 
 .DESCRIPTION
   Desembre 2026 (repas de seguretat). Mira els fitxers d'ESTRUCTURALS i de
-  docs/dades que han canviat als commits locals (origin/main..HEAD), tal com
-  son al commit, amb les mateixes regles que la publicacio del programa
+  docs/dades que han canviat als commits locals (origin/main..HEAD), CADA
+  COMMIT i el resultat final, amb les mateixes regles que la publicacio del programa
   (PublicacioFiltre.ps1). Si n'hi ha cap que no es pot pujar, ho diu i surt
   amb codi 1: el .bat llavors NO fa el push i els commits es queden en local.
+  Si el resultat final es net pero un commit de pel mig no ho era (la dada ja
+  s'ha tret), els commits locals s'ajunten en un de sol, que ja no la porta.
 #>
 param([string]$Repo)
 
@@ -17,19 +19,25 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Repo) { $Repo = Split-Path -Parent $here }
 . (Join-Path $here 'PublicacioFiltre.ps1')
 
-$noms = @(& git -C $Repo -c core.quotePath=false diff --name-only --diff-filter=d origin/main HEAD -- ESTRUCTURALS docs/dades 2>$null)
-$motius = New-Object System.Collections.Generic.List[string]
-foreach ($n in $noms) {
-    $n = ([string]$n).Trim()
-    if ($n -eq '') { continue }
-    $text = ''
-    if ($n -match '\.json$') {
-        $text = (@(& git -C $Repo show ("HEAD:" + $n) 2>$null) -join "`n")
+$r = Get-PubMotiusCommits $Repo
+$motius = @($r.Final)
+if ($motius.Count -eq 0 -and @($r.Mig).Count -eq 0) { exit 0 }
+if ($motius.Count -eq 0) {
+    # Nomes es pot ajuntar si som damunt d'origin/main i no hi ha res a mitges.
+    & git -C $Repo merge-base --is-ancestor origin/main HEAD 2>$null
+    $damunt = ($LASTEXITCODE -eq 0)
+    & git -C $Repo diff --cached --quiet 2>$null
+    if ($damunt -and $LASTEXITCODE -eq 0) {
+        $abans = ([string](& git -C $Repo rev-parse HEAD)).Trim()
+        & git -C $Repo reset -q --soft origin/main
+        & git -C $Repo diff --cached --quiet 2>$null
+        if ($LASTEXITCODE -ne 0) { & git -C $Repo -c user.name="Generador d'informes" -c user.email=generador@local commit -q -m 'Catalegs i dades del mobil actualitzats' 2>$null }
+        $r = Get-PubMotiusCommits $Repo
+        if (@($r.Final).Count -eq 0 -and @($r.Mig).Count -eq 0) { exit 0 }
+        & git -C $Repo reset -q --soft $abans
     }
-    $m = Get-PubMotiuFitxer $n $text
-    if ($m -ne '') { [void]$motius.Add($m) }
+    $motius = @($r.Mig) + @($r.Final)
 }
-if ($motius.Count -eq 0) { exit 0 }
 Write-Host ''
 Write-Host ' ATURAT: no es puja res al GitHub (el repositori es public).' -ForegroundColor Red
 foreach ($m in $motius) { Write-Host ('   - ' + $m) -ForegroundColor Red }

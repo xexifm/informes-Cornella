@@ -23,7 +23,7 @@ try {
     if ([bool]$r.Ok) { _MarcaEinaUsada 'controlsperiodics'; exit 0 }
     exit 1
 } catch {
-    try { [void](_CpAutoDesaEstat @{ auto_el = (Get-Date).ToString('o') }) } catch { }
+    try { [void](_CpAutoDesaEstat (Get-AutoResultatEstat (_CpAutoEstat) $false ([string]$_.Exception.Message) (Get-Date))) } catch { }
     _CpAutoLog ("ERROR no controlat: " + $_.Exception.Message + ' @ ' +
                 $_.InvocationInfo.ScriptName + ':' + $_.InvocationInfo.ScriptLineNumber)
     exit 1

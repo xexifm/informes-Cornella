@@ -148,6 +148,17 @@ try {
   await p.check('#chk-titular');
   check(!(await p.isVisible('#msg-nav')), 'en marcar la casella, l\'avís se\'n va');
 
+  seccio('Canviar l\'ID GIA: no hi pot quedar res de l\'altra activitat');
+  await p.evaluate(() => { document.getElementById('in-destinatari').value = 'altre@exemple.cat'; });
+  await p.fill('#in-gia', '99999');
+  eq(await p.evaluate(() => ['hdr-TITULAR', 'hdr-ADRECA', 'hdr-ACTIVITAT', 'in-destinatari'].map((i) => (document.getElementById(i) || { value: '(no hi es)' }).value)), ['', '', '', ''], 'titular, adreça, activitat i destinatari del correu, buits');
+  check(!(await p.isChecked('#chk-titular')) && (await p.textContent('#tit-rao')) === '—', 'i la confirmació del titular, desmarcada');
+  await p.fill('#in-gia', '1447');
+  await p.click('#btn-cercar');
+  await p.waitForFunction(() => document.getElementById('tit-rao').textContent === 'EL RACO SL', null, { timeout: 5000 });
+  await p.check('#chk-titular');
+  check(true, 'en tornar a cercar, hi tornen a ser');
+
   seccio('Visita d\'inspecció: el motiu (Queixa / Pla de verificació)');
   check(await p.isVisible('#motiu-queixa') && await p.isVisible('#motiu-pla'), 'amb Visita d\'inspecció, surten les caselles Queixa i Pla de verificació');
   await p.click('#btn-seguent');

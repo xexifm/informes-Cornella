@@ -422,10 +422,12 @@ function _RecHistorialAMapa($o) {
     return $out
 }
 
-# Llegeix configuració + historial del disc, ja normalitzats. Mai llança.
+# Llegeix configuració + historial del disc, ja normalitzats. LLANÇA si
+# el fitxer hi és i no es pot llegir: amb l'historial buit, es tornaria a
+# escriure a tothom.
 function _RecLlegeix {
     $out = @{ campanyes = @{}; historial = @{} }
-    $raw = Read-JsonFile (_RecPath)
+    $raw = Read-JsonFileStrict (_RecPath)
     $camps = @{}
     $hist  = @{}
     if ($null -ne $raw) {
@@ -443,17 +445,37 @@ function _RecLlegeix {
     return $out
 }
 
-# Escriu configuració + historial (UTF-8 sense BOM).
+# Escriu configuració + historial (UTF-8 sense BOM). LLANÇA si no pot: un avís
+# enviat que no queda apuntat es tornaria a enviar.
 function _RecDesa($estat) {
     if ($null -eq $estat) { return }
-    $path = _RecPath
-    $dir = Split-Path -Parent $path
-    try {
-        Write-JsonFile $path ([pscustomobject]@{
-            campanyes = [pscustomobject]$estat.campanyes
-            historial = [pscustomobject]$estat.historial
-        }) 12
-    } catch { }
+    Write-JsonFile (_RecPath) ([pscustomobject]@{
+        campanyes = [pscustomobject]$estat.campanyes
+        historial = [pscustomobject]$estat.historial
+    }) 12
+}
+
+# ELS TRES CANVIS QUE ES DESEN. Cadascun rellegeix el disc i hi toca NOMES el
+# seu tros (desembre 2026): la pantalla i la tanda desaven TOT l'estat que havien
+# llegit en obrir-se, i s'enduien l'historial que l'automàtic hi havia escrit
+# mentrestant. Tornen l'estat nou.
+function _RecDesaConfig([string]$clau, $cfg) {
+    $ara = _RecLlegeix
+    foreach ($k in @('periodicitatDies', 'esperaInicialDies', 'maxPerTanda', 'mode')) { $ara.campanyes[$clau][$k] = $cfg[$k] }
+    _RecDesa $ara
+    return $ara
+}
+function _RecDesaExclou([string]$clau, [string]$gia, [bool]$excloure) {
+    $ara = _RecLlegeix
+    $ara.historial[$clau] = _RecHistorialExclou $ara.historial[$clau] $gia $excloure
+    _RecDesa $ara
+    return $ara
+}
+function _RecDesaEnviament([string]$clau, [string]$gia, [string]$dataIso) {
+    $ara = _RecLlegeix
+    $ara.historial[$clau] = _RecHistorialActualitza $ara.historial[$clau] $gia $dataIso
+    _RecDesa $ara
+    return $ara
 }
 
 # L'HTML del cos el fa _CosAHtml (EnviarCorreu.ps1). Aqui hi havia _RecCosHtml,
@@ -615,7 +637,7 @@ function Invoke-RecordatorisTanda([string]$clau, $rows, [bool]$silenci, $ccoTria
     $files = @($rows)
     if ($files.Count -eq 0) { $res.Motiu = 'cap activitat'; return $res }
 
-    $cfgAll = _RecLlegeix
+    try { $cfgAll = _RecLlegeix } catch { $res.Aturat = $true; $res.Motiu = [string]$_.Exception.Message; return $res }
     $cfg = $cfgAll.campanyes[$clau]
     if ($null -eq $cfg) { $res.Motiu = 'campanya desconeguda'; return $res }
 
@@ -724,8 +746,14 @@ function Invoke-RecordatorisTanda([string]$clau, $rows, [bool]$silenci, $ccoTria
                 # d'EmailJS ja l'apunta Send-EmailJs: abans s'apuntava tambe
                 # aqui i cada recordatori comptava doble.)
                 $avuiIso = (Get-Date).ToString('yyyy-MM-dd')
-                $cfgAll.historial[$clau] = _RecHistorialActualitza $cfgAll.historial[$clau] ([string]$row.Id) $avuiIso
-                _RecDesa $cfgAll
+                try { [void](_RecDesaEnviament $clau ([string]$row.Id) $avuiIso) } catch {
+                    # Ha sortit pero no ha quedat apuntat: s'atura aqui. Seguir
+                    # seria fer-ne mes que l'endema es repetirien.
+                    $res.Aturat = $true
+                    $res.Motiu = "El correu del GIA $($row.Id) ha sortit, per" + [char]0x00F2 + " no s'ha pogut apuntar a l'historial (es podria repetir): " + $_.Exception.Message
+                    _RecLog $res.Motiu
+                    break
+                }
                 _RecLog ("GIA $($row.Id): " + $(if ($esb) { "desat a Esborranys de l'Outlook" } else { 'enviat' }) + " per a $to ($via)")
                 if ($n -lt $limitAra -and -not (_CorreuViaEsOutlook $via)) { Start-Sleep -Milliseconds $Script:RecPausaMs }
             } catch {
@@ -786,10 +814,10 @@ function Invoke-RecordatorisTextos([string]$clau) {
             # Es torna a LLEGIR l'estat abans de desar: la finestra ha estat
             # oberta i el que hi ha al disc pot no ser el que es va llegir en
             # obrir-la (l'enviament automatic hi escriu l'historial).
-            $ara = _RecLlegeix
-            $ara.campanyes[$clau]['assumpte'] = [string]$v['assumpte']
-            $ara.campanyes[$clau]['cos']      = [string]$v['cos']
             try {
+                $ara = _RecLlegeix
+                $ara.campanyes[$clau]['assumpte'] = [string]$v['assumpte']
+                $ara.campanyes[$clau]['cos']      = [string]$v['cos']
                 _RecDesa $ara
                 return $true
             } catch {

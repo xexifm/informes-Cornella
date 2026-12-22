@@ -70,8 +70,15 @@ function _PdfTrobaFirma([byte[]]$bytes) {
     # Latin-1: cada byte -> un caracter. Aixi les posicions de la cadena son les
     # del fitxer i no cal anar amb compte amb cap codificacio.
     $txt = [System.Text.Encoding]::GetEncoding(28591).GetString($bytes)
-    $mBR = [regex]::Match($txt, '/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]')
-    if (-not $mBR.Success) { $buit.Motiu = 'no hi ha /ByteRange (el PDF no esta signat)'; return $buit }
+    # L'ULTIMA signatura, no la primera: un PDF signat dues vegades porta les dues
+    # (la nova s'afegeix al final) i la bona es la que cobreix mes fitxer. Abans
+    # s'agafava la vella, i refer-la espatllava la nova (auditoria, desembre 2026).
+    $mBR = $null; $mesLluny = [long]-1
+    foreach ($m in [regex]::Matches($txt, '/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]')) {
+        $fiTros = [long]$m.Groups[3].Value + [long]$m.Groups[4].Value
+        if ($fiTros -gt $mesLluny) { $mesLluny = $fiTros; $mBR = $m }
+    }
+    if ($null -eq $mBR) { $buit.Motiu = 'no hi ha /ByteRange (el PDF no esta signat)'; return $buit }
     $r = @([int]$mBR.Groups[1].Value, [int]$mBR.Groups[2].Value, [int]$mBR.Groups[3].Value, [int]$mBR.Groups[4].Value)
     # El forat del /Contents es, per definicio, entre el final del 1r tros i el
     # principi del 2n. Aixi no cal endevinar on es el '<': el diu el ByteRange.

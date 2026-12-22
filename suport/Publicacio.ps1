@@ -126,6 +126,14 @@ function Invoke-PublicacioGit([string]$repo, [string]$missatge = $Script:PubMiss
     $c = _PubGit $repo @('-c', "user.name=Generador d'informes", '-c', 'user.email=generador@local', 'commit', '-q', '-m', $missatge) 30
     if ($c.Codi -ne 0) { return @{ Estat = 'no'; Detall = ('git commit: ' + ([string]$c.Err + [string]$c.Out).Trim()) } }
     $sha = ([string](_PubGit $repo @('rev-parse', 'HEAD') 20).Out).Trim()
+    # El push puja TAMBE els commits d'abans que no havien pujat (p. ex. els que
+    # Actualitzar.bat ha aturat): es miren tots.
+    $pend = Get-PubMotiusCommits $repo
+    $dol = @(@($pend.Final) + @($pend.Mig) | Select-Object -Unique)
+    if ($dol.Count -gt 0) {
+        [void](_PubGit $repo @('reset', '--soft', 'HEAD~1') 30)
+        return @{ Estat = 'no'; Detall = ('no es puja res, hi ha commits pendents que no es poden fer publics: ' + ($dol -join '; ')) }
+    }
     $p = _PubGit $repo @('push', 'origin', 'main') 120
     if ($p.Codi -eq 0) { return @{ Estat = 'pujat'; Detall = ($nous -join ', ') } }
     # No ha pujat: es desfa el commit (nomes si encara es el nostre).

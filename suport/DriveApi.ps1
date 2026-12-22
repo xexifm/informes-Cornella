@@ -136,14 +136,31 @@ function Save-DriveText($name, $parentId, [string]$text, [string]$contentType = 
 function Get-DriveChildren($parentId, [string]$extension = $null) {
     if (-not $parentId) { throw "Falta l'ID de la carpeta de Drive (revisa config.ps1)." }
     $q = "'$parentId' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'"
-    $uri = "https://www.googleapis.com/drive/v3/files?orderBy=createdTime&pageSize=100&fields=files(id,name)&q=" + [uri]::EscapeDataString($q)
-    $r = Invoke-RestMethod -Uri $uri -Headers (_DriveAuthHeader)
-    $out = @()
-    foreach ($f in $r.files) {
-        if ($extension -and -not ($f.name.ToLower().EndsWith($extension.ToLower()))) { continue }
-        $out += [pscustomobject]@{ Id = $f.id; Name = $f.name }
-    }
+    $uri = "https://www.googleapis.com/drive/v3/files?orderBy=createdTime&pageSize=100&fields=nextPageToken,files(id,name)&q=" + [uri]::EscapeDataString($q)
+    # PER PAGINES: amb mes de 100 fitxers, els altres no es veien.
+    $out = @(); $pag = ''
+    do {
+        $u = $uri
+        if ($pag) { $u += '&pageToken=' + [uri]::EscapeDataString($pag) }
+        $r = Invoke-RestMethod -Uri $u -Headers (_DriveAuthHeader)
+        foreach ($f in $r.files) {
+            if ($extension -and -not ($f.name.ToLower().EndsWith($extension.ToLower()))) { continue }
+            $out += [pscustomobject]@{ Id = $f.id; Name = $f.name }
+        }
+        $pag = [string]$r.nextPageToken
+    } while ($pag)
     return $out
+}
+
+# Les propietats d'un fitxer (parelles nom-valor que el Drive hi guarda).
+function Get-DriveFileProps($id) {
+    $uri = "https://www.googleapis.com/drive/v3/files/" + [uri]::EscapeDataString([string]$id) + "?fields=properties"
+    return (Invoke-RestMethod -Uri $uri -Headers (_DriveAuthHeader)).properties
+}
+function Set-DriveFileProps($id, $props) {
+    $uri = "https://www.googleapis.com/drive/v3/files/" + [uri]::EscapeDataString([string]$id) + "?fields=id"
+    $cos = [System.Text.Encoding]::UTF8.GetBytes((@{ properties = $props } | ConvertTo-Json -Compress))
+    Invoke-RestMethod -Method Patch -Uri $uri -Headers (_DriveAuthHeader) -ContentType 'application/json; charset=UTF-8' -Body $cos | Out-Null
 }
 
 # Descarrega el contingut (text) d'un fitxer pel seu id. Construim la URL per

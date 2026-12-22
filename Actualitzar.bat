@@ -210,6 +210,11 @@ if "!REESCRIT!"=="1" (
     echo  amb el vell ^(els teus catalegs es tornen a aplicar igual^).
     git stash push -u -m "Actualitzar.bat: abans de l'historial nou" >nul 2>&1
     git reset --hard origin/main
+    REM Aqui NO es posa PROTEGITS_CANVIATS=1 com al reset de sota: amb la historia
+    REM reescrita no se sap quins commits locals son de debo sense pujar, i es
+    REM tornarien a posar versions velles de catalegs que ja eren al GitHub.
+    echo  Si hi trobes a faltar algun cataleg, la copia es a:
+    echo    %LOCALAPPDATA%\InformesCornella\backups
 ) else (
     REM SEMPRE rebase, mai "--ff-only" primer.
     REM
@@ -240,6 +245,10 @@ if "!REESCRIT!"=="1" (
         REM seguretat del pas 2. Amb el stash queda desada tambe al propi git.
         git stash push -u -m "Actualitzar.bat: abans de posar-me al dia" >nul 2>&1
         git reset --hard origin/main
+        REM Els catalegs committejats aqui i SENSE PUJAR tambe se'ls ha endut el
+        REM reset: la copia del pas 2 els porta, i s'han de tornar a aplicar
+        REM encara que avui no s'hagi editat res.
+        set "PROTEGITS_CANVIATS=1"
     )
 )
 

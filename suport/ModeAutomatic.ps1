@@ -203,6 +203,49 @@ function Test-ProgramacioToca([string]$clau, [datetime]$ara, $ultim, $settings =
     return (_AutoTocaVenciment (_ProgramacioVenciment $ara (Get-ProgramacioAuto $clau $settings)) $ultim)
 }
 
+# QUAN UNA PASSADA FALLA (desembre 2026). 'auto_el' s'apunta sempre (si no, el
+# menu la tornaria a llancar cada minut), i una fallada d'un moment -la xarxa,
+# l'Outlook tancat- volia dir no enviar res en dues setmanes, i ningu no ho
+# sabia. Ara es torna a provar al cap de $AutoReintentMinuts, fins a
+# $AutoReintentMax fallades seguides, i llavors el programa ho diu.
+# Les claus de l'estat (s'afegeixen a la plantilla de cada automatisme):
+$Script:AutoReintentMinuts = 60
+$Script:AutoReintentMax = 3
+function Add-AutoReintentClaus($plantilla) {
+    foreach ($k in @('fallat_el', 'fallades', 'error', 'avisat_el')) { $plantilla[$k] = '' }
+    return $plantilla
+}
+# Els canvis d'estat d'una passada acabada. PURA.
+function Get-AutoResultatEstat($est, [bool]$ok, [string]$err, [datetime]$ara) {
+    if ($ok) { return @{ auto_el = $ara.ToString('o'); fallat_el = ''; fallades = ''; error = ''; avisat_el = '' } }
+    $n = 0
+    [void][int]::TryParse([string]$est['fallades'], [ref]$n)
+    if ($n -ge $Script:AutoReintentMax) { $n = 0 }   # un venciment nou: es torna a comptar
+    return @{ auto_el = $ara.ToString('o'); fallat_el = $ara.ToString('o'); fallades = [string]($n + 1); error = ($err -replace "\s*`r?`n\s*", ' '); avisat_el = '' }
+}
+# Toca reintentar? PURA.
+function Test-AutoReintentToca($est, [datetime]$ara) {
+    $n = 0
+    if (-not [int]::TryParse([string]$est['fallades'], [ref]$n) -or $n -lt 1 -or $n -ge $Script:AutoReintentMax) { return $false }
+    $quan = [datetime]::MinValue
+    if (-not [datetime]::TryParse([string]$est['fallat_el'], [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$quan)) { return $false }
+    return (($ara - $quan).TotalMinutes -ge $Script:AutoReintentMinuts)
+}
+# El text de l'avis quan ja no es reintenta, o ''. PURA.
+function Get-AutoFallatText([string]$titol, $est) {
+    $n = 0
+    if (-not [int]::TryParse([string]$est['fallades'], [ref]$n) -or $n -lt $Script:AutoReintentMax -or [string]$est['avisat_el'] -ne '') { return '' }
+    return ("L'autom" + [char]0x00E0 + "tic de '" + $titol + "' no s'ha pogut fer: ho ha provat " + $n + " vegades.`n`n" + [string]$est['error'] +
+            "`n`nFes-ho a m" + [char]0x00E0 + " amb la seva rajola; sol, no ho tornar" + [char]0x00E0 + " a provar fins al proper dia que toqui.")
+}
+# $desa: { param($canvis) ... }, el desador d'estat de l'automatisme.
+function Show-AutoFallatSiCal([string]$titol, $est, $desa) {
+    $t = Get-AutoFallatText $titol $est
+    if ($t -eq '') { return }
+    [void](& $desa @{ avisat_el = (Get-Date).ToString('o') })   # abans del MessageBox: el rellotge no el pot repetir
+    [void][System.Windows.Forms.MessageBox]::Show($t, $titol, 'OK', 'Warning')
+}
+
 # L'ultim venciment d'aquest automatisme a l'hora $ara.
 function Get-ProgramacioVenciment([string]$clau, [datetime]$ara, $settings = $null) {
     return (_ProgramacioVenciment $ara (Get-ProgramacioAuto $clau $settings))

@@ -48,7 +48,8 @@ function _NormalitzaExpedient($s) {
     if ([string]::IsNullOrWhiteSpace($s)) { return '' }
     $groups = ([string]$s).Trim() -split '[^\dA-Za-z]+' | Where-Object { $_ -ne '' }
     $norm = $groups | ForEach-Object {
-        if ($_ -match '^\d+$') { [string][int]$_ } else { $_.ToUpper() }
+        # Sense [int]: 11 xifres seguides no hi caben i petava.
+        if ($_ -match '^\d+$') { $_ -replace '^0+(?=\d)', '' } else { $_.ToUpper() }
     }
     return ($norm -join '-')
 }

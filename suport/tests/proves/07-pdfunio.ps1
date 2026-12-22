@@ -142,7 +142,7 @@ try {
     Assert (-not $ajF.Fet -and ([string]$ajF.Error -like '*c.ARC.pdf*')) ('Word a PDF: si falta un adjunt, error que diu QUIN (' + $ajF.Error + ')')
     AssertEq (Get-FileHash -LiteralPath $pdfFalta).Hash $abans 'Word a PDF: ...i el PDF de l''informe no es toca'
     $srcSig = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'PdfSignar.ps1'))
-    Assert ($srcSig -match '(?s)_PdfAdjuntaLlicencia.{0,600}NO s''ha signat.{0,300}continue') 'Word a PDF: si els adjunts fallen, aquell PDF NO es signa (continue)'
+    Assert ($srcSig -match '(?s)_PdfAdjuntaLlicencia.{0,600}NO s''ha signat.{0,900}Remove-Item -LiteralPath \$pdf.{0,500}continue') 'Word a PDF: si els adjunts fallen, aquell PDF NO es signa (continue)'
     $iAj = $srcSig.IndexOf('$aj = _PdfAdjuntaLlicencia')
     $iSig = $srcSig.IndexOf('# 2. Signatura amb AutoFirma')
     Assert ($iAj -gt 0 -and $iAj -lt $iSig) 'Word a PDF: s''ajunta ABANS de signar (la firma ha de cobrir-ho tot)'

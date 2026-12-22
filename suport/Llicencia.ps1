@@ -130,8 +130,8 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
              # perdre-ho quan l'usuari torna ENRERE (era exactament el que
              # passava: tornaves i havies de tornar a marcar-ho tot).
              MemAbans = $null; MemDespres = $null
-             # La base de dades nomes es llegeix un cop per sessio (vegeu pas 2).
-             DbCarregat = $false }
+             # De quin ID GIA s'ha llegit la fitxa ($null = encara de cap; pas 2).
+             DbGia = $null }
     $step = 1
     try {
         while ($true) {
@@ -185,11 +185,21 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # LA MEMORIA D'AQUESTA LLICENCIA. Un informe de llicencia
                     # gairebe mai va sol (requeriment -> favorable pre -> post) i
                     # fins ara el segon tornava a demanar-ho TOT, Id Firmadoc i
-                    # expedients inclosos. Es carrega UNA sola vegada per sessio:
-                    # si l'usuari torna Enrere, el que acaba d'editar mana.
-                    if (-not $st.DbCarregat) {
-                        $st.DbCarregat = $true
-                        $rec = Get-LlicenciaRecord (Load-LlicenciaDb) ([string]$st.Header['ID_GIA'])
+                    # expedients inclosos. Es carrega UNA sola vegada per GIA:
+                    # si l'usuari torna Enrere, el que acaba d'editar mana. Pero
+                    # si torna enrere i posa un ALTRE GIA, es comenca de nou: fins
+                    # al desembre de 2026 el tecnic, els punts i les condicions
+                    # del primer es quedaven i es desaven a la fitxa del segon.
+                    $giaAra = ([string]$st.Header['ID_GIA']).Trim()
+                    if ($null -eq $st.DbGia -or [string]$st.DbGia -ne $giaAra) {
+                        if ($null -ne $st.DbGia) { Clear-LlicenciaState $st }
+                        $st.DbGia = $giaAra
+                        $rec = $null
+                        try { $rec = Get-LlicenciaRecord (Load-LlicenciaDb) ([string]$st.Header['ID_GIA']) } catch {
+                            [System.Windows.Forms.MessageBox]::Show(
+                                ("No s'han pogut recuperar les dades desades d'aquesta llic" + [char]0x00E8 + "ncia: caldr" + [char]0x00E0 + " omplir-les.`n`n" + $_.Exception.Message),
+                                'Llicencia', 'OK', 'Warning') | Out-Null
+                        }
                         if ($null -ne $rec) {
                             [void](Restore-LlicenciaState $rec $st)
                             $quan = Get-LlicenciaDataText $rec

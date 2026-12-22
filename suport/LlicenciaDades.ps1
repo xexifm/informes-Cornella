@@ -1003,9 +1003,18 @@ function Copy-LlicAdjunts([string]$idGia, $actors, $fonts) {
         $mateix = $false
         try { $mateix = ([System.IO.Path]::GetFullPath($font) -ieq [System.IO.Path]::GetFullPath($desti)) } catch { }
         if (-not $mateix) {
+            # UN ALTRE PDF AMB AQUEST NOM ja hi es: es d'un informe anterior, que
+            # hi apunta (l'historial). No se substitueix: "a.OGAU (2).pdf".
+            $lliure = $desti; $n = 1
             try {
+                $hF = (Get-FileHash -LiteralPath $font -ErrorAction Stop).Hash
+                while ((Test-Path -LiteralPath $lliure) -and (Get-FileHash -LiteralPath $lliure -ErrorAction Stop).Hash -ne $hF) {
+                    $n++
+                    $lliure = $desti.Substring(0, $desti.Length - 4) + ' (' + $n + ').pdf'
+                }
+                $desti = $lliure
                 if (-not (Test-Path -LiteralPath $carpeta)) { [void](New-Item -ItemType Directory -Path $carpeta -Force) }
-                Copy-Item -LiteralPath $font -Destination $desti -Force -ErrorAction Stop
+                if (-not (Test-Path -LiteralPath $desti)) { Copy-Item -LiteralPath $font -Destination $desti -ErrorAction Stop }
             } catch {
                 [void]$errors.Add(([string]$nom + ': no s''ha pogut copiar -> ' + $_.Exception.Message)); continue
             }

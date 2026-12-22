@@ -574,7 +574,7 @@
       if (modeGenerar) { comencar(); }
     }).catch(function (e) {
       mostrar($("carregant"), true);
-      $("carregant").innerHTML = '<span class="error">Error carregant les dades: ' + e.message +
+      $("carregant").innerHTML = '<span class="error">Error carregant les dades: ' + esc(e.message) +
         "<br>Comprova que el PC hagi pujat les dades (Actualitzar.bat) i que GitHub Pages estigui actiu.</span>";
     });
   }
@@ -610,7 +610,15 @@
       cont.appendChild(inp);
     });
 
-    $("in-gia").addEventListener("input", function () { estat.header.ID_GIA = $("in-gia").value.trim(); });
+    $("in-gia").addEventListener("input", function () {
+      estat.header.ID_GIA = $("in-gia").value.trim();
+      // Les dades de la cerca son d'UN ID GIA: si es canvia, no s'hi poden
+      // quedar (sortia un informe amb el GIA nou i el titular de l'anterior).
+      if (dadesDe && estat.header.ID_GIA !== dadesDe) {
+        buidarDadesCerca(true);
+        $("msg-cerca").textContent = "Has canviat l'ID GIA: prem Cercar.";
+      }
+    });
     $("btn-cercar").addEventListener("click", cercarActivitat);
     muntarOrigen();
   }
@@ -666,7 +674,30 @@
     }
   }
 
+  // De quin ID GIA son les dades carregades ("" = cap cerca, o escrites a ma).
+  var dadesDe = "";
+  // Treu tot el que ve de la base d'activitats (omplirCapcalera), el destinatari
+  // del correu inclos: nomes s'omplia si era buit i el segon informe seguit
+  // s'enviava al titular del primer (auditoria, desembre 2026).
+  // tot: tambe l'anotacio, que s'escriu a ma (en canviar d'activitat; no en cercar).
+  function buidarDadesCerca(tot) {
+    dadesDe = "";
+    HEADER_KEYS.forEach(function (k) {
+      if (k === "ID_GIA" || k === "ORIGEN_TIPUS" || k === "DATA_INSPECCIO" || k === "MOTIU_VISITA") return;
+      if (!tot && (k === "NUM_ANOTACIO" || k === "DATA_ANOTACIO")) return;
+      estat.header[k] = "";
+      if ($("hdr-" + k)) $("hdr-" + k).value = "";
+    });
+    ["MOBIL", "EMAIL", "EMAIL_REP"].forEach(function (k) { estat.header[k] = ""; });
+    ["tit-rao", "tit-mobil", "tit-email"].forEach(function (id) { $(id).textContent = "—"; });
+    $("chk-titular").checked = false;
+    $("in-destinatari").value = "";
+  }
+
   function omplirCapcalera(act) {
+    buidarDadesCerca();
+    dadesDe = $("in-gia").value.trim();
+    estat.header.ID_GIA = dadesDe;
     HEADER_KEYS.forEach(function (k) {
       if (k === "ID_GIA") return;
       if (act[k] !== undefined) {
@@ -675,15 +706,14 @@
         if (inp) inp.value = act[k];
       }
     });
-    // Dades del titular (només a l'app, per confirmar-les). Es desmarca la
-    // casella perquè s'hagin de tornar a confirmar amb cada cerca nova.
+    // Dades del titular (només a l'app, per confirmar-les). La casella s'ha de
+    // tornar a marcar amb cada cerca nova (buidarDadesCerca).
     $("tit-rao").textContent = act.TITULAR || "—";
     $("tit-mobil").textContent = act.MOBIL || "—";
     $("tit-email").textContent = act.EMAIL || "—";
     estat.header.MOBIL = act.MOBIL || "";
     estat.header.EMAIL = act.EMAIL || "";
     estat.header.EMAIL_REP = act.EMAIL_REP || "";
-    $("chk-titular").checked = false;
     $("det-capcalera").open = true;
   }
 
@@ -691,10 +721,13 @@
     var gia = $("in-gia").value.trim();
     var msg = $("msg-cerca");
     if (!gia) { msg.textContent = "Escriu un ID GIA."; return; }
+    // Una resposta que arriba quan l'ID ja s'ha canviat no es fa servir.
+    var canviat = function () { return $("in-gia").value.trim() !== gia; };
 
     if (!window.Drive || !Drive.disponible()) {
       // Sense Drive: provem el fitxer local de DEMO (activitats falses).
       carregarJson("dades/activitats.json").then(function (data) {
+        if (canviat()) return;
         var act = ((data && data.ById) || {})[gia];
         if (!act) { msg.textContent = "(Demo) Prova amb 1001, 1002 o 1003 — o omple les dades a mà."; return; }
         omplirCapcalera(act);
@@ -712,12 +745,13 @@
       msg.textContent = "Cercant…";
       return Drive.llegirActivitats();
     }).then(function (data) {
+      if (canviat()) { msg.textContent = "Has canviat l'ID GIA: prem Cercar."; return; }
       var act = ((data && data.ById) || {})[gia];
       if (!act) { msg.textContent = "L'ID GIA " + gia + " no s'ha trobat a la base de dades."; return; }
       omplirCapcalera(act);
       msg.textContent = "Dades trobades (" + (data.Source || "") + ").";
     }).catch(function (e) {
-      msg.innerHTML = '<span class="error">' + e.message + "</span>";
+      msg.innerHTML = '<span class="error">' + esc(e.message) + "</span>";
     });
   }
 
@@ -1001,7 +1035,7 @@
         msg.innerHTML = "✅ Correu a punt per a " + esc(dest) + (bcc ? " (CCO: " + esc(bcc) + ")" : "") +
           ". L'enviarà el PC en pocs minuts (si el programa és obert).";
       }).catch(function (e) {
-        msg.innerHTML = '<span class="error">No s\'ha pogut enviar: ' + e.message + "</span>";
+        msg.innerHTML = '<span class="error">No s\'ha pogut enviar: ' + esc(e.message) + "</span>";
       }).then(function () { $("btn-email").disabled = false; });
     } else {
       // Sense Drive: obrim l'app de correu amb la versió en text (mailto no
@@ -1041,11 +1075,16 @@
     var paquet = construirPaquet();
     var nom = nomPaquet();
     if (window.Drive && Drive.disponible()) {
+      // Bloquejat mentre puja: dos tocs seguits feien dos informes.
+      var btn = $("btn-enviar-pc");
+      if (btn.disabled) return;
+      btn.disabled = true;
       msg.textContent = "Connectant amb Drive…";
       var pas = Drive.connectat() ? Promise.resolve() : Drive.connectar();
       pas.then(function () { estatDrive(true); msg.textContent = "Pujant el paquet…"; return Drive.pujarPaquet(nom, paquet); })
         .then(function () { msg.innerHTML = "✅ Paquet enviat. L'informe es generarà al PC."; })
-        .catch(function (e) { msg.innerHTML = '<span class="error">' + e.message + "</span>"; });
+        .catch(function (e) { msg.innerHTML = '<span class="error">' + esc(e.message) + "</span>"; })
+        .then(function () { btn.disabled = false; });
     } else {
       baixarPaquet(paquet, nom);
       msg.textContent = "Drive no configurat: s'ha baixat el paquet. Deixa'l a la carpeta Entrada del Drive.";
@@ -1086,14 +1125,11 @@
     estat.fieldValues = {};
     estat.header = {};
     $("in-gia").value = "";
+    buidarDadesCerca(true);
     $("msg-cerca").textContent = "";
     $("msg-final").textContent = "";
     $("msg-email").textContent = "";
     $("prev-requeriments").innerHTML = "";
-    $("chk-titular").checked = false;
-    $("tit-rao").textContent = "—";
-    $("tit-mobil").textContent = "—";
-    $("tit-email").textContent = "—";
     [].forEach.call($("camps-capcalera").querySelectorAll("input"), function (i) { i.value = ""; });
     // Torna l'origen al valor per defecte del mòbil (visita d'inspecció).
     estat.header.ORIGEN_TIPUS = "insp";

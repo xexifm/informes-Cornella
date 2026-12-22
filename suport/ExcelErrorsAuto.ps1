@@ -23,7 +23,7 @@ try {
     if ([bool]$r.Ok) { _MarcaEinaUsada 'excelerrors'; exit 0 }
     exit 1
 } catch {
-    try { [void](_ExAutoDesaEstat @{ auto_el = (Get-Date).ToString('o') }) } catch { }
+    try { [void](_ExAutoDesaEstat (Get-AutoResultatEstat (_ExAutoEstat) $false ([string]$_.Exception.Message) (Get-Date))) } catch { }
     _ExAutoLog ("ERROR no controlat: " + $_.Exception.Message + ' @ ' +
                 $_.InvocationInfo.ScriptName + ':' + $_.InvocationInfo.ScriptLineNumber)
     exit 1

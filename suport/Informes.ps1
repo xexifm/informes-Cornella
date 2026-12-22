@@ -306,7 +306,10 @@ function _EsDePrimerNivell([string]$clau) {
 #   desfet a l'editor ("Desfer canvi a ma") i al disc encara corregit, amb un
 #   valor diferent               -> torna a l'automatic del disc
 # i es recalcula l'estat de les activitats tocades. Torna $disc (modificat).
-function _FusionaEdicionsBase($disc, $editor) {
+# $ini (_EdicionsBase, la de quan es va obrir l'editor): el que no s'ha tocat a
+# l'editor es queda com ho te el disc. Sense aixo, amb l'editor obert a dos PC
+# el segon a desar desfeia les correccions del primer (desembre 2026).
+function _FusionaEdicionsBase($disc, $editor, $ini = $null) {
     $perRuta = @{}
     $arrelEd = [string](_PropInf $editor 'carpeta_arrel')
     $arrelDisc = [string](_PropInf $disc 'carpeta_arrel')
@@ -326,6 +329,7 @@ function _FusionaEdicionsBase($disc, $editor) {
             $r = _ClauInforme $r $arrelDisc
             if (-not $perRuta.ContainsKey($r)) { continue }
             $ed = $perRuta[$r]
+            if ($null -ne $ini -and $ini.ContainsKey($r) -and $ini[$r] -eq (_EdicioInforme $ed)) { continue }
             $edBreu = [string](_PropInf $ed 'conclusio_breu')
             $edIgn = [bool](_PropInf $ed 'ignorat')
             if ([bool](_PropInf $ed 'editat_a_ma')) {
@@ -344,26 +348,60 @@ function _FusionaEdicionsBase($disc, $editor) {
     return $disc
 }
 
+# El que l'editor pot canviar d'un informe, en un text, i el de tota la base
+# (ruta relativa -> text). PURES.
+function _EdicioInforme($inf) {
+    return ([string][bool](_PropInf $inf 'editat_a_ma') + '|' + [string](_PropInf $inf 'conclusio_breu') + '|' + [string][bool](_PropInf $inf 'ignorat'))
+}
+function _EdicionsBase($db) {
+    $h = @{}
+    $arrel = [string](_PropInf $db 'carpeta_arrel')
+    foreach ($act in @(_PropInf $db 'activitats')) {
+        foreach ($inf in @(_PropInf $act 'informes')) {
+            $r = [string](_PropInf $inf 'ruta')
+            if ($r -ne '') { $h[(_ClauInforme $r $arrel)] = _EdicioInforme $inf }
+        }
+    }
+    return $h
+}
+
+# La data i la mida d'un fitxer: per saber si algu hi ha escrit. '' si no hi es.
+function _FirmaFitxer([string]$path) {
+    if (-not (Test-Path -LiteralPath $path)) { return '' }
+    $f = Get-Item -LiteralPath $path
+    return ([string]$f.LastWriteTimeUtc.Ticks + '|' + [string]$f.Length)
+}
+
 # La marca de quan es va escriure la base (per saber si ha canviat). PURA.
 function _SegellBase($db) { return [string](Read-JsonIso (_PropInf $db 'actualitzat_el')) }
 
 # Desa la base de l'editor. Torna 'desat', 'fusionat' (la del disc havia
 # canviat: s'hi han posat les correccions, _FusionaEdicionsBase) o 'ocupat'
 # (s'esta actualitzant ara mateix; no s'ha escrit res). Llanca si no pot
-# escriure. $state: @{ Db; Path; Segell } (el segell de quan es va carregar; no
-# canvia en desar, perque l'editor segueix tenint la base vella a la memoria).
+# escriure o si la del disc no es pot llegir. $state: @{ Db; Path; Segell; Firma;
+# Ini }: el segell, la firma del fitxer i les edicions de quan es va carregar.
+# El mutex nomes val per a AQUEST PC: per a l'altre hi ha la firma, que es torna
+# a mirar just abans d'escriure. En un 'desat', el que hi ha al disc es el de
+# l'editor i Firma i Ini es posen al dia; en un 'fusionat' NO, perque l'editor
+# segueix tenint la base vella a la memoria.
 function Save-BaseEditada($state) {
     $caixa = @{ Res = 'ocupat' }
     [void](Invoke-AmbMutexUnic $Script:BaseMutexNom {
-        $disc = $null
-        if (Test-Path -LiteralPath $state.Path) { try { $disc = Read-JsonFile $state.Path } catch { $disc = $null } }
         try { [void](Backup-JsonFile $state.Path) } catch { }
-        if ($null -ne $disc -and (_SegellBase $disc) -ne [string]$state.Segell) {
-            Write-JsonFile $state.Path (_FusionaEdicionsBase $disc $state.Db) 8
-            $caixa.Res = 'fusionat'
-        } else {
-            Write-JsonFile $state.Path $state.Db 8
-            $caixa.Res = 'desat'
+        for ($i = 0; $i -lt 3; $i++) {
+            $firma = _FirmaFitxer $state.Path
+            $disc = Read-JsonFileStrict $state.Path
+            $canviada = ($null -ne $disc -and ((_SegellBase $disc) -ne [string]$state.Segell -or
+                         ([string]$state.Firma -ne '' -and $firma -ne [string]$state.Firma)))
+            $nova = if ($canviada) { _FusionaEdicionsBase $disc $state.Db $state.Ini } else { $state.Db }
+            if ((_FirmaFitxer $state.Path) -ne $firma) { continue }   # l'altre PC hi acaba d'escriure
+            Write-JsonFile $state.Path $nova 8
+            if ($canviada) { $caixa.Res = 'fusionat' } else {
+                $caixa.Res = 'desat'
+                $state.Firma = _FirmaFitxer $state.Path
+                $state.Ini = _EdicionsBase $state.Db
+            }
+            break
         }
     })
     return $caixa.Res
@@ -480,7 +518,7 @@ function Invoke-InformesDbEdit {
     }
     $db = $null
     try {
-        $db = Read-JsonFile $outPath
+        $db = Read-JsonFileStrict $outPath
     } catch {
         [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir la base:`n$($_.Exception.Message)", 'Editar base d''informes', 'OK', 'Error') | Out-Null
         return
@@ -533,7 +571,7 @@ function Invoke-InformesDbEdit {
     # SortColIdx/SortAsc: la columna que l'usuari ha clicat (-1 = cap). Mana
     # ella, i l'ID GIA i la data nomes desempaten (_OrdenaFilesBase).
     # Segell: quan es va escriure la base que s'ha carregat (Save-BaseEditada).
-    $state = @{ Dirty = $false; Db = $db; Path = $outPath; Segell = (_SegellBase $db); Loading = $false; SortColIdx = -1; SortAsc = $true }
+    $state = @{ Dirty = $false; Db = $db; Path = $outPath; Segell = (_SegellBase $db); Firma = (_FirmaFitxer $outPath); Ini = (_EdicionsBase $db); Loading = $false; SortColIdx = -1; SortAsc = $true }
 
     $form = _NewForm
     $form.Text = "Editar base d'informes"

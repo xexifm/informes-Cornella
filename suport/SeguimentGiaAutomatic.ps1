@@ -40,13 +40,15 @@ function _SgAutoLog([string]$msg) { Write-AutoLog 'seguiment-log.txt' $msg }
 # registre. Apunta 'auto_el' SEMPRE (si no, el menu la tornaria a llancar cada
 # minut). Torna @{ Ok; Error }.
 function Invoke-SeguimentAuto {
-    $ini = @{ auto_el = (Get-Date).ToString('o') }
     $caixa = @{ Gen = $null; Env = $null }
     $lliure = Invoke-AmbMutexUnic $Script:SgMutexNom {
         $caixa.Gen = _SgGeneraFitxer 'pdf' @(_SgSeleccioAuto)
         if ([bool]$caixa.Gen.Ok) { $caixa.Env = Send-SeguimentCorreu $caixa.Gen $true }
     }
-    [void](_SgAutoDesaEstat $ini)
+    $ok = ($lliure -and [bool]$caixa.Gen.Ok -and [bool]$caixa.Env.Ok)
+    $err = if ($null -eq $caixa.Gen -or $ok) { '' } elseif (-not [bool]$caixa.Gen.Ok) { [string]$caixa.Gen.Error } else { [string]$caixa.Env.Text }
+    # Ocupat no es cap fallada: l'altra passada fa la feina.
+    [void](_SgAutoDesaEstat $(if ($lliure) { Get-AutoResultatEstat (_SgAutoEstat) $ok $err (Get-Date) } else { @{ auto_el = (Get-Date).ToString('o') } }))
     if (-not $lliure) { _SgAutoLog 'Passada automatica: ja se n''esta fent un, no es fa res.'; return @{ Ok = $false; Error = 'ocupat' } }
     if (-not [bool]$caixa.Gen.Ok) {
         _SgAutoLog ('ATURAT: ' + ([string]$caixa.Gen.Error -replace "`r?`n", ' '))
@@ -62,13 +64,14 @@ function Start-SeguimentAuto { return (Start-ProcesAutoUnic 'seguiment' 'Seguime
 function Invoke-SeguimentAutoSiToca {
     $est = _SgAutoEstat
     if (-not [bool]$est['auto']) { return $false }
-    if (-not (Test-ProgramacioToca 'seguimentgia' (Get-Date) $est['auto_el'])) { return $false }
+    if (-not (Test-ProgramacioToca 'seguimentgia' (Get-Date) $est['auto_el']) -and -not (Test-AutoReintentToca $est (Get-Date))) { return $false }
     return (Invoke-AutoConfirmat 'seguimentgia' { Start-SeguimentAuto })
 }
 
 # ----------------------------------------------------------------------------
 # ELS REGISTRES
 # ----------------------------------------------------------------------------
+[void]$Script:RellotgeGanxos.Despres.Add({ Show-AutoFallatSiCal 'Seguiment' (_SgAutoEstat) { param($c) _SgAutoDesaEstat $c } })
 Register-ProgramacioAuto 'seguimentgia' 'Seguiment' 2 'setmanes' 1
 $Script:ModesAuto['seguimentgia'] = @{
     Titol     = 'Seguiment'

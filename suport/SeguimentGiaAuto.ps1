@@ -24,7 +24,7 @@ try {
     if ([bool]$r.Ok) { _MarcaEinaUsada 'seguimentgia'; exit 0 }
     exit 1
 } catch {
-    try { [void](_SgAutoDesaEstat @{ auto_el = (Get-Date).ToString('o') }) } catch { }
+    try { [void](_SgAutoDesaEstat (Get-AutoResultatEstat (_SgAutoEstat) $false ([string]$_.Exception.Message) (Get-Date))) } catch { }
     _SgAutoLog ("ERROR no controlat: " + $_.Exception.Message + ' @ ' +
                 $_.InvocationInfo.ScriptName + ':' + $_.InvocationInfo.ScriptLineNumber)
     exit 1

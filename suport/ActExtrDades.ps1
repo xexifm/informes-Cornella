@@ -543,8 +543,10 @@ function Get-ActExtrRegistryPath {
     return (Join-Path $script:ActExtrRegistryDir $script:ActExtrRegistryFile)
 }
 
+# LLANCA si el registre hi es i no es pot llegir: comencar de zero i desar
+# esborrava totes les altres activitats.
 function Load-ActExtrRegistry {
-    $obj = Read-JsonFile (Get-ActExtrRegistryPath)
+    $obj = Read-JsonFileStrict (Get-ActExtrRegistryPath)
     if ($null -eq $obj) { return [pscustomobject]@{ Version = 1; Activitats = @() } }
     if ($null -eq $obj.Activitats) {
         Add-Member -InputObject $obj -NotePropertyName Activitats -NotePropertyValue @() -Force
@@ -587,6 +589,17 @@ function Set-ActExtrActivity($registry, $activity) {
     if (-not $replaced) { [void]$list.Add($activity) }
     $registry.Activitats = $list.ToArray()
     return $registry
+}
+
+# L'avis abans d'un requeriment amb la mobilitat pendent, que no hi te text
+# (Test-ActExtrBlockInclude); '' si no cal. $pendents: Get-ActExtrDeficiencies. PURA.
+function _ActExtrAvisMobilitat($pendents) {
+    if (@($pendents) -notcontains 'MOBILITAT') { return '' }
+    $q = "`n`nVols fer-lo igualment? (S" + [char]0x00ED + " = fer-lo i afegir-hi la mobilitat a m" + [char]0x00E0 + " al Word)"
+    if (@($pendents).Count -eq 1) {
+        return ("L'" + [char]0x00FA + "nic punt pendent " + [char]0x00E9 + "s la mobilitat, i el requeriment no en porta cap text: el document sortiria SENSE CAP PUNT a requerir." + $q)
+    }
+    return ("La mobilitat " + [char]0x00E9 + "s pendent, per" + [char]0x00F2 + " el requeriment no en porta cap text: no hi sortir" + [char]0x00E0 + "." + $q)
 }
 
 # Recalcula l'estat global d'una activitat: 'tancat' si cap punt aplicable

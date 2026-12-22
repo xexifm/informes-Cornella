@@ -458,8 +458,15 @@ correus del mòbil (les altres opcions eren un intermediari o el mailto).
   cada `$Script:MobilAutoMinuts` (5) minuts (`MobilAutomatic.ps1`).
 - **Sempre per EmailJS**, encara que la via del PC sigui l'Outlook: és el que
   feia el mòbil, i l'Outlook demanaria el PC desbloquejat i amb sessió.
-- **Si falta la clau o EmailJS el refusa, es QUEDA a la cua** (i la volta
-  s'atura); un fitxer que no és un correu va a Processats (no en bucle). El
+- **Si falta la clau o EmailJS el refusa, es QUEDA a la cua** (la volta
+  s'atura si l'error és de tots; si és només d'aquell correu, segueix amb els
+  altres); un fitxer que no és un correu va a Processats (no en bucle) i el
+  programa ho diu.
+- **Ni perdre'n cap ni repetir-lo** (`MobilCua.ps1`, auditoria de desembre
+  2026): el que ja s'ha enviat o generat s'apunta a `mobil-cua.json`; si moure'l
+  a Processats falla, la volta següent només el mou. Un paquet que no es pot
+  generar es prova tres vegades. Cada fitxer es **reserva** al Drive amb el nom
+  del PC (2 hores) perquè dos ordinadors no facin el mateix. El
   programa ho diu **una vegada** per cada avís diferent
   (`Show-CorreuCuaAvisSiCal`, estat a `correu-mobil-estat.json`); el detall, a
   `correu-mobil-log.txt`.

@@ -112,7 +112,7 @@ function _PlanolValor($v) {
 # l'escala, la planta i la porta la porten sempre: un 'C' sol no diu res.
 function _PlanolPart([string]$etiqueta, [string]$v, [switch]$NomesNumeric) {
     if ($v -eq '') { return '' }
-    if ($v -match '^-?\d+$') { return ($etiqueta + ' ' + [string][int]$v) }
+    if ($v -match '^-?\d+$') { return ($etiqueta + ' ' + ($v -replace '^(-?)0+(?=\d)', '$1')) }
     if ($NomesNumeric -and $v -notmatch '^\d') { return $v }
     return ($etiqueta + ' ' + $v)
 }

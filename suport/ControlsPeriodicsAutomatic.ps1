@@ -38,7 +38,7 @@
   ControlsCpEmail.ps1.
 #>
 
-$Script:CpEstatPlantilla = [ordered]@{ auto = $false; auto_el = ''; mode = ''; fet_el = '' }
+$Script:CpEstatPlantilla = Add-AutoReintentClaus ([ordered]@{ auto = $false; auto_el = ''; mode = ''; fet_el = '' })
 $Script:CpMutexNom = 'Global\InformesCornella.ControlsPeriodics'
 $Script:CpAutoMaxPerTanda = 20
 
@@ -72,12 +72,12 @@ function _CpAutoTriades($rows, $avisats, [datetime]$avui, [int]$max) {
 # al registre. Apunta 'auto_el' SEMPRE (si no, el menu la tornaria a llancar
 # cada minut). Torna @{ Ok; Error; Text }.
 function Invoke-ControlsPeriodicsAuto {
-    $ini = @{ auto_el = (Get-Date).ToString('o') }
     $caixa = @{ R = $null }
     $lliure = Invoke-AmbMutexUnic $Script:CpMutexNom {
         $llista = Get-ControlsPeriodicsResultat
         if (-not [bool]$llista.Ok) { $caixa.R = @{ Ok = $false; Error = [string]$llista.Error }; return }
-        $t = _CpAutoTriades @($llista.Rows) (Read-CpAvisats) (Get-Date) $Script:CpAutoMaxPerTanda
+        try { $avisats = Read-CpAvisats } catch { $caixa.R = @{ Ok = $false; Error = [string]$_.Exception.Message }; return }
+        $t = _CpAutoTriades @($llista.Rows) $avisats (Get-Date) $Script:CpAutoMaxPerTanda
         if (@($t.Triades).Count -eq 0) {
             $caixa.R = @{ Ok = $true; Error = ''; Text = ("Cap control peri" + [char]0x00F2 + "dic ven" + [char]0x00E7 + "ut per avisar (" + [string]$t.Vencuts + " de ven" + [char]0x00E7 + "uts, tots avisats).") }
             return
@@ -97,7 +97,7 @@ function Invoke-ControlsPeriodicsAuto {
         if ($p.Errors.Count -gt 0) { $txt += ". Errors: " + ($p.Errors -join '; ') }
         $caixa.R = @{ Ok = ($p.Errors.Count -eq 0); Error = ($p.Errors -join '; '); Text = $txt }
     }
-    [void](_CpAutoDesaEstat $ini)
+    [void](_CpAutoDesaEstat $(if ($lliure) { Get-AutoResultatEstat (_CpAutoEstat) ([bool]$caixa.R.Ok) ([string]$caixa.R.Error) (Get-Date) } else { @{ auto_el = (Get-Date).ToString('o') } }))
     if (-not $lliure) { _CpAutoLog 'Passada automatica: ja se n''esta fent una, no es fa res.'; return @{ Ok = $false; Error = 'ocupat' } }
     $r = $caixa.R
     if (-not [bool]$r.Ok -and -not [string]$r.Text) {
@@ -114,13 +114,14 @@ function Start-ControlsPeriodicsAuto { return (Start-ProcesAutoUnic 'controlsper
 function Invoke-ControlsPeriodicsAutoSiToca {
     $est = _CpAutoEstat
     if (-not [bool]$est['auto']) { return $false }
-    if (-not (Test-ProgramacioToca 'controlsperiodics' (Get-Date) $est['auto_el'])) { return $false }
+    if (-not (Test-ProgramacioToca 'controlsperiodics' (Get-Date) $est['auto_el']) -and -not (Test-AutoReintentToca $est (Get-Date))) { return $false }
     return (Invoke-AutoConfirmat 'controlsperiodics' { Start-ControlsPeriodicsAuto })
 }
 
 # ----------------------------------------------------------------------------
 # ELS REGISTRES
 # ----------------------------------------------------------------------------
+[void]$Script:RellotgeGanxos.Despres.Add({ Show-AutoFallatSiCal ('Controls peri' + [char]0x00F2 + 'dics') (_CpAutoEstat) { param($c) _CpAutoDesaEstat $c } })
 Register-ProgramacioAuto 'controlsperiodics' ('Controls peri' + [char]0x00F2 + 'dics') 1 'setmanes' 1
 $Script:ModesAuto['controlsperiodics'] = @{
     Titol     = ('Controls peri' + [char]0x00F2 + 'dics')

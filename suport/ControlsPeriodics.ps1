@@ -484,7 +484,9 @@ function Invoke-ControlsPeriodics {
         return
     }
     $rows = @($res.Rows)
-    _CpMarcaAvisats $rows (Read-CpAvisats)
+    try { _CpMarcaAvisats $rows (Read-CpAvisats) } catch {
+        [System.Windows.Forms.MessageBox]::Show("No s'ha pogut llegir a qui ja s'ha avisat: totes les files surten com si no.`n`n$($_.Exception.Message)", 'Controls periòdics', 'OK', 'Warning') | Out-Null
+    }
     if ($rows.Count -eq 0) {
         [System.Windows.Forms.MessageBox]::Show(
             "No hi ha cap activitat amb control periòdic (annex II/III o apartat 561) a la base actual.",

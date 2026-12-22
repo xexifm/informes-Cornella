@@ -512,6 +512,9 @@ function Get-ExcelErrorsResultat {
     $ct = _ExContactes
     $errors = @(Get-ExcelErrors @($res.Files) $res.Col $ct)
     $peu = _ExPeu $res.Col ($null -ne $ct) @($res.Files).Count
-    Save-ResultatDesat 'excel-errors' $clau ([ordered]@{ errors = $errors; peu = $peu; file = [string]$res.File }) $Script:ExResultatVersio 4
+    # La base de contactes hi es pero no s'ha pogut llegir: no es desa.
+    if ($null -ne $ct -or -not (Test-Path -LiteralPath (Get-ContactesDbPath))) {
+        Save-ResultatDesat 'excel-errors' $clau ([ordered]@{ errors = $errors; peu = $peu; file = [string]$res.File }) $Script:ExResultatVersio 4
+    }
     return @{ Ok = $true; Error = ''; Errors = $errors; Peu = $peu; File = [string]$res.File }
 }

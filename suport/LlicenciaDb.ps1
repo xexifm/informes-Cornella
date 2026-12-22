@@ -46,8 +46,10 @@ function New-LlicenciaDb {
 }
 
 function Load-LlicenciaDb {
-    # Una base il-legible no pot impedir fer l'informe: es comenca de zero.
-    $obj = Read-JsonFile (Get-LlicenciaDbPath)
+    # Si hi es i no es pot llegir, LLANCA (desembre 2026). Abans es comencava de
+    # zero, i en generar l'informe es desava una base amb NOMES aquella
+    # llicencia. L'informe es pot fer igual: qui crida ho recull i ho diu.
+    $obj = Read-JsonFileStrict (Get-LlicenciaDbPath)
     if ($null -eq $obj) { return (New-LlicenciaDb) }
     if ($null -eq $obj.Llicencies) {
         Add-Member -InputObject $obj -NotePropertyName Llicencies -NotePropertyValue @() -Force
@@ -218,6 +220,16 @@ function ConvertTo-LlicenciaRecord($st, $historial = @()) {
         CondicionsPdf = (ConvertTo-Mapa $h['CondPdfs'])
         Historial     = $hist.ToArray()
     }
+}
+
+# Treu de $st tot el que es d'UNA llicencia (en canviar d'ID GIA a mitja sessio).
+# Els catalegs carregats, la fase i la capcalera es queden.
+function Clear-LlicenciaState($st) {
+    foreach ($k in 'MemAbans','MemDespres','ProjKeys','ProjVals','ProjSel','TecnicDocs','CondActors','CondPdfs','CondAdjunts','MnsCondActors','Doc','Abans','Despres') { $st[$k] = $null }
+    $st['Tecnic'] = @{}
+    $st['Fields'] = [ordered]@{}
+    $st['MnsAdjunts'] = @()
+    $st['MnsDesfavorable'] = $false
 }
 
 # ...i de tornada: omple $st amb el que consti a la fitxa. PURA (modifica el
@@ -454,7 +466,10 @@ function _LlicDbMemEditable($obj) {
 #
 # S'hi entra pel xip "Dades" de la fila de Llicencia del menu principal.
 function Show-LlicenciaDb {
-    $db = Load-LlicenciaDb
+    try { $db = Load-LlicenciaDb } catch {
+        [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, 'Base de dades de llic' + [char]0x00E8 + 'ncies', 'OK', 'Error') | Out-Null
+        return $null
+    }
 
     $form = _NewForm
     $form.Text = 'Base de dades de llic' + [char]0x00E8 + 'ncies'
@@ -861,7 +876,11 @@ function Show-LlicenciaDb {
                 Add-Member -InputObject $rec -NotePropertyName 'TecnicDocs' `
                     -NotePropertyValue (ConvertTo-LlicenciaDocs $docsNous) -Force
             }
-            Save-LlicenciaDb $db
+            # Damunt del que hi ha ARA al disc: la finestra pot fer estona que
+            # es oberta i un altre PC pot haver-hi desat una altra llicencia.
+            $ara = Load-LlicenciaDb
+            [void](Set-LlicenciaRecord $ara $rec)
+            Save-LlicenciaDb $ara
         }
         return $canvis
     }.GetNewClosure()
@@ -957,8 +976,15 @@ function Show-LlicenciaDb {
              "Els informes ja generats NO es toquen; nomes es perd la memoria per al proper."),
             'Esborrar', 'YesNo', 'Warning')
         if ($r -ne 'Yes') { return }
+        try {
+            $ara = Load-LlicenciaDb
+            [void](Remove-LlicenciaRecord $ara $id)
+            Save-LlicenciaDb $ara
+        } catch {
+            [System.Windows.Forms.MessageBox]::Show(("No s'ha pogut esborrar:`n`n" + $_.Exception.Message), 'Esborrar', 'OK', 'Error') | Out-Null
+            return
+        }
         [void](Remove-LlicenciaRecord $db $id)
-        Save-LlicenciaDb $db
         & $fn.Omple
         $panDret.Controls.Clear()
         & $fn.TriaPrimera
