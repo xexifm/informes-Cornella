@@ -45,6 +45,8 @@
     ExcelErrors.ps1     eina "Excel Errors" (les dades que falten o no son bones a l'Excel)
                         (+ ExcelErrorsLlistats.ps1, els tres llistats per correu;
                         ExcelErrorsPantalla.ps1, la finestra; ExcelErrorsAutomatic.ps1, A/M)
+    SalutDades.ps1      el correu a Salut: altes, canvis de titular i baixes (Salut.ps1,
+                        el correu, la finestra i l'A/M)
     PlaVerificacio.ps1  eina "Pla verificacio" (indicadors de la Memoria del Pla;
                         + PlaVerificacioPantalla.ps1, la finestra)
     Migracio.ps1        rutes de local\ i endrec de les carpetes velles
@@ -528,6 +530,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # Eina "Seguiment" (fila GIA): els cinc llistats de seguiment de la base de
 # dades d'activitats, en Excel o en PDF. Les funcions de dades son pures i es
 # proven en headless; nomes la construccio del llibre fa servir Excel (COM).
+. (Join-Path $ScriptRoot 'SeguimentGiaFiles.ps1')
 . (Join-Path $ScriptRoot 'SeguimentGia.ps1')
 # La BASE DE DADES de llicencies (local\base-dades-llicencies): la memoria de
 # cada activitat entre informes consecutius. Abans que Llicencia.ps1, que la fa
@@ -598,6 +601,11 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 . (Join-Path $ScriptRoot 'ExcelErrorsLlistats.ps1')
 . (Join-Path $ScriptRoot 'ExcelErrorsPantalla.ps1')
 . (Join-Path $ScriptRoot 'ExcelErrorsAutomatic.ps1')
+
+# El correu al departament de SALUT (la fulla Salut i les altes, canvis de nom i
+# baixes des de l'ultim correu), la finestra i l'automatic. DESPRES de CorreuEines.ps1.
+. (Join-Path $ScriptRoot 'SalutDades.ps1')
+. (Join-Path $ScriptRoot 'Salut.ps1')
 
 # BAIXAR LA BASE DEL GIA SOLA (desembre 2026): l'Edge sense finestra governat
 # pel protocol DevTools, la baixada (i el seu automatic, que fa esperar els que

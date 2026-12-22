@@ -186,7 +186,7 @@ AssertEq ((_QuotaSuma $qMateix 3).enviats) 15 '_QuotaSuma: suma els enviaments'
 
 Write-Host "`n--- CorreuEines.ps1: els correus de cada eina (octubre 2026) ---"
 $ceClaus = @($Script:CorreuEines.Keys)
-AssertEq ($ceClaus -join ',') 'mobil,rec-requeriments,rec-precintes,controls,seguiment,excelerrors' 'les eines que envien correus, en un sol registre'
+AssertEq ($ceClaus -join ',') 'mobil,rec-requeriments,rec-precintes,controls,seguiment,excelerrors,salut' 'les eines que envien correus, en un sol registre'
 AssertEq (@($Script:CorreuEines['controls'].Vies) -join ',') 'outlook-esborrany' 'Controls periodics nomes admet esborranys (l''usuari els revisa)'
 Assert (@($Script:CorreuEines['seguiment'].Vies) -notcontains 'emailjs') 'el Seguiment no admet EmailJS (porta adjunts)'
 foreach ($k in @($Script:CorreuEines.Keys)) {
@@ -1683,7 +1683,7 @@ Assert (-not $srcCfgG.Contains('$cbRem') -and -not $srcCfgG.Contains('Show-Corre
 # L'ordre dels automatismes: el de les eines de la finestra del correu.
 AssertEq ((_ConfigOrdreAutomatismes @('informesdb', 'copiarinformes', 'planol', 'controlsperiodics', 'seguimentgia', 'excelerrors', 'recordatoris') @('mobil', 'rec-requeriments', 'rec-precintes', 'controls', 'seguiment', 'excelerrors')) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,informesdb,copiarinformes,planol' '_ConfigOrdreAutomatismes: primer els del correu (en el seu ordre), despres la resta'
 AssertEq ((_ConfigOrdreAutomatismes @('planol', 'excelerrors') @('excelerrors', 'seguiment', 'inventada')) -join ',') 'excelerrors,planol' '_ConfigOrdreAutomatismes: nomes els automatismes que hi ha'
-AssertEq ((_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,informesdb,copiarinformes,planol,giabase' 'Configuracio: els automatismes de debo, en l''ordre de la finestra del correu'
+AssertEq ((_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)) -join ',') 'recordatoris,controlsperiodics,seguimentgia,excelerrors,salut,informesdb,copiarinformes,planol,giabase' 'Configuracio: els automatismes de debo, en l''ordre de la finestra del correu'
 Assert ($srcCfgG.Contains('foreach ($k in @(_ConfigOrdreAutomatismes @($Script:ProgramacionsAuto.Keys) @($Script:CorreuEines.Keys)))')) 'Configuracio: les files dels automatismes surten amb _ConfigOrdreAutomatismes'
 # El Desar de Configuracio reescriu settings.json: la via i el remitent s'hi
 # conserven tal com son ARA (es poden haver canviat a la finestra del correu).

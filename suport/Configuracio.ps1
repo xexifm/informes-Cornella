@@ -67,7 +67,7 @@ function _ConfigGeometria([int]$nAuto) {
 # correu, en l'ordre del registre. $autos: les claus de
 # $Script:ProgramacionsAuto; $correus: les de $Script:CorreuEines. PURA.
 function _ConfigOrdreAutomatismes($autos, $correus) {
-    $deCorreu = @{ 'rec-requeriments' = 'recordatoris'; 'rec-precintes' = 'recordatoris'; 'controls' = 'controlsperiodics'; 'seguiment' = 'seguimentgia'; 'excelerrors' = 'excelerrors' }
+    $deCorreu = @{ 'rec-requeriments' = 'recordatoris'; 'rec-precintes' = 'recordatoris'; 'controls' = 'controlsperiodics'; 'seguiment' = 'seguimentgia'; 'excelerrors' = 'excelerrors'; 'salut' = 'salut' }
     $tots = @(@($autos) | ForEach-Object { [string]$_ })
     $out = New-Object System.Collections.ArrayList
     foreach ($c in @($correus)) {

@@ -147,7 +147,8 @@ $Script:AjudaEines = @{
     comprovarexcel    = "Comprova que les activitats que la base d'informes té en Precinte / Cessament també ho tinguin marcat a l'Excel d'activitats, i que hi consti la data de la darrera visita d'inspecció. Et llista les que no."
     giabase           = "Entra al GIA i baixa els Excel d'Activitats i d'Establiments a la carpeta del programa. En A, [PROGRAMACIO]; si la web no respon, ho torna a provar al cap d'una hora."
     excelerrors       = "Busca errors a l'Excel d'activitats (dades que falten, mal escrites o del tècnic) i els exporta per tipus. En A, [PROGRAMACIO] envia per correu els tres llistats."
-    seguimentgia      = "Llistats de seguiment del GIA (precintes, denúncies, decret, sonometria, annex II) en Excel o PDF, i per correu. En A, cada dues setmanes s'envia sol."
+    salut             = "Envia al departament de Salut l'Excel amb la fulla Salut de la base i les altes, els canvis de titular i les baixes des de l'últim correu. En A, ho envia sol [PROGRAMACIO]."
+    seguimentgia      = "Llistats de seguiment del GIA (precintes, denúncies, decret, sonometria, annex II, controls del RC112) en Excel o PDF, i per correu. En A, cada dues setmanes s'envia sol."
     emailtextos       = "Edita l'assumpte i el text de TOTS els correus del programa: el de l'informe (mòbil i Enviar correu), els recordatoris, els controls periòdics i el seguiment."
     enviarcorreu      = "Envia al titular, des de l'ordinador, el correu amb els requeriments de qualsevol informe ja fet (el tries; el més recent surt triat), amb el mateix format que el del mòbil."
     normativa         = "Baixa a la carpeta local\normativa el text vigent de totes les normes (les de REQ1 i les dels marcadors), cada una amb un nom que diu de quin tema és, i en fa un índex en Excel."
@@ -603,6 +604,7 @@ function Select-Mode {
     $tiCases   = [System.Char]::ConvertFromUtf32(0x1F3D8) # 🏘
     $tiGrafic  = [System.Char]::ConvertFromUtf32(0x1F4C8) # 📈
     $tiBaixa   = [System.Char]::ConvertFromUtf32(0x2B07)  # ⬇ (la base del GIA, baixada sola)
+    $tiSalut   = [System.Char]::ConvertFromUtf32(0x1F3E5) # 🏥
     # CARRER: preparar la inspeccio i el que es porta del carrer amb el mobil.
     $carrer = @(
         @{ Emoji = $tiCases; Label = ('Pl' + [char]0x00E0 + 'nol activitats'); Kind = 'action'; Action = 'planol'; Interruptor = $true }
@@ -638,6 +640,7 @@ function Select-Mode {
         @{ Emoji = $tiList;  Label = 'Seguiment';       Kind = 'action'; Action = 'seguimentgia'; Interruptor = $true }
         @{ Emoji = $tiCheck; Label = (_CxNomEina); Kind = 'action'; Action = 'comprovarexcel' }
         @{ Emoji = $tiAvis;  Label = 'Excel Errors';    Kind = 'action'; Action = 'excelerrors'; Interruptor = $true }
+        @{ Emoji = $tiSalut; Label = 'Correu Salut';    Kind = 'action'; Action = 'salut'; Interruptor = $true }
         @{ Emoji = $tiBaixa; Label = 'Baixar base GIA'; Kind = 'action'; Action = 'giabase'; Interruptor = $true }
     )
     # NORMATIVA: la normativa dels requeriments i mantenir-los al dia.

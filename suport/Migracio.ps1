@@ -57,6 +57,7 @@ $Script:LocalSubdirs = [ordered]@{
     Normativa      = 'normativa'
     Revisions      = 'revisions'
     ExcelErrors    = 'excel-errors'
+    Salut          = 'salut'
     CopiesBase     = 'copies-base-dades'
 }
 

@@ -31,9 +31,9 @@
   NOMES DEFINEIX FUNCIONS (i l'estat, buit).
 #>
 
-# Els que demanen avis si l'usuari no ho ha canviat mai a Configuracio: els dos
+# Els que demanen avis si l'usuari no ho ha canviat mai a Configuracio: els
 # que envien dades de la base del GIA per correu.
-$Script:AvisAbansPerDefecte = @('seguimentgia', 'excelerrors')
+$Script:AvisAbansPerDefecte = @('seguimentgia', 'excelerrors', 'salut')
 $Script:AvisAbansMinutsPerDefecte = 5
 # Els automatismes on l'avis no te sentit (no hi surt la casella): la baixada
 # de la base del GIA (preguntar si la base esta al dia abans de baixar-la).

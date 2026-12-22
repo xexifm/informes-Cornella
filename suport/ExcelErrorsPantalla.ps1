@@ -200,12 +200,13 @@ function Show-ExcelErrorsFinestra($errors, [string]$peu, [string]$fileName) {
             $g = $null
             try { $g = New-ExcelErrorsLlistats $errors $sel $st.Excl $dir } finally { $form.Cursor = [System.Windows.Forms.Cursors]::Default }
             if (-not $g.Ok) { [System.Windows.Forms.MessageBox]::Show("No s'han pogut fer els tres Excels:`n" + $g.Error, $titol, 'OK', 'Error') | Out-Null; return }
+            if (@($g.Fitxers).Count -eq 0) { [System.Windows.Forms.MessageBox]::Show('Cap error als llistats: no hi ha cap Excel per fer.', $titol, 'OK', 'Information') | Out-Null; return }
             $txt = (@($g.Fitxers) | ForEach-Object { [System.IO.Path]::GetFileName([string]$_) }) -join "`n"
             $txt += "`n`n" + ((@($g.Resum.Keys) | ForEach-Object { [string]$_ + ': ' + [string]$g.Resum[$_] }) -join "`n")
             if (@($g.SenseLlistat).Count -gt 0) { $txt += "`n`nAmb errors i sense llistat (no surten a cap dels tres): " + ((@($g.SenseLlistat) | ForEach-Object { [string]$_.Id }) -join ', ') }
             # Primer l'avis i despres la carpeta: un avis darrere de l'explorador
             # nomes faria parpellejar el programa a la barra de tasques.
-            [System.Windows.Forms.MessageBox]::Show(("Tres Excels desats a:`n" + $dir + "`n`n" + $txt), $titol, 'OK', 'Information') | Out-Null
+            [System.Windows.Forms.MessageBox]::Show(("Excels desats (els que no tenen cap error no es fan) a:`n" + $dir + "`n`n" + $txt), $titol, 'OK', 'Information') | Out-Null
             [void](Open-PerUsuari $dir)
         }.GetNewClosure() },
         @{ Nom = 'Export'; Text = 'Exportar 1 Excel'; Estil = 'primari'; Clic = {

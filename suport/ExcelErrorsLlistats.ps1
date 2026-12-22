@@ -168,9 +168,9 @@ function _ExLlistatsDir {
     try { return [string](Get-LocalSubdir $RepoRoot 'ExcelErrors') } catch { return '' }
 }
 
-# Escriu els tres .xlsx (amb les columnes de l'exportacio de la finestra; un
-# llistat sense errors surt igualment, amb la capcalera i prou: tothom rep el
-# seu). Torna @{ Ok; Error; Fitxers; Resum (nom -> "n errors (m activitats)");
+# Escriu els .xlsx (amb les columnes de l'exportacio de la finestra). UN LLISTAT
+# SENSE ERRORS NO ES FA (l'usuari, desembre 2026: "no aporta res un Excel buit");
+# al resum hi surt igualment, amb 0 errors. Torna @{ Ok; Error; Fitxers; Resum (nom -> "n errors (m activitats)");
 # SenseLlistat; Dir }.
 function New-ExcelErrorsLlistats($errors, $tipusTriats, $exclosos, [string]$dir = '', [datetime]$data = (Get-Date)) {
     if (-not $dir) { $dir = _ExLlistatsDir }
@@ -181,12 +181,13 @@ function New-ExcelErrorsLlistats($errors, $tipusTriats, $exclosos, [string]$dir 
         $fitxers = New-Object System.Collections.ArrayList
         $resum = [ordered]@{}
         foreach ($k in @($Script:ExLlistats.Keys)) {
+            $resum[[string]$Script:ExLlistats[$k]] = _ExResumLlistat @($per[$k])
+            if (@($per[$k]).Count -eq 0) { continue }
             $desti = _GetUniqueOutputPath $dir (_ExNomFitxerLlistat $k $data)
             $tots = @($Script:ExTipus.Keys)
             $bytes = _NormativaXlsxBytes $Script:ExExportCapcalera @(_ExFilesExport @($per[$k]) $tots) $Script:ExExportAmples 'Errors'
             [System.IO.File]::WriteAllBytes($desti, $bytes)
             [void]$fitxers.Add([string]$desti)
-            $resum[[string]$Script:ExLlistats[$k]] = _ExResumLlistat @($per[$k])
         }
         return @{ Ok = $true; Error = ''; Fitxers = $fitxers.ToArray(); Resum = $resum; SenseLlistat = @($per.SenseLlistat); Dir = $dir }
     } catch {
@@ -226,7 +227,7 @@ function _ExCorreuDefecte {
 
 function _ExCorreuAjuda {
     return ('Variables: {DATA} = la data d''avui  ' + [char]0x00B7 + '  {RESUM} = els errors de cada llistat  ' + [char]0x00B7 +
-            '   **negreta**  //cursiva//   ' + [char]0x00B7 + '   els tres Excels van adjunts')
+            '   **negreta**  //cursiva//   ' + [char]0x00B7 + '   els Excels amb errors van adjunts')
 }
 
 function _LoadExCorreu {
@@ -281,6 +282,8 @@ function Invoke-ExcelErrorsCorreuTextos {
 # de l'eina 'excelerrors'. $silenci: l'automatic (els esborranys s'apunten
 # perque el menu ho avisi; mai la CCO "a triar"). Torna @{ Ok; Text }.
 function Send-ExcelErrorsCorreu($gen, [bool]$silenci, $ccoTriades = @()) {
+    # Cap error enlloc: no s'envia res, i no es cap fallada.
+    if (@($gen.Fitxers).Count -eq 0) { return @{ Ok = $true; Text = "Cap error als llistats: no s'ha enviat cap correu." } }
     $cfgE = Get-CorreuEina 'excelerrors'
     $to = [string]$cfgE.Fixes
     if (-not $to) { return @{ Ok = $false; Text = ("No hi ha cap destinatari: posa'l a Configuraci" + [char]0x00F3 + " -> Configuraci" + [char]0x00F3 + " correu electr" + [char]0x00F2 + "nic -> Excel Errors (adreces fixes).") } }

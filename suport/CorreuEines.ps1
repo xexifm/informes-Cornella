@@ -77,6 +77,12 @@ $Script:CorreuEines = [ordered]@{
         Vies = @('outlook-esborrany', 'outlook')
         Dest = @(); DestDefecte = @()
     }
+    'salut' = [ordered]@{
+        Nom = "Salut (altes, canvis de titular i baixes)"
+        # Porta l'Excel adjunt: EmailJS no en sap.
+        Vies = @('outlook-esborrany', 'outlook')
+        Dest = @(); DestDefecte = @()
+    }
 }
 
 $Script:CorreuDestNoms = [ordered]@{

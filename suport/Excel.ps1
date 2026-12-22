@@ -262,7 +262,21 @@ function Get-LlibreExcel($excelFile) {
             if ($null -ne $o) { return @{ Noms = [string[]]$o[0]; Fulles = [object[]]$o[1] } }
         } catch { }
     }
-    $llibre = _AmbLlibreExcel $excelFile {
+    $llibre = Read-LlibreExcelDirecte $excelFile
+    if ($tipus) {
+        try {
+            $dir = Split-Path -Parent $path
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            [CornellaApp.CopiaExcel]::Desa($path, $clau, [string[]]$llibre.Noms, [object[]]$llibre.Fulles)
+        } catch { }
+    }
+    return $llibre
+}
+
+# El llibre, SEMPRE de l'Excel i sense desar-ne la copia: per a una base VELLA
+# (la copia es una per tipus i trepitjaria la d'avui, que fan servir les eines).
+function Read-LlibreExcelDirecte($excelFile) {
+    return (_AmbLlibreExcel $excelFile {
         param($wb)
         $noms = New-Object System.Collections.Generic.List[string]
         $fulles = New-Object System.Collections.Generic.List[object]
@@ -274,15 +288,7 @@ function Get-LlibreExcel($excelFile) {
             $fulles.Add($m)
         }
         return @{ Noms = $noms.ToArray(); Fulles = $fulles.ToArray() }
-    }
-    if ($tipus) {
-        try {
-            $dir = Split-Path -Parent $path
-            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-            [CornellaApp.CopiaExcel]::Desa($path, $clau, [string[]]$llibre.Noms, [object[]]$llibre.Fulles)
-        } catch { }
-    }
-    return $llibre
+    })
 }
 
 # Una fulla de l'ULTIMA COPIA que hi hagi d'un Excel de la base, sigui del dia que
@@ -587,6 +593,24 @@ function Find-LatestBaseExcelIn($dir, [string]$tipus = 'ACTIVITATS') {
     } | Sort-Object -Property @{ Expression = { $_.Date }; Descending = $true }, @{ Expression = { $_.File.LastWriteTime }; Descending = $true })
     if ($cands.Count -eq 0) { return $null }
     return $cands[0]
+}
+
+# LA BASE DE FA UN TEMPS: la mes nova que no passi de $objectiu; si totes son
+# mes noves, la mes vella anterior a $abansDe. @{ File; Date } o $null.
+function Find-BaseExcelDeData($dirs, [datetime]$objectiu, [datetime]$abansDe, [string]$tipus = 'ACTIVITATS') {
+    $c = @(foreach ($d in @($dirs)) {
+        if ([string]::IsNullOrWhiteSpace($d) -or -not (Test-Path -LiteralPath $d)) { continue }
+        foreach ($f in @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue)) {
+            if ($f.Name.StartsWith('~$')) { continue }
+            $dt = _ExcelBaseDataDelNom $f.Name $tipus
+            if ($null -ne $dt -and $dt -lt $abansDe.Date) { [pscustomobject]@{ File = $f; Date = $dt } }
+        }
+    })
+    $c = @($c | Sort-Object Date)
+    if ($c.Count -eq 0) { return $null }
+    $be = @($c | Where-Object { $_.Date -le $objectiu.Date })
+    if ($be.Count -gt 0) { return $be[-1] }
+    return $c[0]
 }
 
 # EL MES RECENT DE DIVERSES CARPETES, en ordre: la primera es la de la xarxa

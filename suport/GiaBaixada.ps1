@@ -62,7 +62,7 @@ $Script:GiaQuedar = 10
 $Script:GiaCopiesQuedar = 52
 $Script:GiaReintentMinuts = 60
 # Els automatismes que llegeixen l'Excel del GIA: s'esperen que acabi la baixada.
-$Script:GiaBaseClients = @('seguimentgia', 'excelerrors', 'controlsperiodics', 'planol')
+$Script:GiaBaseClients = @('seguimentgia', 'excelerrors', 'salut', 'controlsperiodics', 'planol')
 # La marca del perfil de l'Edge (el boto Aturar el reconeix per aquest nom).
 $Script:GiaPerfilMarca = 'informes-gia-edge-'
 

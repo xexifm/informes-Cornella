@@ -3019,3 +3019,26 @@ a `_GiaExportaTipus` / `Invoke-GiaBaixada`. Dues coses a mirar llavors: si el
 «Descarregar» del GIA obre l'Excel com a pàgina en lloc de baixar-lo, i si el
 Windows de la feina prohibeix governar l'Edge (directiva
 `RemoteDebuggingAllowed`: «El navegador no s'ha engegat a temps»).
+
+## «Correu Salut», RC112 al Seguiment i cap Excel buit (desembre 2026)
+
+- **Salut** (`SalutDades.ps1`, pures; `Salut.ps1`). La fulla «Salut» de l'Excel ja
+  porta només les activitats de Salut. Alta = ID que abans no hi era; canvi de
+  nom = **només el titular** (comparat sense accents ni signes: «S.L.» = «SL»);
+  baixa = ID que ja no hi és (el GIA no exporta les baixes). Una activitat pot
+  entrar o sortir de la fulla sense ser alta ni baixa al GIA: ho diu «Motiu».
+  - **Es compara amb una foto** (`local\salut\ultim-correu.json`), que es desa
+    **només si el correu ha sortit**. No amb l'Excel d'aquell dia, que podria
+    haver-se esborrat. Una foto que no es pot llegir atura l'enviament.
+  - Sense foto: `Find-BaseExcelDeData`, llegida amb `Read-LlibreExcelDirecte`
+    (**no** `Get-LlibreExcel`, que trepitjaria la còpia de la base d'avui).
+  - `Get-SalutSospita`: una allau de baixes no s'envia sola.
+- **CONTROLS PERIÒDICS RC112**: qui hi surt ho decideix `_ExLlistatDe` ('bars'),
+  com l'Excel Bars i Restaurants; de les quals, les que `_SgMarquesAnnex` marca.
+  Les activitats «tretes» d'Excel Errors aquí **sí** que surten.
+- **Els colors de les capçaleres** es llegeixen de la fulla Estès a cada passada
+  (`_SgColorsCapcalera`), no estan escrits enlloc.
+- `SeguimentGia.ps1` era al sostre de línies: el que és pur és a
+  `SeguimentGiaFiles.ps1`.
+- **Excel Errors**: un llistat sense errors no es fa; amb tots tres buits no
+  s'envia cap correu i **no** compta com a fallada.

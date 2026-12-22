@@ -702,6 +702,20 @@ a **`suport\Provar-Vigencia.bat`**: desa el que responen el Portal Jurídic i el
 BOE per a unes quantes normes en un `.zip` a `local\revisions` (no toca res).
 Passa'm el `.zip` i ho arreglem.
 
+### Correu Salut (fila GIA)
+
+Envia al departament de Salut un Excel amb quatre fulles: **Salut** (la de la
+base d'activitats), **Noves altes**, **Canvis de nom** (del titular) i **Baixes**,
+sempre **des de l'últim correu**. El primer cop es compara amb la base de fa el
+temps que digui la programació (per defecte, dues setmanes).
+
+- Els destinataris: ⚙ Configuració → *Configuració correu electrònic* → *Salut*
+  (adreces fixes). Sense cap, l'automàtic no s'engega.
+- Cada quan: Configuració → Automatismes.
+- El correu de prova no compta com a últim correu; un esborrany, sí.
+- Si surten moltes baixes de cop (més de 20 i més d'un 20 %), l'automàtic no
+  envia res i avisa: l'Excel del GIA podria ser incomplet.
+
 ### Seguiment (fila GIA)
 
 Botó **📊 Seguiment**. Genera els cinc llistats de seguiment a partir de la base
@@ -715,6 +729,7 @@ de dades d'activitats, en un sol fitxer amb una pestanya per cada un:
 | `REQUERIT DECRET` | … amb **REQUERIT PER DECRET?** |
 | `SONOMETRIA` | … amb **SONOMETRIA?** |
 | `ANNEX II` | annex **II** amb **Descripció lliure** escrita |
+| `CONTROLS PERIÒDICS RC112` | les de l'Excel **Bars i Restaurants** amb el control periòdic **caducat** o l'inicial **PENDENT** |
 
 Hi surt **tota activitat que TINGUI aquell camp**, digui el que digui el valor
 (no cal que comenci per SI). Substitueix l'Excel de fórmules que hi havia abans,
@@ -817,6 +832,7 @@ classificació de la fulla *Estès*:
   classificació no entren als Annexos ni a Bars i Restaurants (les de denúncia,
   titular desconegut…). Amb l'Excel del 14/10/2026 en són 9: 48, 235, 236, 237,
   241, 819, 997, 1081 i 1389.
+- Un llistat **sense cap error no es fa ni s'envia**; si cap no en té, no surt cap correu.
 - **Enviar per correu** fa els tres Excels (`local\excel-errors\`) i els envia
   per l'Outlook a qui hagis posat a ⚙ Configuració → *Configuració correu electrònic*
   → *Excel Errors* (adreces fixes). Assumpte i text, a *Textos del correu*

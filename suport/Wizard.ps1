@@ -64,6 +64,7 @@ function Main([switch]$SegonPla) {
             'comprovarexcel' { Invoke-ComprovarExcel }   # "Inf → GIA Comprovar": l'Excel reflecteix els precintes i les visites
             'giabase'        { Invoke-GiaBaixadaEina }   # "Baixar base GIA": usuari, estat i "Baixar ara"
             'excelerrors'    { Invoke-ExcelErrors }      # "Excel Errors": les dades que falten o no son bones a l'Excel
+            'salut'          { Invoke-Salut }            # el correu al departament de Salut (altes, canvis i baixes)
             'seguimentgia'   { Invoke-SeguimentGia }     # llistats de seguiment del GIA (Excel o PDF)
             'revisarmobil'   { Invoke-RevisarMobil }     # revisa el mobil un sol cop; torna al menu
             'config'         { Invoke-ConfiguracioScreen }   # rutes d'aquest PC + actualitzar; torna al menu

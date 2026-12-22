@@ -1121,15 +1121,15 @@ Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?Show-Avis
 # SiToca i fa UNA pregunta; i tots els automatismes del rellotge passen per la
 # porta (si un la saltes, enviaria sense preguntar).
 Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?RellotgeGanxos\.Abans.*?-eq \$false\) \{ return \}.*?SiToca.*?RellotgeGanxos\.Despres.*?\n\}') 'el rellotge: els ganxos d''abans (poden aturar la volta) i els de despres dels SiToca'
-AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { ($_.ToString().Trim() -split ' ')[0] }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-PubAvisSiCal,Show-GiaBaixadaAvisSiCal,Show-CorreuCuaAvisSiCal,Show-MobilAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca (i els avisos del mobil, despres)'
-foreach ($avPar in @(@('ExcelErrorsAutomatic.ps1', 'excelerrors', 'Start-ExcelErrorsAuto'), @('SeguimentGiaAutomatic.ps1', 'seguimentgia', 'Start-SeguimentAuto'),
+AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { ($_.ToString().Trim() -split ' ')[0] }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-PubAvisSiCal,Show-GiaBaixadaAvisSiCal,Show-CorreuCuaAvisSiCal,Show-MobilAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca (i els avisos del mobil, despres)'
+foreach ($avPar in @(@('Salut.ps1', 'salut', 'Start-SalutAuto'), @('ExcelErrorsAutomatic.ps1', 'excelerrors', 'Start-ExcelErrorsAuto'), @('SeguimentGiaAutomatic.ps1', 'seguimentgia', 'Start-SeguimentAuto'),
                      @('ControlsPeriodicsAutomatic.ps1', 'controlsperiodics', 'Start-ControlsPeriodicsAuto'), @('PlanolAutomatic.ps1', 'planol', 'Start-PlanolAuto'),
                      @('CopiaInformes.ps1', 'copiarinformes', 'Start-CopiaInformesAuto'), @('InformesEscaneig.ps1', 'informesdb', 'Start-InformesDbAuto'),
                      @('GiaBaixada.ps1', 'giabase', 'Start-GiaBaixada $false'), @('MobilAutomatic.ps1', 'revisarmobil', 'Start-MobilAuto'))) {
     $avSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' $avPar[0]))
     Assert ($avSrc.Contains("return (Invoke-AutoConfirmat '" + $avPar[1] + "' { " + $avPar[2] + " })") -and -not ($avSrc -match ('return \(' + [regex]::Escape($avPar[2]) + '\)'))) ($avPar[0] + ': el SiToca passa per l''avis (Invoke-AutoConfirmat)')
 }
-AssertEq (@($Script:ModesAuto.Keys | Where-Object { $_ -ne 'recordatoris' }) | Sort-Object) (@('controlsperiodics', 'copiarinformes', 'excelerrors', 'giabase', 'informesdb', 'planol', 'revisarmobil', 'seguimentgia')) 'els automatismes del rellotge son els vuit de la porta (un de nou s''hi ha d''afegir)'
+AssertEq (@($Script:ModesAuto.Keys | Where-Object { $_ -ne 'recordatoris' }) | Sort-Object) (@('controlsperiodics', 'copiarinformes', 'excelerrors', 'giabase', 'informesdb', 'planol', 'revisarmobil', 'salut', 'seguimentgia')) 'els automatismes del rellotge son els nou de la porta (un de nou s''hi ha d''afegir)'
 $cfgAvSrc = _SenseComentaris (Join-Path $rootRepo (Join-Path 'suport' 'Configuracio.ps1'))
 Assert ($cfgAvSrc.Contains("`$overrides['AvisAbansAuto'] = `$avis") -and $cfgAvSrc.Contains("`$overrides['AvisAbansMinuts'] = [int]`$nudMin.Value")) 'Configuracio desa l''avis de cada automatisme i els minuts'
 
@@ -1918,10 +1918,11 @@ $ccoDir = Split-Path -Parent $TestsDir
 foreach ($cas in @(@{ F = 'RecordatorisPantalla.ps1'; T = "Select-CorreuCcoTria ('rec-' + `$clau)" },
                    @{ F = 'ControlsCpEmail.ps1'; T = "Select-CorreuCcoTria 'controls'" },
                    @{ F = 'SeguimentGia.ps1'; T = "Select-CorreuCcoTria 'seguiment'" },
+                   @{ F = 'Salut.ps1'; T = "Select-CorreuCcoTria 'salut'" },
                    @{ F = 'EnviarCorreu.ps1'; T = '_CorreuCcoOpcions ([string]$ccoE.Sempre) ([string]$ccoE.Tria)' })) {
     Assert ((_SenseComentaris (Join-Path $ccoDir $cas.F)).Contains($cas.T)) ("CCO a triar: " + $cas.F + " l'ofereix en enviar a ma")
 }
-foreach ($f in @('RecordatorisAuto.ps1', 'SeguimentGiaAutomatic.ps1', 'ControlsPeriodicsAutomatic.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAutomatic.ps1', 'ExcelErrorsAuto.ps1', 'BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1')) {
+foreach ($f in @('RecordatorisAuto.ps1', 'SeguimentGiaAutomatic.ps1', 'ControlsPeriodicsAutomatic.ps1', 'ControlsPeriodicsAuto.ps1', 'ExcelErrorsAutomatic.ps1', 'ExcelErrorsAuto.ps1', 'SalutAuto.ps1', 'BaseInformesAuto.ps1', 'CopiaInformesAuto.ps1', 'PlanolAuto.ps1')) {
     Assert (-not (_SenseComentaris (Join-Path $ccoDir $f)).Contains('Select-CorreuCcoTria')) ("CCO a triar: " + $f + " (automatic) no obre la tria")
 }
 $ccoRec = _SenseComentaris (Join-Path $ccoDir 'Recordatoris.ps1')

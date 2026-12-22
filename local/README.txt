@@ -55,6 +55,11 @@ seguiment-gia\          Els llistats de seguiment del GIA que fa l'eina
                         PRECINTES, DENUNCIES, REQUERIT DECRET, SONOMETRIA i
                         ANNEX II, amb una copia de la fulla Estes.
 
+salut\                  Els Excels del correu al departament de Salut i
+                        ultim-correu.json: les activitats que hi havia quan es
+                        va enviar l'ultim. NO l'esborris: el correu seguent
+                        s'hi compara.
+
 PRIVACITAT
 ----------
 Bona part d'aquests fitxers contenen DADES PERSONALS (noms i adreces de

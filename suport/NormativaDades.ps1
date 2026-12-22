@@ -541,7 +541,11 @@ function _NormativaXmlEsc([string]$s) {
 }
 
 function _NormativaXlsxBytes([string[]]$capcalera, $files, [int[]]$amples, [string]$full = 'Normativa') {
-    Add-Type -AssemblyName System.IO.Compression
+    return ,(_XlsxLlibreBytes @(@{ Nom = $full; Cap = $capcalera; Files = $files; Amples = $amples }))
+}
+
+# L'XML d'una fulla: la capcalera en negreta i fixada, i el filtre. PURA.
+function _XlsxFullaXml([string[]]$capcalera, $files, [int[]]$amples) {
     $sb = New-Object System.Text.StringBuilder
     [void]$sb.Append('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>')
     [void]$sb.Append('<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">')
@@ -576,15 +580,34 @@ function _NormativaXlsxBytes([string[]]$capcalera, $files, [int[]]$amples, [stri
     [void]$sb.Append('</sheetData>')
     [void]$sb.Append(('<autoFilter ref="A1:{0}"/>' -f $ultima))
     [void]$sb.Append('</worksheet>')
+    return @{ Xml = $sb.ToString(); Files = $totes.Count }
+}
 
-    $parts = [ordered]@{
-        '[Content_Types].xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'
-        '_rels/.rels' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
-        'xl/workbook.xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + (_NormativaXmlEsc $full) + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">' + (_NormativaXmlEsc $full) + '!$A$1:$' + (_NormativaXlsxCol ($capcalera.Count - 1)) + '$' + $totes.Count + '</definedName></definedNames><calcPr fullCalcOnLoad="1"/></workbook>'
-        'xl/_rels/workbook.xml.rels' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'
-        'xl/styles.xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>'
-        'xl/worksheets/sheet1.xml' = $sb.ToString()
+# El .xlsx d'una o MES fulles: $fulles = @(@{ Nom; Cap; Files; Amples }). PURA.
+function _XlsxLlibreBytes($fulles) {
+    Add-Type -AssemblyName System.IO.Compression
+    $tipus = ''; $llista = ''; $noms = ''; $rels = ''; $xmls = [ordered]@{}
+    $i = 0
+    foreach ($fl in @($fulles)) {
+        $i++
+        $x = _XlsxFullaXml $fl.Cap $fl.Files $fl.Amples
+        $nomX = _NormativaXmlEsc ([string]$fl.Nom)
+        # Un nom amb espais va entre cometes simples a les referencies.
+        $ref = if ([string]$fl.Nom -match '^\w+$') { $nomX } else { "'" + $nomX.Replace("'", "''") + "'" }
+        $xmls["xl/worksheets/sheet$i.xml"] = $x.Xml
+        $tipus += '<Override PartName="/xl/worksheets/sheet' + $i + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+        $llista += '<sheet name="' + $nomX + '" sheetId="' + $i + '" r:id="rId' + $i + '"/>'
+        $noms += '<definedName name="_xlnm._FilterDatabase" localSheetId="' + ($i - 1) + '" hidden="1">' + $ref + '!$A$1:$' + (_NormativaXlsxCol (@($fl.Cap).Count - 1)) + '$' + $x.Files + '</definedName>'
+        $rels += '<Relationship Id="rId' + $i + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + $i + '.xml"/>'
     }
+    $parts = [ordered]@{
+        '[Content_Types].xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + $tipus + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'
+        '_rels/.rels' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'
+        'xl/workbook.xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + $llista + '</sheets><definedNames>' + $noms + '</definedNames><calcPr fullCalcOnLoad="1"/></workbook>'
+        'xl/_rels/workbook.xml.rels' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + $rels + '<Relationship Id="rId' + ($i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'
+        'xl/styles.xml' = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><u/><sz val="11"/><color rgb="FF0563C1"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf fontId="1" applyFont="1"/><xf fontId="2" applyFont="1"/></cellXfs></styleSheet>'
+    }
+    foreach ($k in $xmls.Keys) { $parts[$k] = $xmls[$k] }
     $ms = New-Object System.IO.MemoryStream
     $zip = New-Object System.IO.Compression.ZipArchive($ms, [System.IO.Compression.ZipArchiveMode]::Create, $true)
     try {
