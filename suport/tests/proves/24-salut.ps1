@@ -35,17 +35,18 @@ $saM = {
 $saCap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient '), ('Ra' + $saO + ' social'), 'Nom comercial activitat ', 'Data registre entrada')
 $saLl = {
     param($estes, $salut)
-    $e = & $saM (@(, $saCap) + @($estes)); $s = & $saM (@(, @('Nom comercial activitat ', 'ID Activitat')) + @($salut))
+    $e = & $saM (@(, $saCap) + @($estes)); $s = & $saM (@(, @('Observacions Salut', 'ID Activitat', 'Salut')) + @($salut | ForEach-Object { , @($_[0], $_[1], $(if ($_.Count -gt 2) { $_[2] } else { 'S' + [char]0x00ED })) }))
     return @{ Noms = [string[]]@(('Est' + [char]0x00E8 + 's'), 'Salut'); Fulles = [object[]]@($e, $s) }
 }
-$saV = Get-SalutDeLlibre (& $saLl @(@(1.0, 'E1', 'BAR U, S.L.', 'BAR U', '2020-01-02 00:00:00.0'), @(2.0, 'E2', 'TITULAR DOS', 'BAR DOS', ''), @(3.0, 'E3', 'TITULAR TRES', 'TRES', ''), @(4.0, 'E4', 'TITULAR QUATRE', 'QUATRE', ''), @(5.0, 'E5', 'TITULAR CINC', 'CINC', '')) @(@('BAR U', 1.0), @('BAR DOS', 2.0), @('TRES', 3.0), @('QUATRE', 4.0)))
-$saN = Get-SalutDeLlibre (& $saLl @(@(1.0, 'E1', 'Bar U SL', 'NOM NOU', '2020-01-02 00:00:00.0'), @(2.0, 'E2', 'TITULAR NOU', 'BAR DOS', ''), @(4.0, 'E4', 'TITULAR QUATRE', 'QUATRE', ''), @(5.0, 'E5', 'TITULAR CINC', 'CINC', ''), @(6.0, 'E6', 'TITULAR SIS', 'SIS <&>', '')) @(@('NOM NOU', 1.0), @('BAR DOS', 2.0), @('CINC', 5.0), @('SIS <&>', 6.0)))
+$saV = Get-SalutDeLlibre (& $saLl @(@(1.0, 'E1', 'BAR U, S.L.', 'BAR U', '2020-01-02 00:00:00.0'), @(2.0, 'E2', 'TITULAR DOS', 'BAR DOS', ''), @(3.0, 'E3', 'TITULAR TRES', 'TRES', ''), @(4.0, 'E4', 'TITULAR QUATRE', 'QUATRE', ''), @(5.0, 'E5', 'TITULAR CINC', 'CINC', '')) @(@('BAR U', 1.0), @('BAR DOS', 2.0), @('TRES', 3.0), @('QUATRE', 4.0), @('CINC', 5.0, 'No')))
+$saN = Get-SalutDeLlibre (& $saLl @(@(1.0, 'E1', 'Bar U SL', 'NOM NOU', '2020-01-02 00:00:00.0'), @(2.0, 'E2', 'TITULAR NOU', 'BAR DOS', ''), @(4.0, 'E4', 'TITULAR QUATRE', 'QUATRE', ''), @(5.0, 'E5', 'TITULAR CINC', 'CINC', ''), @(6.0, 'E6', 'TITULAR SIS', 'SIS <&>', '')) @(@('NOM NOU', 1.0), @('BAR DOS', 2.0), @('QUATRE', 4.0, 'No'), @('CINC', 5.0), @('SIS <&>', 6.0)))
 $saD = Compare-Salut $saV $saN
 AssertEq ((@($saD.Altes) | ForEach-Object { $_.A.Id + ':' + $_.Motiu.Substring(0, 2) }) -join ',') '5:Ja,6:No' 'altes: els IDs que no hi eren (i si ja era al GIA, ho diu)'
 AssertEq ((@($saD.Canvis) | ForEach-Object { $_.A.Id + ':' + $_.Abans + '>' + $_.A.Titular }) -join ',') '2:TITULAR DOS>TITULAR NOU' 'canvis: nomes el titular (ni el nom comercial ni "S.L."/"SL")'
 AssertEq ((@($saD.Baixes) | ForEach-Object { $_.A.Id + ':' + $_.A.Titular + ':' + $_.Motiu.Substring(0, 2) }) -join ',') '3:TITULAR TRES:Ba,4:TITULAR QUATRE:Co' 'baixes: els IDs que ja no hi son, amb les dades d abans'
+AssertEq (@($saV.Acts.Keys) -join ',') '1,2,3,4' 'nomes les que tenen Si a la columna Salut (exacta, no Observacions Salut)'
 AssertEq $saV.Acts['1'].Registre '02/01/2020' 'la data del GIA, com a dd/MM/aaaa'
-foreach ($saMal in @((& $saLl @(, @(1.0, 'E', 'T', 'N', '')) @(, @('X', ''))), @{ Noms = [string[]]@('Estes'); Fulles = [object[]]@(, (& $saM @(, $saCap))) })) {
+foreach ($saMal in @((& $saLl @(, @(1.0, 'E', 'T', 'N', '')) @(, @('X', ''))), (& $saLl @(, @(1.0, 'E', 'T', 'N', '')) @(, @('X', 1.0, 'No'))), @{ Noms = [string[]]@('Estes'); Fulles = [object[]]@(, (& $saM @(, $saCap))) })) {
     $saErr = ''; try { [void](Get-SalutDeLlibre $saMal) } catch { $saErr = $_.Exception.Message }
     Assert ($saErr -like "*'Salut'*") ('fulla Salut buida o absent: es para i ho diu (' + $saErr + ')')
 }
@@ -56,7 +57,7 @@ Assert ((Get-SalutSospita (Compare-Salut $saG $saN) $saG) -ne '') 'sospita: una 
 $saTmp = Join-Path ([System.IO.Path]::GetTempPath()) ('salut-' + [guid]::NewGuid().ToString('N'))
 [void][System.IO.Directory]::CreateDirectory($saTmp)
 $saOrig = @{}
-foreach ($f in @('_SalutDir', 'Find-LatestActivitatsExcel', 'Get-LlibreExcel', 'Read-LlibreExcelDirecte', 'Get-CorreuEina', 'Test-CorreuViaLlest', 'Open-CorreuSessio', 'Send-CorreuSessio', 'Close-CorreuSessio')) { $saOrig[$f] = (Get-Item ('function:' + $f)).ScriptBlock }
+foreach ($f in @('_SalutDir', 'Find-LatestActivitatsExcel', 'Get-LlibreExcel', 'Read-LlibreExcelDirecte', '_AmbLlibreExcel', 'Get-CorreuEina', 'Test-CorreuViaLlest', 'Open-CorreuSessio', 'Send-CorreuSessio', 'Close-CorreuSessio')) { $saOrig[$f] = (Get-Item ('function:' + $f)).ScriptBlock }
 $saLocal = $LocalActivitatsDir; $saXarxa = $ActivitatsDir
 try {
     # LA FOTO, anada i tornada.
@@ -70,21 +71,66 @@ try {
     $saErr = ''; try { [void](Read-SalutFoto $saP) } catch { $saErr = 'llanca' }
     AssertEq $saErr 'llanca' 'foto trencada: es para (no es compara amb una altra data)'
 
-    # L'EXCEL: quatre fulles i XML valid.
-    $saRes = @{ Ok = $true; Ara = $saN; Dif = $saD; Desde = '08/12/2026'; Resum = [ordered]@{ 'Noves altes' = 2 }; Origen = 'x.xlsx' }
-    $saX = New-SalutExcel $saRes $saTmp ([datetime]'2026-12-22')
-    AssertEq (Split-Path -Leaf $saX) '2026-12-22_Salut.xlsx' 'Excel: el nom'
-    $saZ = [System.IO.Compression.ZipFile]::OpenRead($saX)
-    try {
-        $saT = @{}; foreach ($en in $saZ.Entries) { $sr = New-Object System.IO.StreamReader($en.Open()); $saT[$en.FullName] = $sr.ReadToEnd(); $sr.Dispose() }
-    } finally { $saZ.Dispose() }
-    foreach ($k in @($saT.Keys)) { $okX = $true; try { [void][xml]$saT[$k] } catch { $okX = $false }; Assert $okX ('Excel: XML valid a ' + $k) }
-    AssertEq ((@(([xml]$saT['xl/workbook.xml']).workbook.sheets.sheet) | ForEach-Object { $_.name }) -join '|') 'Salut|Noves altes|Canvis de nom|Baixes' 'Excel: les quatre fulles, en ordre'
-    Assert ($saT['xl/workbook.xml'].Contains("'Noves altes'!`$A`$1:`$H`$3")) 'Excel: el filtre d una fulla amb espais, entre cometes'
-    Assert ($saT['xl/worksheets/sheet3.xml'].Contains('TITULAR DOS') -and $saT['xl/worksheets/sheet4.xml'].Contains('TITULAR TRES') -and $saT['xl/worksheets/sheet1.xml'].Contains('SIS &lt;&amp;&gt;')) 'Excel: cada cosa a la seva fulla'
-    $saBuit = @(Get-SalutFulles $saN (Compare-Salut $saN $saN) '08/12/2026')
-    AssertEq "$(@($saBuit[1].Files).Count)|$(@($saBuit[1].Files[0]).Count)|$($saBuit[1].Files[0][0])" '1|8|Cap des del 08/12/2026' 'Excel: sense cap alta, ho diu'
-    AssertEq (@((Get-SalutFulles $saN @{ Altes = @($saD.Altes[0]); Canvis = @(); Baixes = @() } 'x')[1].Files)[0][0]) '5' 'Excel: una sola alta es una fila'
+    # L'EXCEL, amb un Excel de mentida: el format de cada cel.la es una etiqueta.
+    if (-not ('SaFals.Llibre' -as [type])) { Add-Type -TypeDefinition @'
+using System; using System.Collections; using System.Collections.Generic; using System.Linq;
+namespace SaFals {
+  public class Cel { public object V; public string F = ""; public string N = "General"; }
+  public class App { public Llibres Workbooks = new Llibres(); public bool ScreenUpdating { get; set; } }
+  public class Llibres { public Llibre Ultim; public Llibre Add() { Ultim = new Llibre(); Ultim.Posa(new Full("Full1", Ultim)); return Ultim; } }
+  public class Llibre { public App Application = new App(); public Fulls Sheets; public string Desat = ""; public bool Tancat;
+    public Llibre() { Sheets = new Fulls(this); } public void Posa(Full f) { Sheets.L.Add(f); }
+    public void SaveAs(string p, int f) { Desat = p + "|" + f; } public void Close(bool b) { Tancat = true; } }
+  public class Fulls : IEnumerable { public List<Full> L = new List<Full>(); Llibre w; public Fulls(Llibre x) { w = x; }
+    public int Count { get { return L.Count; } } public Full Item(int i) { return L[i - 1]; } public IEnumerator GetEnumerator() { return L.GetEnumerator(); }
+    public Full Add(object abans, object despres) { var f = new Full("nou", w); L.Insert(L.IndexOf((Full)despres) + 1, f); return f; } }
+  public class Celles { Full f; public Celles(Full x) { f = x; } public Rang Item(int r, int c) { return new Rang(f, r, c, r, c); } }
+  public class Full { public string Name { get; set; } public Llibre W; public SortedDictionary<int, SortedDictionary<int, Cel>> D = new SortedDictionary<int, SortedDictionary<int, Cel>>();
+    public Dictionary<int, double> Ample = new Dictionary<int, double>(); public bool FilterMode { get; set; } public bool Mostrat;
+    public Full(string n, Llibre w) { Name = n; W = w; } public Celles Cells { get { return new Celles(this); } }
+    public Cel C(int r, int c) { if (!D.ContainsKey(r)) D[r] = new SortedDictionary<int, Cel>(); if (!D[r].ContainsKey(c)) D[r][c] = new Cel(); return D[r][c]; }
+    public void ShowAllData() { FilterMode = false; Mostrat = true; } public void Activate() { } public void Delete() { W.Sheets.L.Remove(this); }
+    public void Copy(Full abans) { var n = new Full(Name, abans.W); n.FilterMode = FilterMode; foreach (var r in D) foreach (var c in r.Value) { var k = n.C(r.Key, c.Key); k.V = c.Value.V; k.F = c.Value.F; k.N = c.Value.N; } abans.W.Sheets.L.Insert(abans.W.Sheets.L.IndexOf(abans), n); }
+    public Rang UsedRange { get { return new Rang(this, 1, 1, D.Keys.Max(), D.Values.Max(x => x.Keys.Max())); } }
+    public Rang Range(string s) { var p = s.Split(':'); return new Rang(this, int.Parse(p[0]), 1, int.Parse(p[1]), 0); }
+    public Rang Range(Rang a, Rang b) { return new Rang(this, a.R1, a.C1, b.R2, b.C2); } }
+  public class Rang { public Full S; public int R1, C1, R2, C2; public Rang(Full s, int a, int b, int c, int d) { S = s; R1 = a; C1 = b; R2 = c; C2 = d; }
+    public int Row { get { return R1; } } public double RowHeight { get; set; }
+    public double ColumnWidth { get { return S.Ample.ContainsKey(C1) ? S.Ample[C1] : 8; } set { S.Ample[C1] = value; } }
+    public string NumberFormat { set { for (int r = R1; r <= R2; r++) for (int c = C1; c <= C2; c++) S.C(r, c).N = value; } }
+    public void Copy(Rang d) { var o = S.C(R1, C1); for (int r = d.R1; r <= d.R2; r++) for (int c = d.C1; c <= d.C2; c++) { var k = d.S.C(r, c); k.V = o.V; k.F = o.F; k.N = o.N; } }
+    public void Delete() { int n = R2 - R1 + 1; var nd = new SortedDictionary<int, SortedDictionary<int, Cel>>(); foreach (var r in S.D) { if (r.Key < R1) nd[r.Key] = r.Value; else if (r.Key > R2) nd[r.Key - n] = r.Value; } S.D = nd; }
+    public object Value2 { get { var m = (object[,])Array.CreateInstance(typeof(object), new[] { R2 - R1 + 1, C2 - C1 + 1 }, new[] { 1, 1 }); for (int r = R1; r <= R2; r++) for (int c = C1; c <= C2; c++) m[r - R1 + 1, c - C1 + 1] = S.C(r, c).V; return m; }
+      set { var m = value as object[,]; if (m == null) { S.C(R1, C1).V = value; return; } int a = m.GetLowerBound(0), b = m.GetLowerBound(1); for (int r = R1; r <= R2; r++) for (int c = C1; c <= C2; c++) S.C(r, c).V = m[r - R1 + a, c - C1 + b]; } } }
+}
+'@ }
+    $saFulla = {
+        param($wb, [string]$nom, $files)
+        $f = New-Object SaFals.Full($nom, $wb)
+        for ($r = 0; $r -lt @($files).Count; $r++) { for ($c = 0; $c -lt @($files[0]).Count; $c++) { $k = $f.C($r + 1, $c + 1); $k.V = $files[$r][$c]; $k.F = $nom + $(if ($r) { 'D' } else { 'C' }) + ($c + 1) } }
+        for ($c = 1; $c -le @($files[0]).Count; $c++) { $f.Ample[$c] = 20 + $c }
+        $wb.Posa($f)
+    }
+    $saSi = 'S' + [char]0x00ED
+    $saWb = New-Object SaFals.Llibre
+    & $saFulla $saWb ('Est' + [char]0x00E8 + 's') @($saCap, @(1.0, 'E1', 'U', 'N', '2020-01-02 00:00:00.0'))
+    & $saFulla $saWb 'Salut' @(@('ID Activitat', ('Ra' + $saO + ' social'), 'Observacions Salut', 'Salut'), @(1.0, 'U', '', 'No'), @(2.0, 'DOS', '', $saSi), @(3.0, 'TRES', '', 'No'), @(4.0, 'QUATRE', '', 'No'), @(5.0, 'CINC', '', 'SI'), @('', '', '', ''))
+    $saWb.Sheets.Item(2).FilterMode = $true
+    AssertEq ((Get-SalutBlocsFora (_MatriuDeValue2 $saWb.Sheets.Item(2).UsedRange.Value2)) -join ' ') '7:7 4:5 2:2' 'files fora: les que no tenen Si, en blocs i de baix a dalt'
+    Write-SalutLlibre $saWb @(Get-SalutFulles $saD '08/12/2026') 'x.xlsx'
+    $saNou = $saWb.Application.Workbooks.Ultim
+    AssertEq ((@($saNou.Sheets) | ForEach-Object { $_.Name }) -join '|') 'Salut|Noves altes|Canvis de nom|Baixes' 'Excel: les quatre fulles, en ordre'
+    AssertEq "$($saNou.Desat)|$($saNou.Tancat)|$($saWb.Tancat)" 'x.xlsx|51|True|False' 'Excel: desat com a .xlsx i tancat'
+    $saF1 = $saNou.Sheets.Item(1)
+    AssertEq "$((@($saF1.D.Keys) | ForEach-Object { [string]$saF1.C($_, 2).V }) -join ',')|$($saF1.C(2, 2).F)|$($saF1.Mostrat)" "Ra$saO social,DOS,CINC|SalutD2|True" 'fulla Salut: la de la base, amb el seu format i nomes les del Si'
+    AssertEq @($saWb.Sheets.Item(2).D.Keys).Count 7 'la base no es toca'
+    $saF2 = $saNou.Sheets.Item(2)
+    AssertEq "$($saF2.C(1, 1).F),$($saF2.C(1, 2).F),$($saF2.C(1, 3).F),$($saF2.C(1, 8).F)|$($saF2.C(3, 3).F),$($saF2.C(3, 7).F),$($saF2.C(3, 8).F)" ("SalutC1,Est" + [char]0x00E8 + "sC2,SalutC2,|SalutD2,Est" + [char]0x00E8 + "sD5,") 'Noves altes: el format de la mateixa columna de la base; Motiu, sense'
+    AssertEq "$($saF2.C(1, 3).V)|$($saF2.C(3, 1).V)|$($saF2.C(3, 3).V)|$($saF2.C(3, 2).N)|$($saF2.C(3, 1).N)|$($saF2.Ample[3])" 'Titular|6|TITULAR SIS|@|General|22' 'Noves altes: les dades, l expedient com a text i l amplada de la base'
+    AssertEq "$($saNou.Sheets.Item(3).C(2, 3).V)|$($saNou.Sheets.Item(3).C(2, 4).V)|$($saNou.Sheets.Item(3).C(2, 4).F)|$($saNou.Sheets.Item(4).C(2, 3).V)" 'TITULAR DOS|TITULAR NOU|SalutD2|TITULAR TRES' 'Canvis i Baixes: cada cosa al seu lloc'
+    $saBuit = @(Get-SalutFulles (Compare-Salut $saN $saN) '08/12/2026')
+    AssertEq "$(@($saBuit[0].Files).Count)|$(@($saBuit[0].Files[0]).Count)|$($saBuit[0].Files[0][0])" '1|8|Cap des del 08/12/2026' 'Excel: sense cap alta, ho diu'
+    AssertEq (@((Get-SalutFulles @{ Altes = @($saD.Altes[0]); Canvis = @(); Baixes = @() } 'x')[0].Files)[0][0]) '5' 'Excel: una sola alta es una fila'
 
     # LA BASE DE FA UN TEMPS.
     AssertEq (_SalutObjectiu ([datetime]'2026-12-22') @{ Cada = 2; Unitat = 'setmanes' }).ToString('yyyy-MM-dd') '2026-12-08' 'objectiu: dues setmanes enrere'
@@ -101,6 +147,7 @@ try {
     Set-Item function:Find-LatestActivitatsExcel { return @{ File = (Get-Item (Join-Path $saBase '2026-12-22 ACTIVITATS.xlsx')); Date = [datetime]'2026-12-22' } }
     Set-Item function:Get-LlibreExcel { param($f) return (& $saLl @(@(1.0, 'E1', 'U', 'U', ''), @(6.0, 'E6', 'SIS', 'S', '')) @(@('U', 1.0), @('S', 6.0))) }
     Set-Item function:Read-LlibreExcelDirecte { param($f) $Script:saBaseLlegida = $f.Name; return (& $saLl @(, @(1.0, 'E1', 'U', 'U', '')) @(, @('U', 1.0))) }
+    Set-Item function:_AmbLlibreExcel { param($f, $fes) & $fes $saWb }
     Set-Item function:Get-CorreuEina { param($c) return @{ Via = 'outlook'; Fixes = 'salut@exemple.test'; Cco = '' } }
     Set-Item function:Test-CorreuViaLlest { param($v) return '' }
     Set-Item function:Open-CorreuSessio { param($v) return @{ Via = $v } }
@@ -118,6 +165,10 @@ try {
     Assert ($Script:saEnv[0].Html.Contains('Noves altes: 1') -and -not $Script:saEnv[0].Html.Contains('{')) 'el text: el resum i cap variable per omplir'
     $sa2 = Get-SalutResultat
     AssertEq "$($sa2.Ok)|$($sa2.Desde -eq (Get-Date).ToString('dd/MM/yyyy'))|$(@($sa2.Dif.Altes).Count)" 'True|True|0' 'el seguent es compara amb l ultim correu: res de repetit'
+    # Una foto del primer dia (amb totes les activitats): val la seva data, no la llista.
+    Write-JsonFile (_SalutFotoPath) ([ordered]@{ enviat_el = '2026-12-10T13:00:00'; base = 'x'; activitats = @(1..90 | ForEach-Object { [ordered]@{ id = [string]$_; titular = 'T' } }); gia = @('1') }) 5
+    $sa3 = Get-SalutResultat
+    AssertEq "$($sa3.Ok)|$($sa3.Desde)|$(@($sa3.Dif.Baixes).Count)|$(@($sa3.Dif.Altes).Count)|$($sa3.Error)" 'True|05/12/2026|0|1|' 'una foto d abans no dona baixes falses: es compara amb la base d aquell dia'
 } finally {
     foreach ($f in @($saOrig.Keys)) { Set-Item ('function:' + $f) $saOrig[$f] }
     $LocalActivitatsDir = $saLocal; $ActivitatsDir = $saXarxa

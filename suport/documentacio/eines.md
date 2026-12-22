@@ -3022,14 +3022,20 @@ Windows de la feina prohibeix governar l'Edge (directiva
 
 ## «Correu Salut», RC112 al Seguiment i cap Excel buit (desembre 2026)
 
-- **Salut** (`SalutDades.ps1`, pures; `Salut.ps1`). La fulla «Salut» de l'Excel ja
-  porta només les activitats de Salut. Alta = ID que abans no hi era; canvi de
+- **Salut** (`SalutDades.ps1`, pures; `Salut.ps1`). La fulla «Salut» de l'Excel porta
+  **totes** les activitats: són de Salut les que tenen «Sí» a la **columna «Salut»**
+  (l'usuari, 22/12/2026; el primer dia hi sortien totes). Alta = ID que abans no hi era; canvi de
   nom = **només el titular** (comparat sense accents ni signes: «S.L.» = «SL»);
   baixa = ID que ja no hi és (el GIA no exporta les baixes). Una activitat pot
-  entrar o sortir de la fulla sense ser alta ni baixa al GIA: ho diu «Motiu».
+  passar de «No» a «Sí» (o al revés) sense ser alta ni baixa al GIA: ho diu «Motiu».
   - **Es compara amb una foto** (`local\salut\ultim-correu.json`), que es desa
     **només si el correu ha sortit**. No amb l'Excel d'aquell dia, que podria
     haver-se esborrat. Una foto que no es pot llegir atura l'enviament.
+  - **El format és el de la base** (`SalutExcel.ps1`): la fulla Salut és una còpia
+    amb les files sense «Sí» esborrades, i les altres copien el format columna a
+    columna (`Range.Copy` amb destí: no toca el porta-retalls). «Motiu», sense format.
+  - Una foto sense `nomes_si` (les del primer dia) no diu quines eren de Salut: es
+    compara amb la base d'aquell dia.
   - Sense foto: `Find-BaseExcelDeData`, llegida amb `Read-LlibreExcelDirecte`
     (**no** `Get-LlibreExcel`, que trepitjaria la còpia de la base d'avui).
   - `Get-SalutSospita`: una allau de baixes no s'envia sola.

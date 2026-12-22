@@ -4,13 +4,13 @@
 
   L'usuari (desembre 2026): un correu amb la fulla "Salut" de la base
   d'activitats i, des de l'ultim correu, les noves altes, els canvis de nom i les
-  baixes. La fulla Salut nomes porta les activitats que el GIA considera de Salut
-  (restauracio, supermercats, tatuatges, centres sanitaris...). Segons ell:
+  baixes. La fulla Salut porta TOTES les activitats: les de Salut son les que
+  tenen "Si" a la columna "Salut" (l'usuari, 22/12/2026). Segons ell:
     alta          un ID que abans no hi era;
     canvi de nom  nomes el TITULAR (rao social);
     baixa         l'ID ja no hi es (el GIA no exporta les donades de baixa).
-  Una activitat tambe pot entrar o sortir de la fulla sense ser alta ni baixa al
-  GIA (canvia de classificacio): la columna "Motiu" ho distingeix.
+  Una activitat tambe pot passar de "No" a "Si" (o al reves) sense ser alta ni
+  baixa al GIA: la columna "Motiu" ho distingeix.
 
   AMB QUE ES COMPARA. En enviar es desa una FOTO de la base d'aquell dia
   (local\salut\ultim-correu.json: el que cal comparar i prou). Una foto i no
@@ -27,7 +27,7 @@ function _SalutFotoPath { $d = _SalutDir; if ($d) { return [string](Join-Path $d
 
 # De les dues fulles d'un llibre, el que cal comparar:
 #   @{ Acts = ordered ID -> @{ Id; Expedient; Titular; Nom; Adreca; Activitat; Registre }
-#      Gia = @{ ID -> $true } (tots els de la fulla Estes); Cap; Files (fulla Salut) }
+#      Gia = @{ ID -> $true } (tots els de la fulla Estes) }
 # Llanca si no hi ha la fulla, la columna de l'ID o cap activitat: una base mal
 # llegida diria que TOT s'ha donat de baixa. PURA.
 function Get-SalutDeLlibre($llibre) {
@@ -45,6 +45,9 @@ function Get-SalutDeLlibre($llibre) {
     }
     $s = & $llegeix $ms; $e = & $llegeix $me
     if ([int]$s.C.ID -le 0) { throw "A la fulla 'Salut' no hi ha la columna 'ID Activitat'. Comprova si el GIA li ha canviat el nom." }
+    # Exacta: "Observacions Salut" i altres tambe porten la paraula.
+    $iSi = Find-HeaderColumn $s.H 'Salut'
+    if ($iSi -le 0) { throw "A la fulla 'Salut' no hi ha la columna 'Salut' (Si / No). Comprova si el GIA li ha canviat el nom." }
     Assert-ColumnesExcel ([ordered]@{ 'ID Activitat' = $e.C.ID; ('Ra' + [char]0x00F3 + ' social') = $e.C.TITULAR })
     $fitxa = {
         param($m, [int]$r, $c)
@@ -54,20 +57,36 @@ function Get-SalutDeLlibre($llibre) {
     }
     $gia = @{}
     for ($r = 2; $r -le $me.GetLength(0); $r++) { $id = Get-IdDeCella $me[$r, $e.C.ID]; if ($id -ne '' -and -not $gia.ContainsKey($id)) { $gia[$id] = $r } }
-    $acts = [ordered]@{}; $files = New-Object System.Collections.ArrayList
-    $nc = $ms.GetLength(1)
+    $acts = [ordered]@{}
     for ($r = 2; $r -le $ms.GetLength(0); $r++) {
         $id = Get-IdDeCella $ms[$r, $s.C.ID]
-        if ($id -eq '') { continue }
-        [void]$files.Add(@(for ($c = 1; $c -le $nc; $c++) { _SalutText $ms[$r, $c] }))
+        if ($id -eq '' -or -not (_SalutEsSi $ms[$r, $iSi])) { continue }
         if ($acts.Contains($id)) { continue }
         # Les dades, de la fulla Estes, que es la que te segur les columnes.
         $f = if ($gia.ContainsKey($id)) { & $fitxa $me $gia[$id] $e.C } else { & $fitxa $ms $r $s.C }
         $f.Id = $id
         $acts[$id] = $f
     }
-    if ($acts.Count -eq 0) { throw "La fulla 'Salut' de l'Excel d'activitats no t$([char]0x00E9) cap activitat." }
-    return @{ Acts = $acts; Gia = $gia; Cap = [string[]]$s.H; Files = $files.ToArray() }
+    if ($acts.Count -eq 0) { throw "La fulla 'Salut' de l'Excel d'activitats no t$([char]0x00E9) cap activitat amb 'S$([char]0x00ED)' a la columna 'Salut'." }
+    return @{ Acts = $acts; Gia = $gia }
+}
+function _SalutEsSi($v) { return ((_NormalitzaText $v) -eq 'si') }
+
+# LES FILES de la fulla Salut que no hi han d'anar (sense "Si"), en blocs
+# "primera:ultima" i DE BAIX A DALT: esborrar un bloc no mou els que queden.
+# $primera: la fila del full on comenca la matriu. PURA.
+function Get-SalutBlocsFora($m, [int]$primera = 1) {
+    $h = _HeadersDeFila1 $m $m.GetLength(1)
+    $iSi = Find-HeaderColumn $h 'Salut'; $iId = (Get-ColumnesActivitat $h).ID
+    if ($iSi -le 0 -or $iId -le 0) { throw "A la fulla 'Salut' no hi ha la columna 'Salut' o 'ID Activitat'." }
+    $out = New-Object System.Collections.Generic.List[string]
+    $fi = 0
+    for ($r = $m.GetLength(0); $r -ge 1; $r--) {
+        $fora = ($r -ge 2) -and ((Get-IdDeCella $m[$r, $iId]) -eq '' -or -not (_SalutEsSi $m[$r, $iSi]))
+        if ($fora) { if ($fi -eq 0) { $fi = $r }; continue }
+        if ($fi -ne 0) { $out.Add([string]($r + $primera) + ':' + [string]($fi + $primera - 1)); $fi = 0 }
+    }
+    return $out.ToArray()
 }
 
 # Una cel.la com a text: les dates del GIA ("2026-01-02 00:00:00.0") com a
@@ -116,7 +135,7 @@ function Get-SalutSospita($dif, $abans) {
     return ("surten " + $n + " baixes de " + $t + " activitats: potser l'Excel del GIA s'ha exportat incomplet")
 }
 
-# LA FOTO de l'ultim correu. Read- torna @{ Enviat; Base; Acts; Gia }, o $null si
+# LA FOTO de l'ultim correu. Read- torna @{ Enviat; Base; Acts; Gia; NomesSi }, o $null si
 # no n'hi ha cap. Si hi es i no es pot llegir, LLANCA: comparar amb una altra data
 # enviaria altes repetides o se'n deixaria.
 function Read-SalutFoto([string]$path = '') {
@@ -132,7 +151,8 @@ function Read-SalutFoto([string]$path = '') {
     foreach ($i in @($o.gia)) { $gia[[string]$i] = $true }
     $d = [datetime]::MinValue
     if (-not [datetime]::TryParse([string](Read-JsonIso $o.enviat_el), [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind, [ref]$d) -or $acts.Count -eq 0) { throw ("El registre de l'" + [char]0x00FA + "ltim correu de Salut no " + [char]0x00E9 + "s bo: " + $path) }
-    return @{ Enviat = $d; Base = [string]$o.base; Acts = $acts; Gia = $gia }
+    # Les fotos d'abans del 23/12/2026 portaven TAMBE les que no son de Salut.
+    return @{ Enviat = $d; Base = [string]$o.base; Acts = $acts; Gia = $gia; NomesSi = [bool]$o.nomes_si }
 }
 function Save-SalutFoto($ara, [string]$base, [datetime]$quan, [string]$path = '') {
     if (-not $path) { $path = _SalutFotoPath }
@@ -140,7 +160,7 @@ function Save-SalutFoto($ara, [string]$base, [datetime]$quan, [string]$path = ''
     $dir = Split-Path -Parent $path
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     Write-JsonFile $path ([ordered]@{
-        enviat_el = $quan.ToString('o'); base = $base
+        enviat_el = $quan.ToString('o'); base = $base; nomes_si = $true
         activitats = @(@($ara.Acts.Values) | ForEach-Object { [ordered]@{ id = $_.Id; expedient = $_.Expedient; titular = $_.Titular; nom = $_.Nom; adreca = $_.Adreca; activitat = $_.Activitat; registre = $_.Registre } })
         gia = @(@($ara.Gia.Keys) | Sort-Object)
     }) 5
@@ -155,8 +175,9 @@ function _SalutObjectiu([datetime]$ara, $p) {
     return $ara.AddDays(-1 * [int]$p.Cada)
 }
 
-# LES FULLES de l'Excel. $dif: Compare-Salut; $desde: el text de la referencia. PURA.
-function Get-SalutFulles($ara, $dif, [string]$desde) {
+# LES FULLES que calcula el programa (la de Salut es una copia de la base).
+# Orig: la columna de la base de la qual cada una agafa el FORMAT ('' = cap). $dif: Compare-Salut; $desde: el text de la referencia. PURA.
+function Get-SalutFulles($dif, [string]$desde) {
     $o = [string][char]0x00F3
     $cap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient'), 'Titular', 'Nom comercial', ('Adre' + [char]0x00E7 + 'a'), 'Activitat', 'Data registre')
     $amples = [int[]]@(12, 18, 38, 30, 38, 34, 14)
@@ -165,16 +186,11 @@ function Get-SalutFulles($ara, $dif, [string]$desde) {
     $fA = & $res @($dif.Altes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) 8
     $fB = & $res @($dif.Baixes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) 8
     $fC = & $res @($dif.Canvis | ForEach-Object { $x = & $base $_.A; , @($x[0], $x[1], $_.Abans, $x[2], $x[3], $x[4], $x[5]) }) 7
-    $amS = [int[]]@(for ($c = 0; $c -lt $ara.Cap.Count; $c++) {
-        $m = ([string]$ara.Cap[$c]).Length
-        foreach ($f in @($ara.Files | Select-Object -First 300)) { $l = ([string]$f[$c]).Length; if ($l -gt $m) { $m = $l } }
-        [math]::Min(45, [math]::Max(9, $m + 2))
-    })
+    $o1 = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient'), ('Ra' + $o + ' social'), 'Nom comercial activitat', 'Emp. Carrer', 'Activitat principal', 'Data registre entrada')
     return @(
-        @{ Nom = 'Salut'; Cap = $ara.Cap; Files = $ara.Files; Amples = $amS }
-        @{ Nom = 'Noves altes'; Cap = [string[]]($cap + @('Motiu')); Files = $fA; Amples = [int[]]($amples + @(48)) }
-        @{ Nom = 'Canvis de nom'; Cap = [string[]]@($cap[0], $cap[1], 'Titular anterior', 'Titular actual', $cap[3], $cap[4], $cap[5]); Files = $fC; Amples = [int[]]@(12, 18, 38, 38, 30, 38, 34) }
-        @{ Nom = 'Baixes'; Cap = [string[]]($cap + @('Motiu')); Files = $fB; Amples = [int[]]($amples + @(48)) }
+        @{ Nom = 'Noves altes'; Cap = [string[]]($cap + @('Motiu')); Orig = [string[]]($o1 + @('')); Files = $fA; Amples = [int[]]($amples + @(48)) }
+        @{ Nom = 'Canvis de nom'; Cap = [string[]]@($cap[0], $cap[1], 'Titular anterior', 'Titular actual', $cap[3], $cap[4], $cap[5]); Orig = [string[]]@($o1[0], $o1[1], $o1[2], $o1[2], $o1[3], $o1[4], $o1[5]); Files = $fC; Amples = [int[]]@(12, 18, 38, 38, 30, 38, 34) }
+        @{ Nom = 'Baixes'; Cap = [string[]]($cap + @('Motiu')); Orig = [string[]]($o1 + @('')); Files = $fB; Amples = [int[]]($amples + @(48)) }
     )
 }
 
@@ -188,23 +204,17 @@ function Get-SalutResultat {
         $ara = Get-SalutDeLlibre (Get-LlibreExcel $latest.File)
         $abans = Read-SalutFoto; $desde = ''
         if ($null -ne $abans) { $desde = $abans.Enviat.ToString('dd/MM/yyyy') }
-        else {
+        $dies = @((_SalutObjectiu (Get-Date) (Get-ProgramacioAuto 'salut')), $latest.Date)
+        # Una foto de les d'abans no diu quines eren de Salut: la base d'aquell dia.
+        if ($null -ne $abans -and -not $abans.NomesSi) { $dies = @($abans.Enviat, $latest.Date.AddDays(1)); $abans = $null; $desde = '' }
+        if ($null -eq $abans) {
             $dirs = @($LocalActivitatsDir, $ActivitatsDir, (Get-LocalSubdir $RepoRoot 'CopiesBase'))
-            $v = Find-BaseExcelDeData $dirs (_SalutObjectiu (Get-Date) (Get-ProgramacioAuto 'salut')) $latest.Date
+            $v = Find-BaseExcelDeData $dirs $dies[0] $dies[1]
             if ($null -ne $v) { $abans = Get-SalutDeLlibre (Read-LlibreExcelDirecte $v.File); $desde = $v.Date.ToString('dd/MM/yyyy') }
         }
         $dif = Compare-Salut $abans $ara
         $resum = [ordered]@{ 'Activitats de Salut' = $ara.Acts.Count }
         if ($desde) { $resum['Noves altes'] = @($dif.Altes).Count; $resum['Canvis de nom'] = @($dif.Canvis).Count; $resum['Baixes'] = @($dif.Baixes).Count }
-        return @{ Ok = $true; Error = ''; Ara = $ara; Dif = $dif; Desde = $desde; Origen = [string]$latest.File.Name; Sospita = (Get-SalutSospita $dif $abans); Resum = $resum }
+        return @{ Ok = $true; Error = ''; Ara = $ara; Dif = $dif; Desde = $desde; Origen = [string]$latest.File.Name; Fitxer = $latest.File; Sospita = (Get-SalutSospita $dif $abans); Resum = $resum }
     } catch { return @{ Ok = $false; Error = [string]$_.Exception.Message } }
-}
-
-# Desa l'Excel a local\salut. Torna la ruta.
-function New-SalutExcel($res, [string]$dir = '', [datetime]$data = (Get-Date)) {
-    if (-not $dir) { $dir = _SalutDir }
-    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-    $p = [string](_GetUniqueOutputPath $dir ($data.ToString('yyyy-MM-dd') + '_Salut.xlsx'))
-    [System.IO.File]::WriteAllBytes($p, (_XlsxLlibreBytes @(Get-SalutFulles $res.Ara $res.Dif ([string]$res.Desde))))
-    return $p
 }

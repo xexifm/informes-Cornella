@@ -705,7 +705,7 @@ Passa'm el `.zip` i ho arreglem.
 ### Correu Salut (fila GIA)
 
 Envia al departament de Salut un Excel amb quatre fulles: **Salut** (la de la
-base d'activitats), **Noves altes**, **Canvis de nom** (del titular) i **Baixes**,
+base d'activitats, només les que tenen **Sí** a la columna *Salut*), **Noves altes**, **Canvis de nom** (del titular) i **Baixes**,
 sempre **des de l'últim correu**. El primer cop es compara amb la base de fa el
 temps que digui la programació (per defecte, dues setmanes).
 

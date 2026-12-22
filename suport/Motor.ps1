@@ -45,7 +45,8 @@
     ExcelErrors.ps1     eina "Excel Errors" (les dades que falten o no son bones a l'Excel)
                         (+ ExcelErrorsLlistats.ps1, els tres llistats per correu;
                         ExcelErrorsPantalla.ps1, la finestra; ExcelErrorsAutomatic.ps1, A/M)
-    SalutDades.ps1      el correu a Salut: altes, canvis de titular i baixes (Salut.ps1,
+    SalutDades.ps1      el correu a Salut: altes, canvis de titular i baixes (SalutExcel.ps1,
+                        l'Excel amb el format de la base; Salut.ps1,
                         el correu, la finestra i l'A/M)
     PlaVerificacio.ps1  eina "Pla verificacio" (indicadors de la Memoria del Pla;
                         + PlaVerificacioPantalla.ps1, la finestra)
@@ -605,6 +606,7 @@ if (-not $Script:HeadlessTest) { [void](Invoke-MigracioLocal $RepoRoot) }
 # El correu al departament de SALUT (la fulla Salut i les altes, canvis de nom i
 # baixes des de l'ultim correu), la finestra i l'automatic. DESPRES de CorreuEines.ps1.
 . (Join-Path $ScriptRoot 'SalutDades.ps1')
+. (Join-Path $ScriptRoot 'SalutExcel.ps1')
 . (Join-Path $ScriptRoot 'Salut.ps1')
 
 # BAIXAR LA BASE DEL GIA SOLA (desembre 2026): l'Edge sense finestra governat
