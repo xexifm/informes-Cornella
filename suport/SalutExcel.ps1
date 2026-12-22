@@ -16,7 +16,6 @@
 # $wb: la base oberta. $fulles: Get-SalutFulles. Desa el llibre nou a $desti.
 function Write-SalutLlibre($wb, $fulles, [string]$desti) {
     $excel = $wb.Application
-    $manca = [System.Reflection.Missing]::Value
     $origens = @(foreach ($n in @('salut', 'estes')) {
         $f = (_TrobaFullaEstesa $wb $n).Sheet
         if ($null -eq $f) { throw ("L'Excel d'activitats no t" + [char]0x00E9 + " la fulla '" + $n + "'.") }
@@ -30,14 +29,21 @@ function Write-SalutLlibre($wb, $fulles, [string]$desti) {
         while ($nou.Sheets.Count -gt 1) { [void]$nou.Sheets.Item($nou.Sheets.Count).Delete() }
         [void]$origens[0].Sheet.Copy($nou.Sheets.Item(1))
         $sal = $nou.Sheets.Item(1)
-        [void]$nou.Sheets.Item(2).Delete()
         # Amb un filtre posat, esborrar files nomes tocaria les que es veuen.
         if ([bool]$sal.FilterMode) { [void]$sal.ShowAllData() }
         $us = $sal.UsedRange
         foreach ($b in @(Get-SalutBlocsFora (_MatriuDeValue2 $us.Value2) ([int]$us.Row))) { [void]$sal.Range([string]$b).Delete() }
 
         foreach ($fl in @($fulles)) {
-            $sh = $nou.Sheets.Add($manca, $nou.Sheets.Item($nou.Sheets.Count))
+            # UNA COPIA BUIDADA de la fulla Salut i no una fulla nova: porta la capcalera
+            # fixa. Posada a ma (FreezePanes), amb l'Excel amagat el fitxer sortia amb la
+            # vista trencada i l'Excel demanava reparar-lo (l'usuari, 22/12/2026).
+            # El full buit del llibre nou va sempre l'ultim, i s'esborra al final.
+            [void]$sal.Copy($nou.Sheets.Item($nou.Sheets.Count))
+            $sh = $nou.Sheets.Item($nou.Sheets.Count - 1)
+            if ([bool]$sh.AutoFilterMode) { $sh.AutoFilterMode = $false }
+            [void]$sh.Cells.Clear()
+            $sh.Cells.ColumnWidth = 10
             $sh.Name = [string]$fl.Nom
             $files = @($fl.Files); $nc = @($fl.Cap).Count; $fi = 1 + $files.Count
             for ($c = 1; $c -le $nc; $c++) {
@@ -62,8 +68,9 @@ function Write-SalutLlibre($wb, $fulles, [string]$desti) {
             $m = New-Object 'object[,]' $files.Count, $nc
             for ($r = 0; $r -lt $files.Count; $r++) { for ($c = 0; $c -lt $nc; $c++) { $m[$r, $c] = [string]$files[$r][$c] } }
             [void](_SgEscriuMatriu $sh 2 $m)
-            _SalutVistaIgual $nou $sal $sh $fi $nc
+            _SalutVistaIgual $sal $sh $fi $nc
         }
+        [void]$nou.Sheets.Item($nou.Sheets.Count).Delete()
         [void]$sal.Activate()
         [void]$nou.SaveAs($desti, 51)   # xlOpenXMLWorkbook (.xlsx)
     } finally {
@@ -71,21 +78,13 @@ function Write-SalutLlibre($wb, $fulles, [string]$desti) {
     }
 }
 
-# L'alcada de les files, la capcalera fixa, el zoom i el filtre, com a la fulla
-# Salut. Son detalls: si un no es pot posar, l'Excel surt igualment.
-function _SalutVistaIgual($nou, $sal, $sh, [int]$fi, [int]$nc) {
+# L'alcada de les files i el filtre, com a la fulla Salut. Son detalls: si un no es pot posar, l'Excel surt igualment.
+function _SalutVistaIgual($sal, $sh, [int]$fi, [int]$nc) {
     try {
         $sh.Cells.Item(1, 1).RowHeight = [double]$sal.Cells.Item(1, 1).RowHeight
         $sh.Range($sh.Cells.Item(2, 1), $sh.Cells.Item($fi, 1)).RowHeight = [double]$sal.Cells.Item(2, 1).RowHeight
     } catch { }
     try { if ([bool]$sal.AutoFilterMode) { [void]$sh.Range($sh.Cells.Item(1, 1), $sh.Cells.Item($fi, $nc)).AutoFilter() } } catch { }
-    try {
-        [void]$sal.Activate(); $v = $nou.Windows.Item(1)
-        $fix = [bool]$v.FreezePanes; $sr = [int]$v.SplitRow; $sc = [int]$v.SplitColumn; $zoom = $v.Zoom; $lin = [bool]$v.DisplayGridlines
-        [void]$sh.Activate(); $v = $nou.Windows.Item(1)
-        $v.Zoom = $zoom; $v.DisplayGridlines = $lin
-        if ($fix) { $v.SplitColumn = $sc; $v.SplitRow = $sr; $v.FreezePanes = $true }
-    } catch { }
 }
 
 # Desa l'Excel a local\salut. $res: Get-SalutResultat. Torna la ruta.
@@ -93,7 +92,7 @@ function New-SalutExcel($res, [string]$dir = '', [datetime]$data = (Get-Date)) {
     if (-not $dir) { $dir = _SalutDir }
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     [string]$desti = _GetUniqueOutputPath $dir ($data.ToString('yyyy-MM-dd') + '_Salut.xlsx')
-    $fulles = @(Get-SalutFulles $res.Dif ([string]$res.Desde))
+    $fulles = @(Get-SalutFulles $res.Dif ([string]$res.Desde) $res.Ara.Adreca)
     # Variables amb nom propi: $fes s'executa dins d'_AmbLlibreExcel i veuria les seves.
     $salutFulles = $fulles; $salutDesti = $desti
     [void](_AmbLlibreExcel $res.Fitxer { param($wb) Write-SalutLlibre $wb $salutFulles $salutDesti })

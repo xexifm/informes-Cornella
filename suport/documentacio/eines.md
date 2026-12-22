@@ -3034,6 +3034,9 @@ Windows de la feina prohibeix governar l'Edge (directiva
   - **El format és el de la base** (`SalutExcel.ps1`): la fulla Salut és una còpia
     amb les files sense «Sí» esborrades, i les altres copien el format columna a
     columna (`Range.Copy` amb destí: no toca el porta-retalls). «Motiu», sense format.
+    Els noms de columna, els de la base (l'adreça, camp per camp). La capçalera fixa
+    ve de copiar la fulla Salut: posada amb `FreezePanes`, l'Excel demanava reparar
+    el fitxer.
   - Una foto sense `nomes_si` (les del primer dia) no diu quines eren de Salut: es
     compara amb la base d'aquell dia.
   - Sense foto: `Find-BaseExcelDeData`, llegida amb `Read-LlibreExcelDirecte`

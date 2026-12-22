@@ -32,10 +32,10 @@ $saM = {
     for ($r = 0; $r -lt @($files).Count; $r++) { for ($c = 0; $c -lt @($files[0]).Count; $c++) { $m[($r + 1), ($c + 1)] = $files[$r][$c] } }
     return , $m
 }
-$saCap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient '), ('Ra' + $saO + ' social'), 'Nom comercial activitat ', 'Data registre entrada')
+$saCap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient '), ('Ra' + $saO + ' social'), 'Nom comercial activitat ', 'Data registre entrada', 'Emp. Carrer', 'Emp. Tipus via', ('Emp. N' + [char]0x00BA + ' Local'))
 $saLl = {
     param($estes, $salut)
-    $e = & $saM (@(, $saCap) + @($estes)); $s = & $saM (@(, @('Observacions Salut', 'ID Activitat', 'Salut')) + @($salut | ForEach-Object { , @($_[0], $_[1], $(if ($_.Count -gt 2) { $_[2] } else { 'S' + [char]0x00ED })) }))
+    $e = & $saM (@(, $saCap) + @($estes | ForEach-Object { , @(@($_) + @('MAJOR', 'C', '3')) })); $s = & $saM (@(, @('Observacions Salut', 'ID Activitat', 'Salut')) + @($salut | ForEach-Object { , @($_[0], $_[1], $(if ($_.Count -gt 2) { $_[2] } else { 'S' + [char]0x00ED })) }))
     return @{ Noms = [string[]]@(('Est' + [char]0x00E8 + 's'), 'Salut'); Fulles = [object[]]@($e, $s) }
 }
 $saV = Get-SalutDeLlibre (& $saLl @(@(1.0, 'E1', 'BAR U, S.L.', 'BAR U', '2020-01-02 00:00:00.0'), @(2.0, 'E2', 'TITULAR DOS', 'BAR DOS', ''), @(3.0, 'E3', 'TITULAR TRES', 'TRES', ''), @(4.0, 'E4', 'TITULAR QUATRE', 'QUATRE', ''), @(5.0, 'E5', 'TITULAR CINC', 'CINC', '')) @(@('BAR U', 1.0), @('BAR DOS', 2.0), @('TRES', 3.0), @('QUATRE', 4.0), @('CINC', 5.0, 'No')))
@@ -66,7 +66,7 @@ try {
     Save-SalutFoto $saV 'base.xlsx' ([datetime]'2026-12-08T13:00:00') $saP
     $saR = Read-SalutFoto $saP
     $saD2 = Compare-Salut $saR $saN
-    AssertEq "$($saR.Enviat.ToString('yyyy-MM-dd'))|$(@($saD2.Altes).Count),$(@($saD2.Canvis).Count),$(@($saD2.Baixes).Count)|$($saD2.Baixes[1].Motiu.Substring(0, 2))" '2026-12-08|2,1,2|Co' 'foto: comparar-hi dona el mateix que amb l Excel'
+    AssertEq "$($saR.Acts['1'].Emp['CARRER'])$($saR.Enviat.ToString('yyyy-MM-dd'))|$(@($saD2.Altes).Count),$(@($saD2.Canvis).Count),$(@($saD2.Baixes).Count)|$($saD2.Baixes[1].Motiu.Substring(0, 2))" 'MAJOR2026-12-08|2,1,2|Co' 'foto: comparar-hi dona el mateix que amb l Excel'
     [System.IO.File]::WriteAllText($saP, '{ trencat')
     $saErr = ''; try { [void](Read-SalutFoto $saP) } catch { $saErr = 'llanca' }
     AssertEq $saErr 'llanca' 'foto trencada: es para (no es compara amb una altra data)'
@@ -84,9 +84,9 @@ namespace SaFals {
   public class Fulls : IEnumerable { public List<Full> L = new List<Full>(); Llibre w; public Fulls(Llibre x) { w = x; }
     public int Count { get { return L.Count; } } public Full Item(int i) { return L[i - 1]; } public IEnumerator GetEnumerator() { return L.GetEnumerator(); }
     public Full Add(object abans, object despres) { var f = new Full("nou", w); L.Insert(L.IndexOf((Full)despres) + 1, f); return f; } }
-  public class Celles { Full f; public Celles(Full x) { f = x; } public Rang Item(int r, int c) { return new Rang(f, r, c, r, c); } }
+  public class Celles { Full f; public Celles(Full x) { f = x; } public void Clear() { f.D.Clear(); } public double ColumnWidth { set { f.Ample.Clear(); } } public Rang Item(int r, int c) { return new Rang(f, r, c, r, c); } }
   public class Full { public string Name { get; set; } public Llibre W; public SortedDictionary<int, SortedDictionary<int, Cel>> D = new SortedDictionary<int, SortedDictionary<int, Cel>>();
-    public Dictionary<int, double> Ample = new Dictionary<int, double>(); public bool FilterMode { get; set; } public bool Mostrat;
+    public Dictionary<int, double> Ample = new Dictionary<int, double>(); public bool FilterMode { get; set; } public bool AutoFilterMode { get; set; } public bool Mostrat;
     public Full(string n, Llibre w) { Name = n; W = w; } public Celles Cells { get { return new Celles(this); } }
     public Cel C(int r, int c) { if (!D.ContainsKey(r)) D[r] = new SortedDictionary<int, Cel>(); if (!D[r].ContainsKey(c)) D[r][c] = new Cel(); return D[r][c]; }
     public void ShowAllData() { FilterMode = false; Mostrat = true; } public void Activate() { } public void Delete() { W.Sheets.L.Remove(this); }
@@ -113,11 +113,11 @@ namespace SaFals {
     }
     $saSi = 'S' + [char]0x00ED
     $saWb = New-Object SaFals.Llibre
-    & $saFulla $saWb ('Est' + [char]0x00E8 + 's') @($saCap, @(1.0, 'E1', 'U', 'N', '2020-01-02 00:00:00.0'))
+    & $saFulla $saWb ('Est' + [char]0x00E8 + 's') @($saCap, @(1.0, 'E1', 'U', 'N', '2020-01-02 00:00:00.0', 'MAJOR', 'C', '3'))
     & $saFulla $saWb 'Salut' @(@('ID Activitat', ('Ra' + $saO + ' social'), 'Observacions Salut', 'Salut'), @(1.0, 'U', '', 'No'), @(2.0, 'DOS', '', $saSi), @(3.0, 'TRES', '', 'No'), @(4.0, 'QUATRE', '', 'No'), @(5.0, 'CINC', '', 'SI'), @('', '', '', ''))
     $saWb.Sheets.Item(2).FilterMode = $true
     AssertEq ((Get-SalutBlocsFora (_MatriuDeValue2 $saWb.Sheets.Item(2).UsedRange.Value2)) -join ' ') '7:7 4:5 2:2' 'files fora: les que no tenen Si, en blocs i de baix a dalt'
-    Write-SalutLlibre $saWb @(Get-SalutFulles $saD '08/12/2026') 'x.xlsx'
+    Write-SalutLlibre $saWb @(Get-SalutFulles $saD '08/12/2026' $saN.Adreca) 'x.xlsx'
     $saNou = $saWb.Application.Workbooks.Ultim
     AssertEq ((@($saNou.Sheets) | ForEach-Object { $_.Name }) -join '|') 'Salut|Noves altes|Canvis de nom|Baixes' 'Excel: les quatre fulles, en ordre'
     AssertEq "$($saNou.Desat)|$($saNou.Tancat)|$($saWb.Tancat)" 'x.xlsx|51|True|False' 'Excel: desat com a .xlsx i tancat'
@@ -125,12 +125,16 @@ namespace SaFals {
     AssertEq "$((@($saF1.D.Keys) | ForEach-Object { [string]$saF1.C($_, 2).V }) -join ',')|$($saF1.C(2, 2).F)|$($saF1.Mostrat)" "Ra$saO social,DOS,CINC|SalutD2|True" 'fulla Salut: la de la base, amb el seu format i nomes les del Si'
     AssertEq @($saWb.Sheets.Item(2).D.Keys).Count 7 'la base no es toca'
     $saF2 = $saNou.Sheets.Item(2)
-    AssertEq "$($saF2.C(1, 1).F),$($saF2.C(1, 2).F),$($saF2.C(1, 3).F),$($saF2.C(1, 8).F)|$($saF2.C(3, 3).F),$($saF2.C(3, 7).F),$($saF2.C(3, 8).F)" ("SalutC1,Est" + [char]0x00E8 + "sC2,SalutC2,|SalutD2,Est" + [char]0x00E8 + "sD5,") 'Noves altes: el format de la mateixa columna de la base; Motiu, sense'
-    AssertEq "$($saF2.C(1, 3).V)|$($saF2.C(3, 1).V)|$($saF2.C(3, 3).V)|$($saF2.C(3, 2).N)|$($saF2.C(3, 1).N)|$($saF2.Ample[3])" 'Titular|6|TITULAR SIS|@|General|22' 'Noves altes: les dades, l expedient com a text i l amplada de la base'
+    AssertEq "$($saF2.C(1, 1).F),$($saF2.C(1, 2).F),$($saF2.C(1, 3).F),$($saF2.C(1, 10).F)|$($saF2.C(3, 3).F),$($saF2.C(3, 9).F),$($saF2.C(3, 10).F)" ("SalutC1,Est" + [char]0x00E8 + "sC2,SalutC2,|SalutD2,Est" + [char]0x00E8 + "sD5,") 'Noves altes: el format de la mateixa columna de la base; Motiu, sense'
+    AssertEq "$($saF2.C(1, 3).V)|$($saF2.C(3, 1).V)|$($saF2.C(3, 3).V)|$($saF2.C(3, 2).N)|$($saF2.C(3, 1).N)|$($saF2.Ample[3])" "Ra$saO social|6|TITULAR SIS|@|General|22" 'Noves altes: les dades, l expedient com a text i l amplada de la base'
     AssertEq "$($saNou.Sheets.Item(3).C(2, 3).V)|$($saNou.Sheets.Item(3).C(2, 4).V)|$($saNou.Sheets.Item(3).C(2, 4).F)|$($saNou.Sheets.Item(4).C(2, 3).V)" 'TITULAR DOS|TITULAR NOU|SalutD2|TITULAR TRES' 'Canvis i Baixes: cada cosa al seu lloc'
-    $saBuit = @(Get-SalutFulles (Compare-Salut $saN $saN) '08/12/2026')
-    AssertEq "$(@($saBuit[0].Files).Count)|$(@($saBuit[0].Files[0]).Count)|$($saBuit[0].Files[0][0])" '1|8|Cap des del 08/12/2026' 'Excel: sense cap alta, ho diu'
-    AssertEq (@((Get-SalutFulles @{ Altes = @($saD.Altes[0]); Canvis = @(); Baixes = @() } 'x')[0].Files)[0][0]) '5' 'Excel: una sola alta es una fila'
+    AssertEq ((1..11 | ForEach-Object { [string]$saF2.C(1, $_).V }) -join '|') ("ID Activitat|N" + [char]0x00FA + "m. expedient|Ra$saO social|Nom comercial activitat|Emp. Carrer|Emp. Tipus via|Emp. N" + [char]0x00BA + " Local|Activitat principal|Data registre entrada|Motiu|") 'Noves altes: les columnes de la base, l adreca camp per camp i en el seu ordre'
+    AssertEq "$($saF2.C(3, 5).V)|$($saF2.C(3, 6).V)|$($saF2.C(3, 7).V)|$($saF2.C(1, 5).F)|$($saF2.C(4, 1).V)$($saF2.C(4, 1).F)" ("MAJOR|C|3|Est" + [char]0x00E8 + 'sC6|') 'l adreca: el valor i el color de cada columna d Estes, i cap resta de la copia'
+    $saSrcX = _SenseComentaris (Join-Path (Split-Path -Parent $TestsDir) 'SalutExcel.ps1')
+    Assert (-not ($saSrcX -match 'FreezePanes|SplitRow') -and $saSrcX.Contains('$sal.Copy(')) 'la capcalera fixa ve de la copia, mai posada a ma (l Excel demanava reparar el fitxer)'
+    $saBuit = @(Get-SalutFulles (Compare-Salut $saN $saN) '08/12/2026' $saN.Adreca)
+    AssertEq "$(@($saBuit[0].Files).Count)|$(@($saBuit[0].Files[0]).Count)|$($saBuit[0].Files[0][0])" '1|10|Cap des del 08/12/2026' 'Excel: sense cap alta, ho diu'
+    AssertEq (@((Get-SalutFulles @{ Altes = @($saD.Altes[0]); Canvis = @(); Baixes = @() } 'x' $saN.Adreca)[0].Files)[0][0]) '5' 'Excel: una sola alta es una fila'
 
     # LA BASE DE FA UN TEMPS.
     AssertEq (_SalutObjectiu ([datetime]'2026-12-22') @{ Cada = 2; Unitat = 'setmanes' }).ToString('yyyy-MM-dd') '2026-12-08' 'objectiu: dues setmanes enrere'

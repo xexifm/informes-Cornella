@@ -25,9 +25,26 @@
 function _SalutDir { try { return [string](Get-LocalSubdir $RepoRoot 'Salut') } catch { return '' } }
 function _SalutFotoPath { $d = _SalutDir; if ($d) { return [string](Join-Path $d 'ultim-correu.json') }; return '' }
 
+# ELS CAMPS DE L'ADRECA de la fulla Estes, cadascun a la seva columna (l'usuari,
+# 22/12/2026: "no posis columnes que no existeixen com ADRECA").
+$Script:SalutAdreca = [ordered]@{
+    VIA = 'Emp. Tipus via'; CARRER = 'Emp. Carrer'; NUMERO = ('Emp. N' + [char]0x00FA + 'mero'); LLETRA = 'Emp. Lletra'; BLOC = 'Emp. Bloc'
+    LOCAL = ('Emp. N' + [char]0x00BA + ' Local'); ESCALA = 'Emp. Escala'; PIS = 'Emp. Pis'; PORTA = 'Emp. Porta'
+}
+# Els que hi ha a la base, en el seu ordre: clau -> la capcalera tal com es. PURA.
+function _SalutAdrecaDe($headers) {
+    $out = [ordered]@{}
+    foreach ($x in @(@($Script:SalutAdreca.Keys) | ForEach-Object {
+        $i = Find-HeaderColumn $headers $Script:SalutAdreca[$_]
+        if ($i -eq 0 -and $_ -eq 'LOCAL') { $i = Find-HeaderColumn $headers 'Emp. N Local' }
+        [pscustomobject]@{ Clau = $_; I = $i }
+    } | Where-Object { $_.I -gt 0 } | Sort-Object I)) { $out[[string]$x.Clau] = [string]$headers[$x.I - 1] }
+    return $out
+}
+
 # De les dues fulles d'un llibre, el que cal comparar:
-#   @{ Acts = ordered ID -> @{ Id; Expedient; Titular; Nom; Adreca; Activitat; Registre }
-#      Gia = @{ ID -> $true } (tots els de la fulla Estes) }
+#   @{ Acts = ordered ID -> @{ Id; Expedient; Titular; Nom; Emp (clau -> valor); Activitat; Registre }
+#      Gia = @{ ID -> $true } (tots els de la fulla Estes); Adreca = _SalutAdrecaDe }
 # Llanca si no hi ha la fulla, la columna de l'ID o cap activitat: una base mal
 # llegida diria que TOT s'ha donat de baixa. PURA.
 function Get-SalutDeLlibre($llibre) {
@@ -41,7 +58,11 @@ function Get-SalutDeLlibre($llibre) {
         $c = Get-ColumnesActivitat $h
         $c.EXP = Get-ColumnaEstes $h 'EXP'; $c.REG = Get-ColumnaEstes $h 'REG_DATA'
         $c.NOM = _ColumnaPelNom $h 'Nom comercial activitat' @('nom comercial')
-        return @{ H = $h; C = $c }
+        $emp = @{}; foreach ($k in @($Script:SalutAdreca.Keys)) { $emp[$k] = 0 }
+        $adr = _SalutAdrecaDe $h
+        foreach ($k in @($adr.Keys)) { $emp[$k] = Find-HeaderColumn $h $adr[$k] }
+        $c.EMP = $emp
+        return @{ H = $h; C = $c; Adreca = $adr }
     }
     $s = & $llegeix $ms; $e = & $llegeix $me
     if ([int]$s.C.ID -le 0) { throw "A la fulla 'Salut' no hi ha la columna 'ID Activitat'. Comprova si el GIA li ha canviat el nom." }
@@ -52,8 +73,8 @@ function Get-SalutDeLlibre($llibre) {
     $fitxa = {
         param($m, [int]$r, $c)
         $v = { param([int]$i) if ($i -le 0 -or $null -eq $m[$r, $i]) { '' } else { (_SalutText $m[$r, $i]) } }
-        $adr = @(@($c.TIPUS_VIA, $c.CARRER, $c.NUMERO, $c.LLETRA, $c.PIS, $c.PORTA) | ForEach-Object { & $v $_ } | Where-Object { $_ -ne '' }) -join ' '
-        return @{ Expedient = (& $v $c.EXP); Titular = (& $v $c.TITULAR); Nom = (& $v $c.NOM); Adreca = $adr; Activitat = (& $v $c.ACTIVITAT); Registre = (& $v $c.REG) }
+        $emp = @{}; foreach ($k in @($c.EMP.Keys)) { $emp[$k] = (& $v $c.EMP[$k]) }
+        return @{ Expedient = (& $v $c.EXP); Titular = (& $v $c.TITULAR); Nom = (& $v $c.NOM); Emp = $emp; Activitat = (& $v $c.ACTIVITAT); Registre = (& $v $c.REG) }
     }
     $gia = @{}
     for ($r = 2; $r -le $me.GetLength(0); $r++) { $id = Get-IdDeCella $me[$r, $e.C.ID]; if ($id -ne '' -and -not $gia.ContainsKey($id)) { $gia[$id] = $r } }
@@ -68,7 +89,7 @@ function Get-SalutDeLlibre($llibre) {
         $acts[$id] = $f
     }
     if ($acts.Count -eq 0) { throw "La fulla 'Salut' de l'Excel d'activitats no t$([char]0x00E9) cap activitat amb 'S$([char]0x00ED)' a la columna 'Salut'." }
-    return @{ Acts = $acts; Gia = $gia }
+    return @{ Acts = $acts; Gia = $gia; Adreca = $e.Adreca }
 }
 function _SalutEsSi($v) { return ((_NormalitzaText $v) -eq 'si') }
 
@@ -146,7 +167,9 @@ function Read-SalutFoto([string]$path = '') {
     $acts = [ordered]@{}; $gia = @{}
     foreach ($a in @($o.activitats)) {
         if ($null -eq $a) { continue }
-        $acts[[string]$a.id] = @{ Id = [string]$a.id; Expedient = [string]$a.expedient; Titular = [string]$a.titular; Nom = [string]$a.nom; Adreca = [string]$a.adreca; Activitat = [string]$a.activitat; Registre = [string]$a.registre }
+        # Les primeres fotos portaven l'adreca sencera en un sol text.
+        $emp = if ($a.PSObject.Properties['emp']) { ConvertTo-Mapa $a.emp } else { @{ CARRER = [string]$a.adreca } }
+        $acts[[string]$a.id] = @{ Id = [string]$a.id; Expedient = [string]$a.expedient; Titular = [string]$a.titular; Nom = [string]$a.nom; Emp = $emp; Activitat = [string]$a.activitat; Registre = [string]$a.registre }
     }
     foreach ($i in @($o.gia)) { $gia[[string]$i] = $true }
     $d = [datetime]::MinValue
@@ -161,7 +184,7 @@ function Save-SalutFoto($ara, [string]$base, [datetime]$quan, [string]$path = ''
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     Write-JsonFile $path ([ordered]@{
         enviat_el = $quan.ToString('o'); base = $base; nomes_si = $true
-        activitats = @(@($ara.Acts.Values) | ForEach-Object { [ordered]@{ id = $_.Id; expedient = $_.Expedient; titular = $_.Titular; nom = $_.Nom; adreca = $_.Adreca; activitat = $_.Activitat; registre = $_.Registre } })
+        activitats = @(@($ara.Acts.Values) | ForEach-Object { [ordered]@{ id = $_.Id; expedient = $_.Expedient; titular = $_.Titular; nom = $_.Nom; emp = $_.Emp; activitat = $_.Activitat; registre = $_.Registre } })
         gia = @(@($ara.Gia.Keys) | Sort-Object)
     }) 5
 }
@@ -176,21 +199,26 @@ function _SalutObjectiu([datetime]$ara, $p) {
 }
 
 # LES FULLES que calcula el programa (la de Salut es una copia de la base).
-# Orig: la columna de la base de la qual cada una agafa el FORMAT ('' = cap). $dif: Compare-Salut; $desde: el text de la referencia. PURA.
-function Get-SalutFulles($dif, [string]$desde) {
-    $o = [string][char]0x00F3
-    $cap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient'), 'Titular', 'Nom comercial', ('Adre' + [char]0x00E7 + 'a'), 'Activitat', 'Data registre')
-    $amples = [int[]]@(12, 18, 38, 30, 38, 34, 14)
-    $base = { param($a) @($a.Id, $a.Expedient, $a.Titular, $a.Nom, $a.Adreca, $a.Activitat, $a.Registre) }
+# Orig: la columna de la base de la qual cada una agafa el FORMAT ('' = cap).
+# Els NOMS son els de la base. $adreca: _SalutAdrecaDe. $dif: Compare-Salut; $desde: el text de la referencia. PURA.
+function Get-SalutFulles($dif, [string]$desde, $adreca) {
+    $rao = 'Ra' + [char]0x00F3 + ' social'
+    $kAdr = @($adreca.Keys)
+    $nAdr = @($kAdr | ForEach-Object { [string]$adreca[$_] })
+    $cap = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient'), $rao, 'Nom comercial activitat') + $nAdr + @('Activitat principal', 'Data registre entrada')
+    $amples = @(12, 18, 38, 30) + @($nAdr | ForEach-Object { 12 }) + @(34, 14)
+    $base = { param($a) @($a.Id, $a.Expedient, $a.Titular, $a.Nom) + @($kAdr | ForEach-Object { [string]$a.Emp[$_] }) + @($a.Activitat, $a.Registre) }
     $res = { param($files, $n) if (@($files).Count -gt 0) { return ,@($files) }; $t = if ($desde) { 'Cap des del ' + $desde } else { 'No hi ha cap base anterior per comparar' }; return ,@(, (@($t) + @('') * ($n - 1))) }
-    $fA = & $res @($dif.Altes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) 8
-    $fB = & $res @($dif.Baixes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) 8
-    $fC = & $res @($dif.Canvis | ForEach-Object { $x = & $base $_.A; , @($x[0], $x[1], $_.Abans, $x[2], $x[3], $x[4], $x[5]) }) 7
-    $o1 = @('ID Activitat', ('N' + [char]0x00FA + 'm. expedient'), ('Ra' + $o + ' social'), 'Nom comercial activitat', 'Emp. Carrer', 'Activitat principal', 'Data registre entrada')
+    $n = $cap.Count
+    $fA = & $res @($dif.Altes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) ($n + 1)
+    $fB = & $res @($dif.Baixes | ForEach-Object { , @((& $base $_.A) + @($_.Motiu)) }) ($n + 1)
+    # Els canvis: les mateixes columnes i, davant de la rao social, l'anterior.
+    $fC = & $res @($dif.Canvis | ForEach-Object { $x = & $base $_.A; , @($x[0..1] + @($_.Abans) + $x[2..($n - 1)]) }) ($n + 1)
+    $capM = [string[]]($cap + @('Motiu')); $origM = [string[]]($cap + @('')); $amM = [int[]]($amples + @(48))
     return @(
-        @{ Nom = 'Noves altes'; Cap = [string[]]($cap + @('Motiu')); Orig = [string[]]($o1 + @('')); Files = $fA; Amples = [int[]]($amples + @(48)) }
-        @{ Nom = 'Canvis de nom'; Cap = [string[]]@($cap[0], $cap[1], 'Titular anterior', 'Titular actual', $cap[3], $cap[4], $cap[5]); Orig = [string[]]@($o1[0], $o1[1], $o1[2], $o1[2], $o1[3], $o1[4], $o1[5]); Files = $fC; Amples = [int[]]@(12, 18, 38, 38, 30, 38, 34) }
-        @{ Nom = 'Baixes'; Cap = [string[]]($cap + @('Motiu')); Orig = [string[]]($o1 + @('')); Files = $fB; Amples = [int[]]($amples + @(48)) }
+        @{ Nom = 'Noves altes'; Cap = $capM; Orig = $origM; Files = $fA; Amples = $amM }
+        @{ Nom = 'Canvis de nom'; Cap = [string[]]($cap[0..1] + @($rao + ' anterior') + $cap[2..($n - 1)]); Orig = [string[]]($cap[0..1] + @($rao) + $cap[2..($n - 1)]); Files = $fC; Amples = [int[]]($amples[0..1] + @(38) + $amples[2..($n - 1)]) }
+        @{ Nom = 'Baixes'; Cap = $capM; Orig = $origM; Files = $fB; Amples = $amM }
     )
 }
 
