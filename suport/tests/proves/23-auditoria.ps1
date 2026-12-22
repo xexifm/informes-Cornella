@@ -215,6 +215,80 @@ try {
         Assert ($auHist -notmatch '612 345 678') 'ComprovaPublicacio: ...i la historia que es puja ja no la porta'
         AssertEq ([System.IO.File]::ReadAllText($auCat).Trim()) '{"v":3}' 'ComprovaPublicacio: el cataleg es queda com estava'
     }
+
+    Write-Host "`n--- L'Excel, pel NOM de les columnes: l'ordre no hi fa res ---"
+    . (Join-Path $TestsDir 'columnes-barrejades.ps1')
+    Test-ColumnesBarrejades 'la capcalera (Pas 2)' { param($f) Initialize-ActivitatsCache $f } 'C MAJOR 5 B 1 2'
+    Test-ColumnesBarrejades 'Controls periodics' { param($f) _ReadControlsPeriodics @{ File = $f } } 'DataControlIni=24/03/2025'
+    Test-ColumnesBarrejades 'Pla de verificacio' { param($f) _ReadPlaVerificacio @{ File = $f } | ForEach-Object { $_.Remove('Col'); $_ } } 'Control=2025-03-24'
+    Test-ColumnesBarrejades 'Excel Errors' { param($f) _ReadExcelErrors @{ File = $f } | ForEach-Object { $_.Remove('Col'); $_ } } 'UTMX=424456'
+    $auSg = {
+        param($ordre, $def)
+        $m = (New-LlibreColumnes $ordre).Fulles[0]
+        $h = _HeadersDeFila1 $m $m.GetLength(1)
+        $fs = @(for ($r = 2; $r -le $m.GetLength(0); $r++) { , @(for ($c = 1; $c -le $m.GetLength(1); $c++) { $m[$r, $c] }) })
+        _CbText @(_SgFilesPerFulla $def $h $fs (_FindCampInfoPairs $h) $null ([datetime]'2026-12-22'))
+    }
+    foreach ($d in @(_SgFullesDef | Where-Object { @('PRECINTES', 'ANNEX II') -contains $_.Nom })) {
+        $g = & $auSg 'gia' $d
+        Assert ($g.Contains('BAR PROVA SL') -and -not $g.Contains('TALLER')) ('columnes: Seguiment, ' + $d.Nom)
+        AssertEq "$((& $auSg 'reves' $d) -eq $g)|$((& $auSg 'barreja' $d) -eq $g)" 'True|True' ('columnes: Seguiment, ' + $d.Nom + ', en qualsevol ordre el mateix')
+    }
+    $auCc = @('Data control inicial/funcionament/verificaci', ('Data control inicial/verificaci' + [char]0x00F3))
+    AssertEq "$(Get-ColumnaEstes $auCc 'CONTROL')|$(Get-ColumnaEstes @($auCc[1], $auCc[0]) 'CONTROL')" '2|1' 'columnes: el nom exacte mana sobre un que s hi assembla'
+
+    Write-Host "`n--- L'aforament amb comes es un error (Excel Errors) ---"
+    foreach ($auP in @(@('1.200,5', $true), @('35,0', $true), @('1.200', $true), @('12.5', $true), @('35', $false), @('35.0', $false), @('0', $false), @('', $false))) {
+        AssertEq (@(Get-ExcelErrorsFila @{ AFORAMENT = $auP[0] } @{} | Where-Object { $_.Tipus -eq 'aforament' }).Count -gt 0) $auP[1] ("aforament '" + $auP[0] + "'")
+    }
+    Assert ($Script:ExTipus.Contains('aforament')) 'aforament: surt com a tipus a la finestra'
+
+    Write-Host "`n--- El filtre: tota la informacio sensible ---"
+    # Tot inventat.
+    $auRuta = 'ESTRUCTURALS/REQ1.json'
+    $auDins = { param($t) '{"cos":[{"runs":[{"t":"' + $t + '"}]}]}' }
+    $auIdx = New-PubIndexNoms @('OBRADOR INVENTAT DEL BARRI SL', 'ZURBANO IMAGINARI, WENCESLAU', 'AJUNTAMENT DE CORNELLA', 'MERCAT')
+    $Script:PubConegutsLlegits = $true; $Script:PubConeguts = $auIdx
+    foreach ($auD in @(
+            'la titular Maria Prova Exemple', 'MARIA PROVA EXEMPLE', 'a nom de Wenceslau Imaginari', "l'Obrador Inventat del Barri, S.L. ha presentat", 'en Wenceslau Zurbano Imaginari',
+            'al carrer Major, 5', "a l'avinguda del Baix Llobregat, 12-14", 'C MAJOR 5 B', 'ID GIA: 1234', 'GIA n\u00fam. 361',
+            'matricula 1234-BCD', '4582301DF2748D0001AB', '4111 1111 1111 1111', 'contrasenya: Secreta99', ('AIza' + ('x' * 35)), 'tel. 612 34 56 78')) {
+        Assert ((Get-PubMotiuFitxer $auRuta (& $auDins $auD)) -ne '') ('filtre: atura "' + $(if ($auD.Length -gt 60) { 'una clau' } else { $auD }) + '"')
+    }
+    Assert ((Get-PubMotiuFitxer $auRuta '{"runs":[{"t":"612 34"},{"b":true,"t":" 56 78"}]}') -ne '') 'filtre: un telefon partit en dos trossos tambe'
+    Assert ((Get-PubMotiuFitxer $auRuta '{"TITULAR":"Qui sigui"}') -match 'TITULAR') 'filtre: un camp de titular ple'
+    foreach ($auD in @('l\u0027Ajuntament de Cornella demana', 'al carrer Major', 'el carrer de 5 m d\u0027amplada', 'Decret 112/2010, de 31 d\u0027agost', 'article 5 de la Llei 20/2009', '<<TITULAR>> i <<ID_GIA>>', 'el Mercat municipal', 'UNE-EN 12464-1:2022', 'BOE-A-2006-5515')) {
+        AssertEq (Get-PubMotiuFitxer $auRuta (& $auDins $auD)) '' ('filtre: deixa passar "' + $auD + '"')
+    }
+    $auJa = & $auDins 'Carrer del Mig, 97'
+    AssertEq (Get-PubMotiuFitxer $auRuta $auJa $auJa) '' 'filtre: una adreca que ja es publica no torna a aturar'
+    Assert ((Get-PubMotiuFitxer $auRuta (& $auDins '612 34 56 78') (& $auDins '612 34 56 78')) -ne '') 'filtre: un telefon, encara que ja hi fos, si'
+    $auMapa = '{"Activitats":[{"id":"1","activitat":"BAR","adreca":"C MAJOR 5","lat":41.3,"lon":2.0}]}'
+    AssertEq (Get-PubMotiuFitxer 'docs/dades/precintades.json' $auMapa) '' 'filtre: el mapa public porta l adreca a posta'
+    Assert ((Get-PubMotiuFitxer 'docs/dades/precintades.json' $auMapa.Replace('"lat"', '"titular":"X","lat"')) -ne '') 'filtre: ...pero cap camp mes'
+    $auMal = @(); foreach ($auFx in @(Get-ChildItem -LiteralPath (Join-Path $RepoRoot 'ESTRUCTURALS') -Filter '*.json')) { $x = Get-PubMotiuFitxer ('ESTRUCTURALS/' + $auFx.Name) ([System.IO.File]::ReadAllText($auFx.FullName)); if ($x) { $auMal += $x } }
+    AssertEq ($auMal -join ' ; ') '' 'filtre: els catalegs de debo passen tots (cap falsa alarma)'
+    # Els noms surten de la copia de l'Excel, sense obrir-lo.
+    $auMcd = $Script:MemoriaCauDir; $Script:MemoriaCauDir = Join-Path $auDir 'cau'; New-Item -ItemType Directory -Path $Script:MemoriaCauDir | Out-Null
+    try {
+        $auLl = New-LlibreColumnes 'reves'
+        if (_CopiaExcelTipus) {
+            [CornellaApp.CopiaExcel]::Desa((_MemoriaCauFitxer 'llibre-exportacioactivitats.bin'), 'k', [string[]]$auLl.Noms, [object[]]$auLl.Fulles)
+            $Script:PubConegutsLlegits = $false; $Script:PubConeguts = $null
+            $auIx = Get-PubConeguts
+            AssertEq "$($auIx.ContainsKey('bar prova'))|$($auIx.ContainsKey('pere prova'))" 'True|True' 'filtre: els titulars i representants, de la copia de l Excel'
+        }
+    } finally { $Script:MemoriaCauDir = $auMcd; $Script:PubConegutsLlegits = $false; $Script:PubConeguts = $null }
+
+    # Si el filtre atura la publicacio, el menu ho diu (un cop).
+    $auSd = $Script:SettingsDir; $Script:SettingsDir = $auDir
+    try {
+        Set-PubAvis @{ Estat = 'no'; Detall = 'no es puja res: REQ1.json: porta un telefon' }
+        Assert ((Read-PubAvis).Contains('REQ1.json')) 'publicacio aturada pel filtre: el menu ho diu'
+        AssertEq (Read-PubAvis) '' 'publicacio aturada: l avis surt una vegada'
+        Set-PubAvis @{ Estat = 'no'; Detall = 'no es puja res: X' }; Set-PubAvis @{ Estat = 'pujat'; Detall = '' }
+        AssertEq (Read-PubAvis) '' 'publicacio: si despres va be, cap avis'
+    } finally { $Script:SettingsDir = $auSd }
 } catch {
     Assert $false ('Auditoria: la prova ha petat: ' + $_.Exception.Message + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')')
 } finally {

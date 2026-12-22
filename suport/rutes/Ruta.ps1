@@ -141,17 +141,6 @@ $RutesOutputDir = _ResolveEffectiveValue $AppSettings.RutesOutputDir $RutesOutpu
 # era l'unica duplicacio de tot el projecte.
 $LocalActivitatsDir = Get-LocalSubdir $RepoRoot 'Activitats'
 
-# Mapeig de columnes (1-based) de la fulla "Estes"/"Estès" que necessitem.
-$Script:RutaColumns = @{
-    ID        = 1    # ID Activitat
-    UTMX      = 3    # UTM X
-    UTMY      = 4    # UTM Y
-    TIPUS_VIA = 48   # Emp. Tipus via
-    CARRER    = 49   # Emp. Carrer
-    NUMERO    = 50   # Emp. Numero
-    LLETRA    = 52   # Emp. Lletra
-}
-
 # ============================================================================
 # FUNCIONS PURES (provables en mode headless, sense Office)
 # ============================================================================
@@ -169,52 +158,21 @@ function _HtmlEncode($s) {
     return $t
 }
 
-# Cerca la columna (index 1-based) que te EXACTAMENT aquest nom de capcalera
-# (comparacio insensible a accents/majuscules/espais). 0 si no la troba.
-# $headers es un array 0-based de cadenes (l'index i correspon a la columna i+1).
-#
-# Buscar per NOM en lloc de per index es el que fa que els programes no es
-# trenquin quan el GIA afegeix una columna al mig. Viu aqui, amb la resta
-# d'utillatge comu de 'rutes/', perque la fan servir Precintades.ps1 i
-# Coordenades.ps1.
-#
-# Si no hi ha cap coincidencia EXACTA, es torna a buscar comparant nomes les
-# lletres i els numeros: l'Excel d'ESTABLIMENTS escriu 'Emp._Numero_' i
-# 'Emp. N<o> Local' (amb el signe d'ordinal), que normalitzats no son
-# 'emp. numero' ni 'emp. n local'. Primer l'exacta, perque una capcalera que
-# coincideix tal qual ha de guanyar sempre.
-function Find-HeaderColumn($headers, [string]$name) {
-    $target = _NormalitzaText $name
-    $arr = @($headers)
-    for ($i = 0; $i -lt $arr.Count; $i++) {
-        if ((_NormalitzaText $arr[$i]) -eq $target) { return $i + 1 }
-    }
-    $solt = $target -replace '[^a-z0-9]', ''
-    if ($solt -eq '') { return 0 }
-    for ($i = 0; $i -lt $arr.Count; $i++) {
-        if (((_NormalitzaText $arr[$i]) -replace '[^a-z0-9]', '') -eq $solt) { return $i + 1 }
-    }
-    return 0
-}
+# Find-HeaderColumn (la columna pel nom EXACTE) viu a Excel.ps1.
 
 # EL TITULAR (octubre 2026, l'usuari: "vull veure el titular de l'activitat a
 # l'eina Coordenades"; i al Planol activitats, en lloc del nom comercial): la
 # raó social de la fulla Estes, la mateixa que fa
-# servir Activitats.ps1 (alli, la columna 10 fixa amb "Rao social" de pista).
+# servir Activitats.ps1.
 # Hi ha MOLTES columnes "Rao soc. ..." (el correu, el mobil, i l'adreca del
 # titular: "Rao soc. Carrer", "Rao soc. Numero"...): cap d'aquestes no es el
-# nom. Per ordre: el nom exacte "Rao social"; la 10 si la capcalera parla de
-# "rao" i no es cap d'aquelles; la primera "rao soc..." que no ho sigui. 0 si
-# res. PURA.
+# nom. Per ordre: el nom exacte "Rao social"; si no, la primera "rao soc..." que
+# no sigui cap d'aquelles. 0 si res. Mai per posicio (hi havia la 10). PURA.
 $Script:ColNoEsTitular = 'mail|mobil|telef|fax|nif|cif|dni|via|carrer|numero|escala|pis|porta|bloc|lletra|postal|poblacio|municipi|provincia|\bcp\b'
 function Get-ColumnaTitular($headers) {
     $c = Find-HeaderColumn $headers 'Rao social'
     if ($c -gt 0) { return $c }
     $arr = @($headers)
-    if ($arr.Count -ge 10) {
-        $n10 = _NormalitzaText $arr[9]
-        if ($n10 -match 'rao' -and $n10 -notmatch $Script:ColNoEsTitular) { return 10 }
-    }
     for ($i = 0; $i -lt $arr.Count; $i++) {
         $n = _NormalitzaText $arr[$i]
         if ($n -match '^rao\W*soc' -and $n -notmatch $Script:ColNoEsTitular) { return $i + 1 }
@@ -769,24 +727,23 @@ function Read-ActivitatsForRoute($excelFile) {
         param($x)
         $data = $x.Data; $rows = $x.Rows; $cols = $x.Cols
         if ($null -eq $data) { return @{} }
-        $C = $Script:RutaColumns
         $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1)
-        # L'activitat, pel NOM de la capcalera (0 = no hi es: res, com abans).
-        $colAct = Find-HeaderColumn $x.Headers 'Activitat principal'
+        # TOT PEL NOM de la capcalera. Fins al desembre de 2026 l'ID, les UTM i
+        # l'adreca anaven per numero (1, 3, 4, 48-52): si el GIA mogues una
+        # columna, la ruta s'hauria fet amb les dades del costat.
+        $C = Get-ColumnesActivitat $x.Headers
+        $colX = Find-HeaderColumn $x.Headers 'UTM X'
+        $colY = Find-HeaderColumn $x.Headers 'UTM Y'
+        Assert-ColumnesExcel ([ordered]@{ 'ID Activitat' = $C.ID; 'UTM X' = $colX; 'UTM Y' = $colY })
         $byId = @{}
         for ($r = 2; $r -le $rows; $r++) {
-            $cell = $data[$r, $C.ID]
-            if ($null -eq $cell) { continue }
-            $id = if ($cell -is [double]) {
-                if ([math]::Floor($cell) -eq $cell) { [string][int]$cell } else { [string]$cell }
-            } else { [string]$cell }
-            $id = $id.Trim()
+            $id = Get-IdDeCella $data[$r, $C.ID]
             if ($id -eq '') { continue }
             $byId[$id] = [pscustomobject]@{
                 Id       = $id
-                Activitat = $(if ($colAct -gt 0) { ([string](& $get $r $colAct)).Trim() } else { '' })
-                UtmX     = & $get $r $C.UTMX
-                UtmY     = & $get $r $C.UTMY
+                Activitat = ([string](& $get $r $C.ACTIVITAT)).Trim()
+                UtmX     = & $get $r $colX
+                UtmY     = & $get $r $colY
                 TipusVia = & $get $r $C.TIPUS_VIA
                 Carrer   = & $get $r $C.CARRER
                 Numero   = & $get $r $C.NUMERO

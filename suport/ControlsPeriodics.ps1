@@ -105,8 +105,8 @@ function _ReadControlsPeriodics($latest = $null) {
             $data = $x.Data; $rows = $x.Rows; $cols = $x.Cols
             if ($null -eq $data) { return @{ Ok = $true; Rows = @(); File = $latest.File.Name } }
 
-            # Localitzacio de columnes pel TEXT de la capcalera (amb fallback a
-            # l'index fix conegut quan cal).
+            # Localitzacio de columnes pel TEXT de la capcalera (mai per
+            # posicio).
             # TOT PEL NOM (desembre 2026): l'ID, la rao social i l'activitat
             # anaven a la 1, la 10 i la 94, i l'adreca tenia la 48-52 de
             # respatller. L'Excel del 02/12/2026 va correr tres columnes i a la
@@ -119,16 +119,17 @@ function _ReadControlsPeriodics($latest = $null) {
             $cCar   = $ca.CARRER
             $cNum   = $ca.NUMERO
             $cLle   = $ca.LLETRA
-            $cRaoMail = _FindColIndex $data $cols @('rao soc', 'mail')      $null
-            $cRepMail = _FindColIndex $data $cols @('rep', 'leg', 'mail')   $null
-            $cLlic    = _FindColIndex $data $cols @('data', 'llicencia')    $null
-            $cCtrlIni = _FindColIndex $data $cols @('control', 'inicial')   $null
-            $cPeriod  = _FindColIndex $data $cols @('periodicitat')         $null
-            $cCtrlPer = _FindColIndex $data $cols @('control', 'periodic')  $null
-            $cProper  = _FindColIndex $data $cols @('proper', 'previst')    $null
-            $cAnnex   = _FindColIndex $data $cols @('classificacio', 'annex')   $null
-            $cApart   = _FindColIndex $data $cols @('classificacio', 'apartat') $null
-            $cExp     = _FindColIndex $data $cols @('expedient')                $null
+            $ct = Get-ColumnesContacte $x.Headers
+            $cRaoMail = $ct.EMAIL
+            $cRepMail = $ct.REP_EMAIL
+            $cLlic    = Get-ColumnaEstes $x.Headers 'LLIC'
+            $cCtrlIni = Get-ColumnaEstes $x.Headers 'CONTROL'
+            $cPeriod  = Get-ColumnaEstes $x.Headers 'CP_ANYS'
+            $cCtrlPer = Get-ColumnaEstes $x.Headers 'CP_DATA'
+            $cProper  = Get-ColumnaEstes $x.Headers 'CP_PROPER'
+            $cAnnex   = Get-ColumnaEstes $x.Headers 'ANNEX'
+            $cApart   = Get-ColumnaEstes $x.Headers 'APARTAT'
+            $cExp     = Get-ColumnaEstes $x.Headers 'EXP'
 
             if ($cId -eq 0) {
                 return @{ Ok = $false; Error = "No s'ha trobat la columna 'ID Activitat' a la fulla Est" + [char]0x00E8 + "s." }

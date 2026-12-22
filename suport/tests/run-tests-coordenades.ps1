@@ -272,12 +272,12 @@ Write-Host "`n--- Get-ColumnaTitular (la rao social, per al mapa) ---"
 AssertEq (Get-ColumnaTitular @('ID Activitat', 'Rao social', 'Rao social mail')) 2 'pel nom exacte'
 AssertEq (Get-ColumnaTitular @('ID Activitat', ('Ra' + [char]0x00F3 + ' social'))) 2 'amb accent'
 AssertEq (Get-ColumnaTitular @('ID', 'Rao soc. mail', 'Rao soc. Mobil', 'Rao soc. nom')) 4 'sense el nom exacte: la que no es el correu ni el mobil'
-AssertEq (Get-ColumnaTitular @('a','b','c','d','e','f','g','h','i','Rao')) 10 'si no, la 10 (la de sempre a Activitats.ps1) si parla de rao'
+AssertEq (Get-ColumnaTitular @('a','b','c','d','e','f','g','h','i','Rao')) 0 'mai per posicio: la 10 ja no hi fa res'
 AssertEq (Get-ColumnaTitular @('a','b','c')) 0 'cap: 0 (el mapa surt sense titular)'
 # L'adreca del titular porta columnes "Rao soc. ...": cap no es el nom.
 $capRao = @('ID Activitat', 'Rao soc. Tipus via', 'Rao soc. Carrer', ('Ra' + [char]0x00F3 + ' soc. N' + [char]0x00FA + 'mero'), 'Rao soc. Escala', 'Rao soc. Pis', 'Rao soc. Porta', 'h', 'i', ('Ra' + [char]0x00F3 + ' soc. Nom'))
-AssertEq (Get-ColumnaTitular $capRao) 10 'amb l adreca del titular al davant: la 10 (el nom), no "Rao soc. Tipus via"'
-AssertEq (Get-ColumnaTitular @('ID', 'Rao soc. Carrer', 'Rao soc. Nom')) 3 'i sense la 10, la que no es adreca'
+AssertEq (Get-ColumnaTitular $capRao) 10 'amb l adreca del titular al davant: el nom, no "Rao soc. Tipus via"'
+AssertEq (Get-ColumnaTitular @('ID', 'Rao soc. Carrer', 'Rao soc. Nom')) 3 'sigui on sigui, la que no es adreca'
 
 Write-Host "`n--- Format-AdrecaSencera (tota l'adreca) ---"
 AssertEq (Format-AdrecaSencera 'C CADIS 19' '' '1' '2' '3') 'C CADIS 19, Esc. 1, Pl. 2, Pt. 3' 'carrer i numero, i escala, pis i porta'
@@ -534,5 +534,9 @@ Assert $petatB 'si la base no te les columnes UTM X / UTM Y, llança (no escriu 
 Write-Host "`n--- Get-NomExcelImportar ---"
 AssertEq (Get-NomExcelImportar '2026-08-18 ACTIVITATS.xls' ([datetime]'2026-10-05T10:30:00')) `
          '2026-08-18 ACTIVITATS - coordenades corregides 2026-10-05 1030.xls' 'el mateix nom i la mateixa extensio, amb l afegit'
+
+Write-Host "`n--- L'Excel, pel NOM de les columnes ---"
+. (Join-Path $PSScriptRoot 'columnes-barrejades.ps1')
+Test-ColumnesBarrejades 'Coordenades' { param($f) Read-CoordenadesFromExcel $f } 'BAR PROVA SL'
 
 exit (Write-TestSummary 'RESULTAT')

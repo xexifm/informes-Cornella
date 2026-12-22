@@ -184,12 +184,12 @@ function Initialize-ActivitatsCache($excelFile) {
         # Columnes localitzades pel TEXT de la capcalera (mes robust que un
         # index fix). Si l'Excel canvia l'ordre de columnes, segueix
         # funcionant mentre el nom es mantingui.
-        $colExp  = _FindColIndex $data $cols @('expedient') $null
-        $colNum  = _FindColIndex $data $cols @('registre','entrada') @('data')
-        $colData = _FindColIndex $data $cols @('data','registre','entrada') $null
+        $colExp  = Get-ColumnaEstes $hdrCt 'EXP'
+        $colNum  = Get-ColumnaEstes $hdrCt 'REG_NUM'
+        $colData = Get-ColumnaEstes $hdrCt 'REG_DATA'
         # Classificacio de l'activitat, per a la capcalera de Llicencia.
-        $colAnx  = _FindColIndex $data $cols @('classificacio general annex') $null
-        $colApa  = _FindColIndex $data $cols @('classificacio general apartat') $null
+        $colAnx  = Get-ColumnaEstes $hdrCt 'ANNEX'
+        $colApa  = Get-ColumnaEstes $hdrCt 'APARTAT'
         # Les columnes de CONTACTE (correus del titular i del representant, i
         # les del repas de contactes, ContactesDb.ps1): Get-ColumnesContacte
         # (Excel.ps1), les mateixes que la fitxa del Planol activitats. Van a

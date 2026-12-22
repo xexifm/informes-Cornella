@@ -1121,7 +1121,7 @@ Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?Show-Avis
 # SiToca i fa UNA pregunta; i tots els automatismes del rellotge passen per la
 # porta (si un la saltes, enviaria sense preguntar).
 Assert ($rellSrc -match '(?s)function Invoke-RellotgeAutomatismes \{.*?RellotgeGanxos\.Abans.*?-eq \$false\) \{ return \}.*?SiToca.*?RellotgeGanxos\.Despres.*?\n\}') 'el rellotge: els ganxos d''abans (poden aturar la volta) i els de despres dels SiToca'
-AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { ($_.ToString().Trim() -split ' ')[0] }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-GiaBaixadaAvisSiCal,Show-CorreuCuaAvisSiCal,Show-MobilAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca (i els avisos del mobil, despres)'
+AssertEq "$(@($Script:RellotgeGanxos.Abans | ForEach-Object { $_.ToString().Trim() }) -join ',')|$(@($Script:RellotgeGanxos.Despres | ForEach-Object { ($_.ToString().Trim() -split ' ')[0] }) -join ',')" 'Start-AvisAbansVolta|Show-AvisAbansSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-AutoFallatSiCal,Show-PubAvisSiCal,Show-GiaBaixadaAvisSiCal,Show-CorreuCuaAvisSiCal,Show-MobilAvisSiCal' 'l''avis abans es al rellotge: pendents nous a cada volta i una sola pregunta despres dels SiToca (i els avisos del mobil, despres)'
 foreach ($avPar in @(@('ExcelErrorsAutomatic.ps1', 'excelerrors', 'Start-ExcelErrorsAuto'), @('SeguimentGiaAutomatic.ps1', 'seguimentgia', 'Start-SeguimentAuto'),
                      @('ControlsPeriodicsAutomatic.ps1', 'controlsperiodics', 'Start-ControlsPeriodicsAuto'), @('PlanolAutomatic.ps1', 'planol', 'Start-PlanolAuto'),
                      @('CopiaInformes.ps1', 'copiarinformes', 'Start-CopiaInformesAuto'), @('InformesEscaneig.ps1', 'informesdb', 'Start-InformesDbAuto'),
@@ -2071,7 +2071,7 @@ $colFixes = New-Object System.Collections.ArrayList
 $arrelSuport = Split-Path -Parent $TestsDir
 foreach ($f in @(Get-ChildItem -LiteralPath $arrelSuport -Recurse -Filter '*.ps1' | Where-Object { $_.FullName -notmatch '[\\/]tests[\\/]' })) {
     $src = _SenseComentaris $f.FullName
-    foreach ($m in [regex]::Matches($src, '& \$(get|cel) \$r[a-z]* [0-9]+\b|\$data\[\$r[a-z]*, *[0-9]+\]|if \(\$c[A-Za-z]+ -eq 0\) \{ *\$c[A-Za-z]+ = [0-9]+|\$(mail|mob) = [0-9]+ \}')) {
+    foreach ($m in [regex]::Matches($src, '& \$(get|cel) \$r[a-z]* [0-9]+\b|\$data\[\$r[a-z]*, *[0-9]+\]|if \(\$c[A-Za-z]+ -eq 0\) \{ *\$c[A-Za-z]+ = [0-9]+|\$(mail|mob) = [0-9]+ \}|\$C\.[A-Z]+ = [0-9]|\b(?:ID|UTMX|UTMY|TIPUS_VIA|CARRER|NUMERO|LLETRA) += [0-9]+|\.ID = [1-9]|\$arr\[[1-9][0-9]*\]|\.Headers\[[0-9]+\]')) {
         [void]$colFixes.Add($f.Name + ': ' + $m.Value)
     }
 }

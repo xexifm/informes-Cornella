@@ -116,8 +116,8 @@ function Invoke-PublicacioGit([string]$repo, [string]$missatge = $Script:PubMiss
     # amb correus, telefons o DNI no puja mai sol, encara que el nom quadri.
     $motius = @(foreach ($n in $nous) {
         $t = ''
-        try { $t = [System.IO.File]::ReadAllText((Join-Path $repo $n)) } catch { }
-        $m = Get-PubMotiuFitxer $n $t
+        try { $t = [System.IO.File]::ReadAllText((Join-Path $repo $n)) } catch { ($n + ": no s'ha pogut llegir"); continue }
+        $m = Get-PubMotiuFitxer $n $t (Get-PubTextGit $repo 'origin/main' $n).Text
         if ($m -ne '') { $m }
     })
     if ($motius.Count -gt 0) { return @{ Estat = 'no'; Detall = ('no es puja res: ' + ($motius -join '; ')) } }
@@ -142,6 +142,27 @@ function Invoke-PublicacioGit([string]$repo, [string]$missatge = $Script:PubMiss
     return @{ Estat = 'pendent'; Detall = ([string]$p.Err).Trim() }
 }
 
+# SI EL FILTRE HO ATURA, S'HA DE VEURE (desembre 2026): corre en un proces sense
+# finestra i nomes ho sabia el registre. Es deixa escrit i el menu ho ensenya un
+# cop (el rellotge). Una passada bona ho esborra.
+function _PubAvisFitxer { return [string](Join-Path $Script:SettingsDir 'publicacio-avis.txt') }
+function Set-PubAvis($r) {
+    $f = _PubAvisFitxer
+    try {
+        if ([string]$r.Estat -eq 'no' -and ([string]$r.Detall).StartsWith('no es puja res')) {
+            [System.IO.File]::WriteAllText($f, [string]$r.Detall, (New-Object System.Text.UTF8Encoding($false)))
+        } elseif (@('res', 'pujat') -contains [string]$r.Estat -and (Test-Path -LiteralPath $f)) { Remove-Item -LiteralPath $f -Force }
+    } catch { _PubLog ("L'avis no s'ha pogut desar: " + $_.Exception.Message) }
+}
+# El text pendent d'ensenyar, o ''. El treu del disc: surt una sola vegada.
+function Read-PubAvis {
+    $f = _PubAvisFitxer
+    if (-not (Test-Path -LiteralPath $f)) { return '' }
+    try { $t = [System.IO.File]::ReadAllText($f); Remove-Item -LiteralPath $f -Force -ErrorAction Stop } catch { return '' }
+    return ("Els canvis no s'han publicat al m" + [char]0x00F2 + "bil ni a la web: hi ha dades que no es poden fer p" + [char]0x00FA + "bliques.`n`n" + $t +
+            "`n`nTreu-les del cat" + [char]0x00E0 + "leg i es tornar" + [char]0x00E0 + " a provar en tancar l'editor.")
+}
+
 # LA PASSADA. $parts: 'tot' (el mapa de precintades + les dades dels catalegs)
 # o 'cataleg' (nomes les dades dels catalegs). Mai llanca.
 function Invoke-PublicacioPassada([string]$parts = 'tot') {
@@ -155,6 +176,7 @@ function Invoke-PublicacioPassada([string]$parts = 'tot') {
         $c = Invoke-ScriptAmagat (Join-Path 'mobil' 'ExportaDades.ps1') @('-Plantilles') 15
         if ($c -ne 0) { _PubLog ("Les dades dels catalegs per al mobil no s'han pogut refer (codi " + $c + ').') } else { [void]$fets.Add('dades dels catalegs') }
         $caixa.R = Invoke-PublicacioGit $RepoRoot
+        Set-PubAvis $caixa.R
         _PubLog (($fets -join ' + ') + ' -> ' + [string]$caixa.R.Estat + $(if ([string]$caixa.R.Detall) { ': ' + [string]$caixa.R.Detall } else { '' }))
     }
     if (-not $lliure) { _PubLog 'Ja se n''esta fent una, no es fa res.'; return @{ Estat = 'ocupat'; Detall = '' } }
@@ -165,3 +187,9 @@ function Invoke-PublicacioPassada([string]$parts = 'tot') {
 function Start-Publicacio([string]$parts = 'cataleg') {
     return ($null -ne (Start-ScriptSegonPla 'PublicacioAuto.ps1' @($parts)))
 }
+
+function Show-PubAvisSiCal {
+    $t = Read-PubAvis
+    if ($t -ne '') { [void][System.Windows.Forms.MessageBox]::Show($t, 'Publicar al mobil i a la web', 'OK', 'Warning') }
+}
+[void]$Script:RellotgeGanxos.Despres.Add({ Show-PubAvisSiCal })

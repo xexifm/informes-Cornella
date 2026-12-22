@@ -490,11 +490,11 @@ pendents de revisar (Configuració, Normativa, Revisió, Ruta).
     (`Format-AdrecaSencera`, etiquetes del Plànol: Bl., Esc., Pl., Pt.; camp
     `adt` al mapa). Columna que no hi sigui, buida. **Compte**: amb aquestes
     columnes hi ha molts «Raó soc. …» que no són el nom; `Get-ColumnaTitular` les
-    descarta (`$Script:ColNoEsTitular`, a `Ruta.ps1`) i, sense «Rao social» exacte, va
-    primer a la 10 (la d'`Activitats.ps1`).
+    descarta (`$Script:ColNoEsTitular`, a `Ruta.ps1`). Mai per posició: si no n'hi
+    ha cap que ho sigui, el titular queda buit.
   - **El titular** (l'usuari: *«vull veure el titular de l'activitat a l'eina
-    Coordenades»*): la «Raó social» de la fulla Estès (`Get-ColumnaTitular`, per
-    nom amb respatller a la columna 10, la que fa servir `Activitats.ps1`). Surt a
+    Coordenades»*): la «Raó social» de la fulla Estès (`Get-ColumnaTitular`, sempre
+    pel nom). Surt a
     la fitxa del punt, sota l'adreça a la llista, i el cercador el troba. **No va
     a l'Excel del repàs** (no li cal a qui importa) ni surt mai de l'ordinador:
     el mapa és a `local\geocodificacio\` i al Cadastre només hi va la refcat.
@@ -603,7 +603,7 @@ pendents de revisar (Configuració, Normativa, Revisió, Ruta).
   (sense embolcallar-ho en un altre `powershell`).
   Regla general: **una comanda de diagnòstic que s'ha d'escriure a mà amb
   cometes niuades no és una comanda de diagnòstic, és un `.bat` que falta.**
-- **`Find-HeaderColumn` ha passat de `Precintades.ps1` a `Ruta.ps1`**: és
+- **`Find-HeaderColumn` viu a `Excel.ps1`** (abans a `Precintades.ps1` i `Ruta.ps1`): és
   utillatge comú de `rutes/` i ara la fan servir dos fitxers. Tot va a dot-source
   al mateix àmbit, o sigui que Precintades la segueix veient.
 - La memòria cau dels portals viu a `local/geocodificacio/portals.json` (clau

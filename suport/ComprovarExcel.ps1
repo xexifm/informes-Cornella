@@ -90,7 +90,7 @@ function _ReadExcelCampInfoPerGia($latest = $null) {
             if ($colId -eq 0) { return @{ Ok = $false; Error = ("No s'ha trobat la columna 'ID Activitat' a la fulla Est" + [char]0x00E8 + "s.") } }
             # La data del control (Inf → GIA Comprovar mira que hi consti la de la
             # visita d'inspeccio de l'informe). 0 si la columna no hi es.
-            $colCtl = _FindColIndex $data $cols @('data control inicial') $null
+            $colCtl = Get-ColumnaEstes $headers 'CONTROL'
             # La de les QUEIXES: 'Inspeccio', EXACTA (n'hi ha d'altres que porten
             # la paraula). 0 si no hi es.
             $colIns = 0

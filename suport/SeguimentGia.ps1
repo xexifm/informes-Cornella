@@ -222,9 +222,9 @@ function _SgCampInfoCoincident($pairs, $fila, [string]$camp) {
 # fora una tercera part (a l'Excel del 17/11/2026, 49 de 71); l'usuari (novembre
 # 2026): "que apareguin tots". Un APARCAMENT (apartat 12.46) no hi surt: no es
 # annex II encara que el GIA el classifiqui aixi (l'usuari, desembre 2026: "els
-# aparcaments no han de sortir a ANNEX II"). La classificacio es llegeix de la SEGONA columna
-# 'Classificacio general annex' (DG) i ES MOSTRA la primera (CZ), com a la
-# plantilla; a les dades reals les dues son identiques.
+# aparcaments no han de sortir a ANNEX II"). Hi ha dues columnes 'Classificacio general
+# annex', identiques a les dades reals: ES MOSTRA la primera i el criteri mira
+# totes dues (_SgFilesPerFulla).
 function _SgAnnexCoincideix([string]$classificacio, [string]$apartat = '') {
     return ((_NormalitzaText $classificacio) -eq 'ii' -and -not (_EsAparcament $apartat))
 }
@@ -347,22 +347,15 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
     $esData = @{}
     foreach ($d in @($def.DataCols)) { $esData[(_NormalitzaText $d)] = $true }
 
-    # ANNEX II: la classificacio del CRITERI es la SEGONA columna amb aquest nom.
+    # ANNEX II: la classificacio del CRITERI (n'hi ha dues, amb el mateix nom).
     # LLICENCIES PROVISIONALS te les mateixes columnes i les mateixes marques.
-    $iClassCrit = 0
+    $iClass = @()
     $ambControls = ($def.Tipus -eq 'annex' -or $def.Tipus -eq 'llicprov')
     $iExp = _SgColIndex $headers ('N' + [char]0x00FA + 'm. expedient')
     if ($ambControls) {
         $nomClass = _NormalitzaText ('Classificaci' + [char]0x00F3 + ' general annex')
-        $vistes = 0
         $h = @($headers)
-        for ($i = 0; $i -lt $h.Count; $i++) {
-            if ((_NormalitzaText $h[$i]) -eq $nomClass) {
-                $vistes++
-                if ($vistes -eq 2) { $iClassCrit = $i + 1; break }
-            }
-        }
-        if ($iClassCrit -eq 0) { $iClassCrit = _SgColIndex $headers ('Classificaci' + [char]0x00F3 + ' general annex') }
+        $iClass = @(for ($i = 0; $i -lt $h.Count; $i++) { if ((_NormalitzaText $h[$i]) -eq $nomClass) { $i + 1 } })
         # Les columnes de les marques (la periodicitat no es mostra, pero cal).
         $nomIni = 'Data control inicial/verificaci' + [char]0x00F3
         $nomPer = 'Data control peri' + [char]0x00F2 + 'dic'
@@ -390,9 +383,16 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
     foreach ($fila in @($files)) {
         if ((& $cel $fila $iGia) -eq '') { continue }   # fila sense activitat
 
+        # Diuen el mateix; si mai no, val la que digui II (no "la segona").
+        $classCrit = ''
+        foreach ($ic in $iClass) {
+            $vc = & $cel $fila $ic
+            if ((_NormalitzaText $vc) -eq 'ii') { $classCrit = $vc; break }
+            if ($classCrit -eq '') { $classCrit = $vc }
+        }
         $ciPair = $null
         if ($def.Tipus -eq 'annex') {
-            if (-not (_SgAnnexCoincideix (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) { continue }
+            if (-not (_SgAnnexCoincideix $classCrit (& $cel $fila $iApart))) { continue }
         } elseif ($def.Tipus -eq 'llicprov') {
             if (-not (_SgLlicProvCoincideix (& $cel $fila $iExp))) { continue }
         } else {
@@ -419,7 +419,7 @@ function _SgFilesPerFulla($def, $headers, $files, $pairs, $marques = $null, [dat
             # Llicencia provisional que no es annex II, III ni recreativa, o un
             # APARCAMENT: nomes control inicial. El periodic i el proper no hi
             # pinten res (ni es marquen). A ANNEX II els aparcaments ni hi surten.
-            if ($def.Tipus -eq 'llicprov' -and -not (_SgAmbControlPeriodic (& $cel $fila $iClassCrit) (& $cel $fila $iApart))) {
+            if ($def.Tipus -eq 'llicprov' -and -not (_SgAmbControlPeriodic $classCrit (& $cel $fila $iApart))) {
                 $vPer = ''; $vPeriodicitat = ''; $vProper = ''
                 if ($oPer -ge 0) { $rec[$oPer + 1] = '' }
                 if ($oProper -ge 0) { $rec[$oProper + 1] = '' }
@@ -732,6 +732,7 @@ function _SgConstruirLlibre($seleccio) {
             # SENSE @(): _FindCampInfoPairs ja protegeix el seu retorn amb una coma
             # i un @() al voltant hi tornaria a posar la capa (vegeu _SgAplanaPairs).
             $pairs = _FindCampInfoPairs $headers
+            Assert-ColumnesExcel @{ 'ID Activitat' = (_SgColIndex $headers 'ID Activitat') }
             for ($r = 2; $r -le $nRows; $r++) {
                 $fila = New-Object object[] $nCols
                 for ($c = 1; $c -le $nCols; $c++) { $fila[$c - 1] = $data[$r, $c] }

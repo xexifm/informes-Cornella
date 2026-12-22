@@ -17,6 +17,8 @@ param([string]$Repo)
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Repo) { $Repo = Split-Path -Parent $here }
+# Per comparar amb els noms del GIA (la copia de l'Excel d'aquest PC).
+foreach ($f in @('Json.ps1', 'MemoriaCau.ps1', 'Excel.ps1')) { . (Join-Path $here $f) }
 . (Join-Path $here 'PublicacioFiltre.ps1')
 
 $r = Get-PubMotiusCommits $Repo

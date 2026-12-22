@@ -185,6 +185,11 @@ function Get-ActExtrHeader {
             [System.Windows.Forms.MessageBox]::Show("Has d'introduir un ID GIA.",'Falta ID GIA','OK','Warning') | Out-Null
             return
         }
+        # "1.200,5" es quedava en 12005 (nomes se'n treien les xifres).
+        if ($controls['AFORAMENT'].Text -match '[.,]') {
+            [System.Windows.Forms.MessageBox]::Show("L'aforament ha de ser un nombre enter, sense comes ni punts.",'Aforament','OK','Warning') | Out-Null
+            return
+        }
         $af = 0
         if (-not [int]::TryParse((($controls['AFORAMENT'].Text) -replace '[^\d]',''), [ref]$af) -or $af -le 0) {
             [System.Windows.Forms.MessageBox]::Show("Has d'introduir un aforament autoritzat (nombre).",'Falta aforament','OK','Warning') | Out-Null
@@ -350,6 +355,8 @@ function Edit-ActExtrDocumentacio {
         return $h
     }
     $script:_actExtrReadAnswers = $readAnswers
+    # Nomes xifres: amb una coma o un punt, "1.200,5" es llegia 12005.
+    $tbAf.add_KeyPress({ param($s, $e) if (-not [char]::IsDigit($e.KeyChar) -and -not [char]::IsControl($e.KeyChar)) { $e.Handled = $true } })
 
     # Refresca el panell de la dreta segons les respostes actuals.
     $refresh = {

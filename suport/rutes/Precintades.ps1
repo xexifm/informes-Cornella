@@ -60,7 +60,7 @@ $WebDadesDir = Join-Path $RepoRoot (Join-Path 'docs' 'dades')
 # FUNCIONS PURES (provables en mode headless, sense Office)
 # ============================================================================
 
-# (Find-HeaderColumn vivia aqui i ara es a Ruta.ps1, amb la resta d'utillatge
+# (Find-HeaderColumn vivia aqui i ara es a Excel.ps1, amb la resta d'utillatge
 # comu de la carpeta 'rutes': la fa servir tambe l'eina Coordenades. Ruta.ps1
 # ja es carrega mes amunt, aixi que segueix a l'abast des d'aqui.)
 
@@ -144,6 +144,8 @@ function Read-PrecintadesFromExcel($excelFile) {
         $colNum  = Find-HeaderColumn $headers 'Emp. Numero'
         $colAct  = Find-HeaderColumn $headers 'Activitat principal'
         $pairs   = _FindCampInfoPairs $headers
+        # Sense aixo sortiria un mapa buit (i es publicaria) sense cap avis.
+        Assert-ColumnesExcel ([ordered]@{ 'ID Activitat' = $colId; 'UTM X' = $colUtmX; 'UTM Y' = $colUtmY; 'Camp Info 1 - Nom' = @($pairs).Count })
 
         $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1)
 

@@ -477,9 +477,7 @@ function Read-CoordenadesFromExcel($excelFile) {
         $colRao = @{}
         foreach ($k in @('Tipus via', 'Carrer', 'Numero', 'Escala', 'Pis', 'Porta')) { $colRao[$k] = Find-HeaderColumn $headers ('Rao soc. ' + $k) }
 
-        if ($colUtmX -lt 1 -or $colUtmY -lt 1) {
-            throw "La fulla 'Estes' no te les columnes 'UTM X' i 'UTM Y'."
-        }
+        Assert-ColumnesExcel ([ordered]@{ 'ID Activitat' = $colId; 'UTM X' = $colUtmX; 'UTM Y' = $colUtmY })
 
         $get = $x.Cel   # el lector de cel·la ve amb el context (Excel.ps1)
 

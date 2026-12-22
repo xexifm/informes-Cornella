@@ -64,6 +64,7 @@ $Script:ExTipus = [ordered]@{
     cp_D112          = 'Decret 112/2010: la periodicitat del control periòdic no és 4 anys'
     correu           = "Correu electrònic: no n'hi ha cap o és incorrecte"
     telefon          = 'Telèfon o mòbil incorrecte'
+    aforament        = 'Aforament amb coma o decimals'
     documents        = "Contactes: l'Excel no quadra amb els documents"
 }
 
@@ -80,31 +81,32 @@ $Script:ExUtmZona = @{ XMin = 420500; XMax = 427500; YMin = 4575500; YMax = 4582
 function _ExColumnes($headers) {
     $h = @($headers)
     $c = Get-ColumnesContacte $h
+    $a = Get-ColumnesActivitat $h
     $col = @{
-        ID       = (_ColumnaAmbTermes $h @('id activitat') $null)
-        RAO      = (_ColumnaAmbTermes $h @('rao social') $null)
-        VIA      = (_ColumnaAmbTermes $h @('emp', 'tipus via') $null)
-        CARRER   = (_ColumnaAmbTermes $h @('emp', 'carrer') $null)
-        NUMERO   = (_ColumnaAmbTermes $h @('emp', 'numero') $null)
-        RC       = (_ColumnaAmbTermes $h @('ref', 'cadastral') $null)
-        UTMX     = (_ColumnaAmbTermes $h @('utm x') $null)
-        UTMY     = (_ColumnaAmbTermes $h @('utm y') $null)
-        ANNEX    = (_ColumnaAmbTermes $h @('classificacio general annex') $null)
-        APARTAT  = (_ColumnaAmbTermes $h @('classificacio general apartat') $null)
-        ACT      = (_ColumnaAmbTermes $h @('activitat principal') $null)
-        EXP      = (_ColumnaAmbTermes $h @('expedient') $null)
-        LLIC     = (_ColumnaAmbTermes $h @('data', 'llicencia') $null)
+        ID       = $a.ID
+        RAO      = $a.TITULAR
+        VIA      = $a.TIPUS_VIA
+        CARRER   = $a.CARRER
+        NUMERO   = $a.NUMERO
+        RC       = (_ColumnaPelNom $h 'Ref. cadastral' @('ref', 'cadastral'))
+        UTMX     = (_ColumnaPelNom $h 'UTM X' @('utm x'))
+        UTMY     = (_ColumnaPelNom $h 'UTM Y' @('utm y'))
+        ANNEX    = (Get-ColumnaEstes $h 'ANNEX')
+        APARTAT  = (Get-ColumnaEstes $h 'APARTAT')
+        ACT      = $a.ACTIVITAT
+        EXP      = (Get-ColumnaEstes $h 'EXP')
+        LLIC     = (Get-ColumnaEstes $h 'LLIC')
         # L'usuari (octubre 2026, amb un Excel d'errors fet a ma): "alguna de
         # les dues superficies" i la data de registre d'entrada. Hi ha dues
         # columnes "Superficie util": la primera, la del costat de l'edificada.
-        REGISTRE = (_ColumnaAmbTermes $h @('data registre entrada') $null)
-        SUP_EDIF = (_ColumnaAmbTermes $h @('superficie edificada') $null)
-        SUP_UTIL = (_ColumnaAmbTermes $h @('superficie util') $null)
-        PERIOD   = (_ColumnaAmbTermes $h @('periodicitat') $null)
-        PROPER   = (_ColumnaAmbTermes $h @('proper', 'previst') $null)
+        REGISTRE = (Get-ColumnaEstes $h 'REG_DATA')
+        SUP_EDIF = (_ColumnaPelNom $h 'Superficie edificada' @('superficie edificada'))
+        SUP_UTIL = (_ColumnaPelNom $h 'Superficie util' @('superficie util'))
+        PERIOD   = (Get-ColumnaEstes $h 'CP_ANYS')
+        PROPER   = (Get-ColumnaEstes $h 'CP_PROPER')
         # No es cap comprovacio: decideix a quin llistat del correu va una
         # activitat sense classificar (ExcelErrorsLlistats.ps1).
-        ESTAT    = (_ColumnaAmbTermes $h @('estat de legalitzacio') $null)
+        ESTAT    = (_ColumnaPelNom $h "Estat de legalitzacio de l'activitat" @('estat de legalitzacio'))
     }
     # NOMES PEL NOM (desembre 2026): hi havia l'ID a la 1 i la rao social a la
     # 10 de respatller, i amb columnes noves al davant haurien llegit la del
@@ -305,6 +307,14 @@ function Get-ExcelErrorsFila($f, $col) {
         if ($null -ne $e) { [void]$out.Add($e) }
     }
 
+    # L'AFORAMENT son persones: un numero enter i sense separadors (l'usuari,
+    # desembre 2026: "no hauria d'haver aforament amb comes"). '1.200,5' es pot
+    # llegir de dues maneres. '35.0' es com exporta el GIA un enter: be.
+    $af = & $v 'AFORAMENT'
+    if ($af -match '\d' -and ($af -replace '\.0+$', '') -match '\d\s*[.,]|[.,]\s*\d') {
+        [void]$out.Add((_ExErr 'aforament' 'Aforament (Recreatives)' $af ("ha de ser un n" + [char]0x00FA + "mero enter, sense comes ni punts")))
+    }
+
     # Els correus i els telefons (les regles del repas de contactes).
     if ((& $hi 'EMAIL') -or (& $hi 'REP_EMAIL')) {
         if ((& $v 'EMAIL') -eq '' -and (& $v 'REP_EMAIL') -eq '') {
@@ -444,6 +454,7 @@ function _ReadExcelErrors($latest = $null) {
             $data = $x.Data
             if ($null -eq $data) { return @{ Ok = $true; Files = @(); Col = (_ExColumnes @()); File = $latest.File.Name } }
             $col = _ExColumnes $x.Headers
+            Assert-ColumnesExcel @{ 'ID Activitat' = $col.ID }
             $get = $x.Cel
             $afor = Get-AforamentsLlibre $x.Llibre
             $files = New-Object System.Collections.ArrayList

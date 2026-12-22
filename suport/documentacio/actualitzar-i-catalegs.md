@@ -161,6 +161,24 @@ l'historial. Ara, abans de pujar res:
 - Hi ha una prova que tots els fitxers que ja hi ha al repositori passen: si
   no, la publicació quedaria aturada el primer dia.
 
+### Tota la informació sensible (desembre 2026)
+
+L'usuari: *«el filtre de publicació hauria de detectar tota la informació
+sensible»*. `PublicacioFiltre.ps1` té dues menes de regles:
+
+- **Segures** (`Get-PubDadesPersonals`): correus, telèfons, DNI/NIE, CIF, comptes,
+  targetes, Seguretat Social, matrícules, referències cadastrals i claus o
+  contrasenyes. No passen mai.
+- **Per indicis** (`Get-PubIndicis`): noms de persona, titulars, representants i
+  tècnics (es comparen amb la còpia de l'Excel d'aquest PC, `Get-PubConeguts`,
+  sense obrir-lo), adreces amb número, ID GIA i camps plens que es diuen
+  «titular», «nif»... **El que ja és públic a `origin/main` no torna a aturar.**
+
+Es mira el text tal com es llegeix (`_PubTextPla`): un telèfon partit en dos
+trossos de format també es veu. La plantilla `.docx` també es mira. Límits: un nom
+poc corrent que no surti al GIA, i les imatges. `precintades.json` porta l'ID,
+l'activitat i l'adreça a posta, i cap camp més.
+
 ## L'historial reescrit (`suport\historial.txt`, desembre 2026)
 Per treure dades personals de l'historial públic, el GitHub pot passar a tenir
 un historial **nou** (els mateixos fitxers, uns altres commits). Un

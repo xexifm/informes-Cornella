@@ -480,19 +480,19 @@ function Save-PvPrevistes($previstes, [string]$path = '') {
 # NUMERO } (0 = no hi es). PURA.
 function _PvColumnes($headers) {
     $h = @($headers)
+    $a = Get-ColumnesActivitat $h
     $insp = 0
     for ($i = 0; $i -lt $h.Count; $i++) { if ((_NormalitzaText ([string]$h[$i])).Trim() -eq 'inspeccio') { $insp = $i + 1; break } }
     $col = @{
-        ID        = (_ColumnaAmbTermes $h @('id activitat') $null)
-        ANNEX     = (_ColumnaAmbTermes $h @('classificacio general annex') $null)
-        CONTROL   = (_ColumnaAmbTermes $h @('data control inicial') $null)
+        ID        = $a.ID
+        ANNEX     = (Get-ColumnaEstes $h 'ANNEX')
+        CONTROL   = (Get-ColumnaEstes $h 'CONTROL')
         INSPECCIO = $insp
-        ACT       = (_ColumnaAmbTermes $h @('activitat principal') $null)
-        VIA       = (_ColumnaAmbTermes $h @('emp', 'tipus via') $null)
-        CARRER    = (_ColumnaAmbTermes $h @('emp', 'carrer') $null)
-        NUMERO    = (_ColumnaAmbTermes $h @('emp', 'numero') $null)
+        ACT       = $a.ACTIVITAT
+        VIA       = $a.TIPUS_VIA
+        CARRER    = $a.CARRER
+        NUMERO    = $a.NUMERO
     }
-    if ($col.ID -eq 0 -and $h.Count -ge 1) { $col.ID = 1 }
     return $col
 }
 
@@ -512,6 +512,7 @@ function _ReadPlaVerificacio($latest = $null) {
             $data = $x.Data
             if ($null -eq $data) { return @{ Ok = $true; Files = @(); Col = (_PvColumnes @()); File = $latest.File.Name } }
             $col = _PvColumnes $x.Headers
+            Assert-ColumnesExcel @{ 'ID Activitat' = $col.ID }
             $get = $x.Cel
             $files = New-Object System.Collections.ArrayList
             for ($ri = 2; $ri -le $x.Rows; $ri++) {

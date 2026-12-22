@@ -145,4 +145,8 @@ Assert (Test-ShouldUpdatePrecintades ([datetime]'2026-07-20') $dPub)         'ba
 Assert (Test-ShouldUpdatePrecintades ([datetime]'2026-07-16') ([datetime]::MinValue)) 'sense mapa previ -> actualitza'
 Assert (Test-ShouldUpdatePrecintades ([datetime]::MinValue) $dPub)           'sense data local fiable -> actualitza (per seguretat)'
 
+Write-Host "`n--- L'Excel, pel NOM de les columnes ---"
+. (Join-Path $PSScriptRoot 'columnes-barrejades.ps1')
+Test-ColumnesBarrejades 'Precintades' { param($f) Read-PrecintadesFromExcel $f } 'C MAJOR 5'
+
 exit (Write-TestSummary 'RESULTAT')

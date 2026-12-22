@@ -195,6 +195,12 @@ public static class CopiaExcel {
     if (File.Exists(path)) File.Delete(path);
     File.Move(tmp, path);
   }
+  // La clau (l'empremta de l'Excel) amb que es va desar, o null.
+  public static string Clau(string path) {
+    using (var fs = File.OpenRead(path))
+    using (var gz = new GZipStream(fs, CompressionMode.Decompress))
+    using (var r = new BinaryReader(gz, Encoding.UTF8)) { return r.ReadInt32() == Versio ? r.ReadString() : null; }
+  }
   // null si no es d'aquesta versio o d'aquesta clau.
   public static object[] Llegeix(string path, string clau) {
     using (var fs = File.OpenRead(path))
@@ -277,6 +283,19 @@ function Get-LlibreExcel($excelFile) {
         } catch { }
     }
     return $llibre
+}
+
+# Una fulla de l'ULTIMA COPIA que hi hagi d'un Excel de la base, sigui del dia que
+# sigui i sense obrir mai l'Excel, o $null. Per a qui nomes en vol els noms
+# (PublicacioFiltre.ps1); una eina ha de fer servir Read-FullaEstesa.
+function Get-UltimaCopiaFulla([string]$tipus, [string]$fulla) {
+    $dir = Split-Path -Parent (_MemoriaCauFitxer 'x.bin')
+    $f = @(Get-ChildItem -LiteralPath $dir -Filter ('llibre-*' + $tipus + '.bin') -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)
+    if ($f.Count -eq 0 -or -not (_CopiaExcelTipus)) { return $null }
+    $o = [CornellaApp.CopiaExcel]::Llegeix($f[0].FullName, [CornellaApp.CopiaExcel]::Clau($f[0].FullName))
+    if ($null -eq $o) { return $null }
+    $m = Get-FullaLlibre @{ Noms = [string[]]$o[0]; Fulles = [object[]]$o[1] } $fulla
+    return ,$m
 }
 
 # La matriu d'una fulla del llibre (pel nom, normalitzat), o $null. PURA.
@@ -627,6 +646,74 @@ function _ColumnaAmbTermes($headers, [string[]]$amb, [string[]]$sense) {
     return 0
 }
 
+# Cerca la columna (index 1-based) que te EXACTAMENT aquest nom de capcalera
+# (comparacio insensible a accents/majuscules/espais). 0 si no la troba.
+# $headers es un array 0-based de cadenes (l'index i correspon a la columna i+1).
+#
+# Buscar per NOM en lloc de per index es el que fa que els programes no es
+# trenquin quan el GIA afegeix una columna al mig. Viu aqui perque la fan
+# servir els dos processos (vivia a rutes/Ruta.ps1).
+#
+# Si no hi ha cap coincidencia EXACTA, es torna a buscar comparant nomes les
+# lletres i els numeros: l'Excel d'ESTABLIMENTS escriu 'Emp._Numero_' i
+# 'Emp. N<o> Local' (amb el signe d'ordinal), que normalitzats no son
+# 'emp. numero' ni 'emp. n local'. Primer l'exacta, perque una capcalera que
+# coincideix tal qual ha de guanyar sempre.
+function Find-HeaderColumn($headers, [string]$name) {
+    $target = _NormalitzaText $name
+    $arr = @($headers)
+    for ($i = 0; $i -lt $arr.Count; $i++) {
+        if ((_NormalitzaText $arr[$i]) -eq $target) { return $i + 1 }
+    }
+    $solt = $target -replace '[^a-z0-9]', ''
+    if ($solt -eq '') { return 0 }
+    for ($i = 0; $i -lt $arr.Count; $i++) {
+        if (((_NormalitzaText $arr[$i]) -replace '[^a-z0-9]', '') -eq $solt) { return $i + 1 }
+    }
+    return 0
+}
+
+# EL NOM EXACTE MANA; els termes, nomes si no hi es. Buscar "la primera que
+# conte..." depen de l'ORDRE de les columnes: a la fulla hi ha 'Data control
+# inicial/funcionament/verificaci...' i 'Data control inicial/verificacio', i
+# segons l'eina se'n llegia una o l'altra (l'usuari, desembre 2026: "res ha
+# d'agafar posicio de columnes, sino per nom de capcalera"). PURA.
+function _ColumnaPelNom($headers, [string]$nom, [string[]]$amb, [string[]]$sense = $null) {
+    $c = Find-HeaderColumn $headers $nom
+    if ($c -gt 0) { return $c }
+    return (_ColumnaAmbTermes $headers $amb $sense)
+}
+
+# Les altres columnes de la fulla Estes que fan servir unes quantes eines: el
+# nom de la capcalera (sense accents) i els termes. En UN sol lloc.
+$Script:ColumnesEstes = @{
+    EXP      = @{ Nom = 'Num. expedient';                    Amb = @('expedient') }
+    REG_NUM  = @{ Nom = 'Num. registre entrada';             Amb = @('registre', 'entrada'); Sense = @('data') }
+    REG_DATA = @{ Nom = 'Data registre entrada';             Amb = @('data', 'registre', 'entrada') }
+    ANNEX    = @{ Nom = 'Classificacio general annex';       Amb = @('classificacio', 'annex') }
+    APARTAT  = @{ Nom = 'Classificacio general Apartat';     Amb = @('classificacio', 'apartat') }
+    LLIC     = @{ Nom = 'Data llicencia/comunicacio';        Amb = @('data', 'llicencia') }
+    CONTROL  = @{ Nom = 'Data control inicial/verificacio';  Amb = @('data control inicial') }
+    CP_DATA  = @{ Nom = 'Data control periodic';             Amb = @('control', 'periodic') }
+    CP_ANYS  = @{ Nom = 'Periodicitat CP';                   Amb = @('periodicitat') }
+    CP_PROPER = @{ Nom = 'Proper CP previst';                Amb = @('proper', 'previst') }
+}
+function Get-ColumnaEstes($headers, [string]$clau) {
+    $d = $Script:ColumnesEstes[$clau]
+    if ($null -eq $d) { throw "Columna desconeguda: $clau" }
+    return (_ColumnaPelNom $headers $d.Nom $d.Amb $d['Sense'])
+}
+
+# Sense una columna imprescindible, l'eina s'atura i diu quina falta: ni una
+# altra columna al seu lloc ni un resultat buit que sembli bo. $cols: nom ->
+# index (0 = no hi es).
+function Assert-ColumnesExcel($cols) {
+    $falten = @(@($cols.Keys) | Where-Object { [int]$cols[$_] -le 0 } | ForEach-Object { "'" + $_ + "'" })
+    if ($falten.Count -gt 0) {
+        throw ("A la fulla Est" + [char]0x00E8 + "s no hi ha la columna " + ($falten -join ', ') + ". Comprova si el GIA li ha canviat el nom.")
+    }
+}
+
 # LES COLUMNES DE L'ACTIVITAT de la fulla Estes, SEMPRE PEL NOM de la capcalera
 # i mai pel numero (l'usuari, desembre 2026: "Lliga-ho tot sempre al nom de les
 # columnes, no al numero"). L'exportacio del 02/12/2026 hi va afegir tres
@@ -642,15 +729,15 @@ $Script:ColumnesActivitatNoms = [ordered]@{
 }
 function Get-ColumnesActivitat($headers) {
     return [ordered]@{
-        ID        = (_ColumnaAmbTermes $headers @('id activitat') $null)
-        TITULAR   = (_ColumnaAmbTermes $headers @('rao social') $null)
-        TIPUS_VIA = (_ColumnaAmbTermes $headers @('emp', 'tipus via') $null)
-        CARRER    = (_ColumnaAmbTermes $headers @('emp', 'carrer') $null)
-        NUMERO    = (_ColumnaAmbTermes $headers @('emp', 'numero') $null)
-        LLETRA    = (_ColumnaAmbTermes $headers @('emp', 'lletra') $null)
-        PIS       = (_ColumnaAmbTermes $headers @('emp', 'pis') $null)
-        PORTA     = (_ColumnaAmbTermes $headers @('emp', 'porta') $null)
-        ACTIVITAT = (_ColumnaAmbTermes $headers @('activitat principal') $null)
+        ID        = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.ID @('id activitat'))
+        TITULAR   = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.TITULAR @('rao social'))
+        TIPUS_VIA = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.TIPUS_VIA @('emp', 'tipus via'))
+        CARRER    = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.CARRER @('emp', 'carrer'))
+        NUMERO    = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.NUMERO @('emp', 'numero'))
+        LLETRA    = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.LLETRA @('emp', 'lletra'))
+        PIS       = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.PIS @('emp', 'pis'))
+        PORTA     = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.PORTA @('emp', 'porta'))
+        ACTIVITAT = (_ColumnaPelNom $headers $Script:ColumnesActivitatNoms.ACTIVITAT @('activitat principal'))
     }
 }
 
@@ -661,18 +748,18 @@ function Get-ColumnesActivitat($headers) {
 # PEL NOM: el mobil i el correu tenien un index historic (23 i 25) de
 # respatller, i amb una columna nova al davant haurien llegit la del costat. PURA.
 function Get-ColumnesContacte($headers) {
-    $mail = _ColumnaAmbTermes $headers @('rao soc', 'mail') $null
-    $mob = _ColumnaAmbTermes $headers @('rao soc', 'mobil') $null
+    $mail = _ColumnaPelNom $headers 'Rao soc. E-mail' @('rao soc', 'mail')
+    $mob = _ColumnaPelNom $headers 'Rao soc. Mobil' @('rao soc', 'mobil')
     $c = @{
-        NIF         = (_ColumnaAmbTermes $headers @('rao soc', 'nif') $null)
-        TELEFON     = (_ColumnaAmbTermes $headers @('rao soc', 'telefon') @('mobil'))
+        NIF         = (_ColumnaPelNom $headers 'Rao soc. NIF' @('rao soc', 'nif'))
+        TELEFON     = (_ColumnaPelNom $headers 'Rao soc. Telefon' @('rao soc', 'telefon') @('mobil'))
         MOBIL       = $mob
         EMAIL       = $mail
-        REP_NOM     = (_ColumnaAmbTermes $headers @('representant legal') @('nif', 'mobil', 'telefon', 'mail'))
-        REP_NIF     = (_ColumnaAmbTermes $headers @('rep', 'leg', 'nif') $null)
-        REP_TELEFON = (_ColumnaAmbTermes $headers @('rep', 'leg', 'telefon') @('mobil'))
-        REP_MOBIL   = (_ColumnaAmbTermes $headers @('rep', 'leg', 'mobil') $null)
-        REP_EMAIL   = (_ColumnaAmbTermes $headers @('rep', 'leg', 'mail') $null)
+        REP_NOM     = (_ColumnaPelNom $headers 'Representant legal' @('representant legal') @('nif', 'mobil', 'telefon', 'mail'))
+        REP_NIF     = (_ColumnaPelNom $headers 'Rep. Leg. NIF' @('rep', 'leg', 'nif'))
+        REP_TELEFON = (_ColumnaPelNom $headers 'Rep. Leg. Telefon' @('rep', 'leg', 'telefon') @('mobil'))
+        REP_MOBIL   = (_ColumnaPelNom $headers 'Rep. Leg. Mobil' @('rep', 'leg', 'mobil'))
+        REP_EMAIL   = (_ColumnaPelNom $headers 'Rep. Leg. E-mail' @('rep', 'leg', 'mail'))
     }
     # Si el GIA les anomena sense "Rao soc.", la primera que no sigui del
     # representant ni de l'emplacament.

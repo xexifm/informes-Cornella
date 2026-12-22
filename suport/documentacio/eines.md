@@ -2763,6 +2763,14 @@ L'usuari, amb l'Excel del 17/11/2026 i els tres Excels d'errors del 18/11:
   el favorable, l'estat es torna a calcular). Fitxers d'or:
   `emit-actextr-no.txt` i `emit-vista-act-extr-no.txt`.
 
+## Excel Errors: l'aforament amb comes (desembre 2026)
+
+L'usuari: *«no hauria d'haver aforament amb comes, posa-ho com a error»*. Tipus
+`aforament`: l'aforament de la pestanya Recreatives ha de ser un número enter,
+sense coma, decimals ni punt de milers («1.200,5», «1.200»). «35.0» és com el GIA
+exporta un enter i és bo. A les pantalles d'Activitats extraordinàries tampoc no es
+pot escriure amb coma o punt (abans «1.200,5» es llegia 12005).
+
 ## Excel Errors: exportar un Excel o els tres (novembre 2026)
 
 L'usuari: «a "Exportar a Excel" vull que em deixi triar entre un sol Excel i els

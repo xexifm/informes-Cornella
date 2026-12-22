@@ -39,7 +39,7 @@ AssertEq (Format-EmpAddress 'AV' 'BAIX LLOBREGAT' 'S/N' '   ') 'AV BAIX LLOBREGA
 AssertEq (Format-EmpAddress 'C' 'QUINTANA I MILLAS' '7' '9')   'C QUINTANA I MILLAS 7 9' 'totes les parts'
 AssertEq (Format-EmpAddress '   ' '   ' '   ' '   ')           ''                       'tot buit -> cadena buida'
 
-Write-Host "`n--- Find-HeaderColumn (viu aqui: la comparteixen Precintades i Coordenades) ---"
+Write-Host "`n--- Find-HeaderColumn (viu a Excel.ps1: la comparteixen Precintades i Coordenades) ---"
 # La capcalera accentuada es construeix amb codi de caracter (U+00FA = 'u' amb
 # accent) per NO dependre de la codificacio del fitxer. Aixi es comprova de
 # veritat que un nom escrit en ASCII encaixa amb la capcalera real de l'Excel.
@@ -185,5 +185,9 @@ Assert ($htmlA.Contains("AV BAIX LLOBREGAT S/N<div class='act'>BAR &amp; RESTAUR
 Assert ($htmlA -match '\.act \{ font-size: 11px; color: #777;') 'l activitat, mes petita i en gris'
 Assert (-not $htmlA.Contains("MILLAS 7 9<div class='act'>")) 'sense activitat, res sota l adreca'
 Assert ($htmlA.Contains('"activitat":"BAR \u0026 RESTAURANT"') -or $htmlA.Contains('"activitat":"BAR & RESTAURANT"')) 'i va al JSON del mapa (la fitxa del punt)'
+
+Write-Host "`n--- L'Excel, pel NOM de les columnes ---"
+. (Join-Path $PSScriptRoot 'columnes-barrejades.ps1')
+Test-ColumnesBarrejades 'Rutes' { param($f) Read-ActivitatsForRoute $f } 'Numero=5;TipusVia=C;UtmX=424456'
 
 exit (Write-TestSummary 'RESULTAT')
