@@ -23,6 +23,7 @@ hipotesis ja descartades- viuen ara a part:
 | `Actualitzar.bat`, `Instalar.bat`, `SincronitzaCatalegs.ps1`, `ComprovaActualitzacio.ps1` (que els catàlegs de l'usuari no es perdin mai) | **`suport/documentacio/actualitzar-i-catalegs.md`** |
 | `MemoriaCau.ps1`, `Get-LlibreExcel` / `Read-FullaEstesa` (`Excel.ps1`), qualsevol resultat desat (`Get-ExcelErrorsResultat`, `Get-CxResultat`, `Get-ControlsPeriodicsResultat`, `Get-PvResultat`, la base d'activitats per ID GIA): que les eines no tornin a obrir l'Excel ni a calcular el que no ha canviat | **`suport/documentacio/memoria-cau.md`** |
 | Revisar i simplificar l'arquitectura (quan el programa hagi crescut) | **`suport/documentacio/revisio-arquitectura.md`** (prompt per enganxar) |
+| Fer una auditoria del programa (buscar defectes, no simplificar) | **`suport/documentacio/auditoria.md`** (prompt per enganxar) |
 | Millorar l'eina «Coordenades» (fiabilitat, no perdre el repàs, repàs més ràpid) | **`suport/documentacio/millorar-coordenades.md`** (prompt per enganxar) |
 
 **No hi son per estalviar espai, hi son perque es llegeixin.** Si toques un
