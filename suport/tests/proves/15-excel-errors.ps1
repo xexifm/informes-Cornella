@@ -319,6 +319,13 @@ try {
     $llG = New-ExcelErrorsLlistats $llErr @('cadastre', 'utm') @() $llDir (New-Object datetime(2026, 10, 15))
     Assert ([bool]$llG.Ok) ('Llistats: es fan (' + [string]$llG.Error + ')')
     AssertEq (@($llG.Fitxers) | ForEach-Object { Split-Path -Leaf $_ }) '2026-10-15_ExcelErrors_Innocues.xlsx 2026-10-15_ExcelErrors_Bars_i_Restaurants.xlsx 2026-10-15_ExcelErrors_Annexos_II_i_III.xlsx' 'Llistats: els tres Excels, en ordre'
+    # SENSE ERRORS, SENSE EXCEL (desembre 2026).
+    $llU = New-ExcelErrorsLlistats @($llErr | Where-Object { (_ExLlistatDe $_.Annex $_.Apartat $_.Estat $_.Aforament) -eq 'bars' }) @('cadastre', 'utm') @() $llDir (New-Object datetime(2026, 10, 16))
+    AssertEq ((@($llU.Fitxers) | ForEach-Object { Split-Path -Leaf $_ }) -join ' ') '2026-10-16_ExcelErrors_Bars_i_Restaurants.xlsx' 'Llistats: un llistat sense errors no es fa'
+    AssertEq "$(@($llU.Resum.Keys).Count)|$($llU.Resum['Annexos II i III'])" '3|0 errors (0 activitats)' 'Llistats: ...pero al resum hi es'
+    $llZ = New-ExcelErrorsLlistats @() @('cadastre', 'utm') @() $llDir (New-Object datetime(2026, 10, 17))
+    $llE = Send-ExcelErrorsCorreu $llZ $true
+    AssertEq "$($llZ.Ok)|$(@($llZ.Fitxers).Count)|$($llE.Ok)|$($llE.Text -like '*cap correu*')" 'True|0|True|True' 'Llistats: tots buits, cap correu i no es una fallada'
     AssertEq ((@($llG.Resum.Keys)) -join '|') (('Inn' + [char]0x00F2 + 'cues') + '|Bars i Restaurants|Annexos II i III') 'Llistats: el resum, per llistat'
     $llZip = [System.IO.Compression.ZipFile]::OpenRead(@($llG.Fitxers)[1])
     try { $llSr = New-Object System.IO.StreamReader($llZip.GetEntry('xl/worksheets/sheet1.xml').Open()); $llXml = $llSr.ReadToEnd(); $llSr.Dispose() } finally { $llZip.Dispose() }

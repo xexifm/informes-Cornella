@@ -3,7 +3,7 @@
 # Es DOT-SOURCE des de run-tests.ps1: mateix ambit, mateixes variables i el
 # mateix comptador d'asserts. No s'executa sol.
 
-Write-Host "`n--- SeguimentGia.ps1: els sis llistats del GIA (funcions pures) ---"
+Write-Host "`n--- SeguimentGia.ps1: els set llistats del GIA (funcions pures) ---"
 # Taula d'exemple amb la MATEIXA forma que la fulla Estes de la base de dades:
 # capceleres amb 'Classificacio general annex' REPETIDA (a la base hi surt dues
 # vegades: la 1a es la que es MOSTRA, la 2a la que fa de CRITERI a ANNEX II) i
@@ -51,17 +51,18 @@ $sgFiles = @(
   @('103','E-5','TITULAR C','604','','','BAR C','C','LLUNA','9','II','2.2','','','COM','II','','','','','')
 )
 $sgDefs = @(_SgFullesDef)
-AssertEq $sgDefs.Count 6 '_SgFullesDef: 6 pestanyes'
+AssertEq $sgDefs.Count 7 '_SgFullesDef: 7 pestanyes'
 
 # --- Tria de pestanyes (les caselles de la finestra) ---------------------------
 # La llista de caselles i el que construeix el llibre surten de la MATEIXA font,
 # _SgOpcionsExport, per no poder-se desincronitzar.
 $sgOps = @(_SgOpcionsExport)
-AssertEq $sgOps.Count 7 '_SgOpcionsExport: la copia de la base + els 6 llistats'
+AssertEq $sgOps.Count 8 '_SgOpcionsExport: la copia de la base + els 7 llistats'
 AssertEq $sgOps[0] (_SgNomEstes) '_SgOpcionsExport: la copia de la base va primer'
 AssertEq $sgOps[1] 'PRECINTES'   '_SgOpcionsExport: despres els llistats, en ordre'
 AssertEq $sgOps[5] 'ANNEX II'    '_SgOpcionsExport: despres ANNEX II'
-AssertEq $sgOps[6] ('LLIC' + [char]0x00C8 + 'NCIES PROVISIONALS') '_SgOpcionsExport: l ultim es LLICENCIES PROVISIONALS'
+AssertEq $sgOps[6] ('LLIC' + [char]0x00C8 + 'NCIES PROVISIONALS') '_SgOpcionsExport: despres LLICENCIES PROVISIONALS'
+AssertEq $sgOps[7] ('CONTROLS PERI' + [char]0x00D2 + 'DICS RC112') '_SgOpcionsExport: l ultim, els controls del RC112'
 Assert (_SgSeleccioTeEstes @((_SgNomEstes), 'PRECINTES')) '_SgSeleccioTeEstes: la troba'
 Assert (_SgSeleccioTeEstes @('estes'))                    '_SgSeleccioTeEstes: sense accents i en minuscules tambe'
 Assert (-not (_SgSeleccioTeEstes @('PRECINTES')))         '_SgSeleccioTeEstes: si no hi es, no'
@@ -72,7 +73,7 @@ AssertEq @(_SgFullesTriades @('ANNEX II', 'PRECINTES'))[0].Nom 'PRECINTES' '_SgF
 AssertEq @(_SgFullesTriades @((_SgNomEstes))).Count 0 '_SgFullesTriades: la copia de la base no es cap llistat'
 AssertEq @(_SgFullesTriades @()).Count 0              '_SgFullesTriades: res triat -> cap llistat'
 AssertEq @(_SgFullesTriades $null).Count 0            '_SgFullesTriades: $null -> cap llistat'
-AssertEq @(_SgFullesTriades $sgOps).Count 6           '_SgFullesTriades: totes marcades -> els 6 llistats'
+AssertEq @(_SgFullesTriades $sgOps).Count 7           '_SgFullesTriades: totes marcades -> els 7 llistats'
 AssertEq @(_SgFullesTriades @('PRECINTES')).Count 1   '_SgFullesTriades: una sola tria no es desenrotlla'
 AssertEq ($sgDefs[0].Nom) 'PRECINTES' '_SgFullesDef: la primera es PRECINTES'
 $sgPre = @(_SgFilesPerFulla $sgDefs[0] $sgH $sgFiles $sgPairs)
@@ -155,7 +156,7 @@ AssertEq "$([bool](_SgAnnexCoincideix 'II' '12.46'))|$([bool](_SgAnnexCoincideix
 AssertEq "$([bool](_SgAmbControlPeriodic 'II' '12.46'))|$([bool](_SgAmbControlPeriodic 'III' '12,46'))|$([bool](_SgAmbControlPeriodic 'II' '12.25'))" 'False|False|True' '_SgAmbControlPeriodic: un aparcament mai'
 $clAp = _ControlPeriodicClassify 'II' '12.46'; $clNo = _ControlPeriodicClassify 'III' '112.46'
 AssertEq "$($clAp.Qualifies)|$($clAp.Aparcament)|$($clAp.IsII)|$($clNo.Qualifies)|$($clNo.Aparcament)" 'False|True|True|True|False' 'Controls periodics: un aparcament no en passa (112.46 si)'
-$sgSrc = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'SeguimentGia.ps1'))
+$sgSrc = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'SeguimentGiaFiles.ps1')) + [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'SeguimentGia.ps1'))
 # LLICENCIES PROVISIONALS: "LLIC PROV" davant de l'expedient; les columnes
 # d'ANNEX II; control inicial sempre i el periodic nomes als annexos II i III
 # i a les recreatives.
@@ -199,7 +200,7 @@ AssertEq ($sgLpF[1][15]) '' 'LLICENCIES PROVISIONALS annex I: sense control peri
 AssertEq ($sgLpF[1][16]) '' 'LLICENCIES PROVISIONALS annex I: sense proper CP'
 AssertEq ($sgLpF[1][14]) 'PENDENT' 'LLICENCIES PROVISIONALS annex I: el control inicial sempre (PENDENT si falta)'
 AssertEq ((@($sgMq3) | ForEach-Object { [string]$_.Fila + ':' + [string]$_.Col }) -join ' ') '1:17 2:15' 'LLICENCIES PROVISIONALS: l''annex II es marca com a ANNEX II (nomes el proper vencut, una sola cel.la); l''annex I nomes el control inicial'
-Assert ($sgSrc.Contains('$rows = @(_SgFilesPerFulla $def $headers $files $pairs $marques $ara)') -and $sgSrc.Contains('$cm.Font.Color = 255') -and $sgSrc.Contains('$cm.Font.Bold = $true')) 'ANNEX II: les marques es pinten en vermell i negreta al llibre'
+Assert ($sgSrc.Contains('$rows = @(_SgFilesPerFulla $def $headers $files $pairs $marques $ara $aforaments)') -and $sgSrc.Contains('$cm.Font.Color = 255') -and $sgSrc.Contains('$cm.Font.Bold = $true')) 'ANNEX II: les marques es pinten en vermell i negreta al llibre'
 # Titols i nom del fitxer
 $sgData = Get-Date '2026-07-30'
 AssertEq (_SgTitolFulla $sgDefs[0] $sgData) 'ACTIVITAT PRECINTADA? 30/07/2026' '_SgTitolFulla: titol + data de la fila 1'
