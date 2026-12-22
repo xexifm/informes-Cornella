@@ -3046,5 +3046,7 @@ Windows de la feina prohibeix governar l'Edge (directiva
   (`_SgColorsCapcalera`), no estan escrits enlloc.
 - `SeguimentGia.ps1` era al sostre de línies: el que és pur és a
   `SeguimentGiaFiles.ps1`.
+- **Un text de correu en blanc és vàlid** a Seguiment, Excel Errors i Salut
+  (`_TextosDesats`); als que van als titulars, l'editor no el desa i ho diu.
 - **Excel Errors**: un llistat sense errors no es fa; amb tots tres buits no
   s'envia cap correu i **no** compta com a fallada.

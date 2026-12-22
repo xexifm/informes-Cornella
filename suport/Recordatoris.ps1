@@ -794,7 +794,7 @@ function Invoke-RecordatorisTextos([string]$clau) {
     $estat = _RecLlegeix
     $cfg = $estat.campanyes[$clau]
 
-    return (Show-EditorAssumpteCos `
+    return (Show-EditorAssumpteCos -TextObligatori `
         -TextFinestra ('Text del recordatori - ' + $camp.Nom) `
         -Titol ('Recordatoris - ' + $camp.Nom) `
         -Subtitol ('Text que rebr' + [char]0x00E0 + ' el titular') `

@@ -221,7 +221,7 @@ function _SaveEmailTextos($obj) {
 function Invoke-EmailTextos {
     $textos = _LoadEmailTextos
 
-    [void](Show-EditorAssumpteCos `
+    [void](Show-EditorAssumpteCos -TextObligatori `
         -TextFinestra 'Textos del correu (mobil)' `
         -Titol 'Textos del correu' `
         -Subtitol ('El que envia l''app m' + [char]0x00F2 + 'bil al titular ' + [char]0x00B7 + ' es publica sol en desar') `

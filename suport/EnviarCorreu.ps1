@@ -86,6 +86,20 @@ function _CosAHtml([string]$cos) {
     return $sb.ToString()
 }
 
+# L'assumpte i el cos DESATS d'un correu, damunt dels per defecte. UN TEXT EN BLANC
+# ES UN TEXT (l'usuari, desembre 2026: volia enviar el Seguiment i l'Excel Errors
+# nomes amb l'adjunt; es desava, pero en llegir-lo tornava a sortir l'original).
+# El per defecte, nomes si la clau no hi es.
+function _TextosDesats($defecte, [string]$path) {
+    $o = Read-JsonFile $path
+    if ($null -ne $o) {
+        foreach ($k in @($defecte.Keys)) {
+            if ($o.PSObject.Properties[$k] -and $null -ne $o.$k) { $defecte[$k] = [string]$o.$k }
+        }
+    }
+    return ,$defecte
+}
+
 # Substitueix les variables {X} d'un text. El MAPA el posa cada crider: les
 # claus i d'on surten els valors son diferents de debo a cada eina (una fila de
 # controls periodics, una de recordatoris, la capcalera d'un informe) i no s'han

@@ -642,14 +642,7 @@ function _SgCorreuAjuda {
 
 # El desat, damunt dels valors per defecte (com el de Controls periodics).
 function _LoadSgCorreu {
-    $d = _SgCorreuDefecte
-    $o = Read-JsonFile (_SgCorreuPath)
-    if ($null -ne $o) {
-        foreach ($k in @($d.Keys)) {
-            if ($o.PSObject.Properties[$k] -and -not [string]::IsNullOrEmpty([string]$o.$k)) { $d[$k] = [string]$o.$k }
-        }
-    }
-    return ,$d
+    return ,(_TextosDesats (_SgCorreuDefecte) (_SgCorreuPath))
 }
 
 function _SaveSgCorreu($obj) { Write-JsonFile (_SgCorreuPath) $obj 5 }

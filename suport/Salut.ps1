@@ -39,10 +39,7 @@ function _SalutCorreuDefecte {
     return [ordered]@{ assumpte = ('Activitats de Salut ' + [char]0x00B7 + ' {DATA}'); cos = $cos }
 }
 function _LoadSalutCorreu {
-    $d = _SalutCorreuDefecte
-    $o = Read-JsonFile (_SalutCorreuPath)
-    if ($null -ne $o) { foreach ($k in @($d.Keys)) { if ($o.PSObject.Properties[$k] -and -not [string]::IsNullOrEmpty([string]$o.$k)) { $d[$k] = [string]$o.$k } } }
-    return ,$d
+    return ,(_TextosDesats (_SalutCorreuDefecte) (_SalutCorreuPath))
 }
 # PURA. Sense res per comparar, {DESDE} no pot quedar buit a mitja frase.
 function _SalutFillPh([string]$text, $res, [datetime]$data) {

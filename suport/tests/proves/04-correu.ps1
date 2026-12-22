@@ -1704,3 +1704,21 @@ AssertEq "$($mbC.Dest)|$($mbC.Cco)" 'True|True' '_CorreuMobilCanvis: a qui va i 
 $cmPantS = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'CorreuEinesPantalla.ps1'))
 Assert ($cmPantS.Contains("if (`$k -eq 'mobil') {") -and $cmPantS.Contains('_CorreuFilaAppMobil $form $y')) 'finestra del correu: l''app del mobil es una fila mes, just sota d''Enviar correu'
 Assert ($cmPantS.Contains('Set-CorreuRemitent $rem')) 'finestra del correu: hi ha el remitent (Des de)'
+
+Write-Host "`n--- El text d'un correu es pot deixar EN BLANC (els que porten adjunt) ---"
+$blLad = $env:LOCALAPPDATA
+$env:LOCALAPPDATA = Join-Path ([System.IO.Path]::GetTempPath()) ('blanc-' + [guid]::NewGuid().ToString('N'))
+try {
+    foreach ($bl in @(@('_LoadSgCorreu', '_SgCorreuPath'), @('_LoadExCorreu', '_ExCorreuPath'), @('_LoadSalutCorreu', '_SalutCorreuPath'))) {
+        $blD = [string](& $bl[0])['cos']
+        [void][System.IO.Directory]::CreateDirectory((Split-Path -Parent (& $bl[1])))
+        Write-JsonFile (& $bl[1]) ([ordered]@{ assumpte = 'A'; cos = '' }) 5
+        $blT = & $bl[0]
+        Assert ($blD -ne '' -and [string]$blT['assumpte'] -eq 'A' -and [string]$blT['cos'] -eq '') ($bl[0] + ': un cos en blanc desat es queda en blanc')
+        Write-JsonFile (& $bl[1]) ([ordered]@{ assumpte = 'A' }) 5
+        AssertEq ([string](& $bl[0])['cos']) $blD ($bl[0] + ': sense la clau, el text per defecte')
+    }
+} finally { Remove-Item -LiteralPath $env:LOCALAPPDATA -Recurse -Force -ErrorAction SilentlyContinue; $env:LOCALAPPDATA = $blLad }
+foreach ($f in @('ControlsCpEmail.ps1', 'Recordatoris.ps1', 'EmailTextos.ps1')) {
+    Assert ([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) $f)).Contains('Show-EditorAssumpteCos -TextObligatori')) ($f + ': als titulars, no es desa en blanc i ho diu')
+}

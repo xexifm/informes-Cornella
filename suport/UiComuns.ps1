@@ -811,7 +811,10 @@ function Show-EditorAssumpteCos {
         [string]$Cos,
         [string]$EtiquetaRestaurar = '',
         [scriptblock]$Restaurar = $null,
-        [scriptblock]$Desa
+        [scriptblock]$Desa,
+        # Els correus als TITULARS: sense text no diuen res i no porten cap adjunt.
+        # Es diu, en lloc de desar-ho i tornar a posar l'original en silenci.
+        [switch]$TextObligatori
     )
 
     # Hashtable i no una variable solta: les closures dels handlers copien els
@@ -893,6 +896,10 @@ function Show-EditorAssumpteCos {
         $valors = [ordered]@{
             assumpte = [string]$tbA.Text
             cos      = ([string]$tbC.Text -replace "`r`n", "`n")
+        }
+        if ($TextObligatori -and ([string]::IsNullOrWhiteSpace($valors['assumpte']) -or [string]::IsNullOrWhiteSpace($valors['cos']))) {
+            [System.Windows.Forms.MessageBox]::Show(("Aquest correu va als titulars i no pot anar sense assumpte o sense text. No s'ha desat."), $TextFinestra, 'OK', 'Warning') | Out-Null
+            return
         }
         if (& $Desa $valors) { $estat.Desat = $true }
     }.GetNewClosure())

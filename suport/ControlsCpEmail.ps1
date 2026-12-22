@@ -316,7 +316,7 @@ function Invoke-ControlsCpEmailDrafts($rows) {
 function Invoke-ControlsCpEmailTextos {
     $textos = _LoadControlsCpEmail
 
-    [void](Show-EditorAssumpteCos `
+    [void](Show-EditorAssumpteCos -TextObligatori `
         -TextFinestra 'Text del correu (controls periodics)' `
         -Titol 'Text del correu' `
         -Subtitol ('Av' + [char]0x00ED + 's de control peri' + [char]0x00F2 + 'dic ' + [char]0x00B7 + ' es desa en aquest ordinador') `

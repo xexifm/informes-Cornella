@@ -231,14 +231,7 @@ function _ExCorreuAjuda {
 }
 
 function _LoadExCorreu {
-    $d = _ExCorreuDefecte
-    $o = Read-JsonFile (_ExCorreuPath)
-    if ($null -ne $o) {
-        foreach ($k in @($d.Keys)) {
-            if ($o.PSObject.Properties[$k] -and -not [string]::IsNullOrEmpty([string]$o.$k)) { $d[$k] = [string]$o.$k }
-        }
-    }
-    return ,$d
+    return ,(_TextosDesats (_ExCorreuDefecte) (_ExCorreuPath))
 }
 
 function _SaveExCorreu($obj) { Write-JsonFile (_ExCorreuPath) $obj 5 }
