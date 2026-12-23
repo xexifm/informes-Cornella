@@ -117,7 +117,7 @@ function Remove-GiaAcces { try { $p = _GiaAccesPath; if (Test-Path -LiteralPath 
 #   auto_el      l'ultima passada AUTOMATICA comencada
 #   ok_el        l'ultima baixada BONA (manual o automatica)
 #   mode         'auto' | 'manual': qui va fer l'ultima bona
-#   error, error_tipus ('credencials' | 'web' | 'pagina' | 'navegador' | 'disc'), error_el
+#   error, error_tipus ('credencials' | 'bloquejat' | 'web' | 'pagina' | 'navegador' | 'disc'), error_el
 #   fallades     les seguides (es posa a 0 quan va be)
 #   fase         el que fa ara ('' si no fa res): la finestra ho ensenya
 #   avisat       l'error_el del que ja s'ha avisat (no es repeteix)
@@ -126,6 +126,8 @@ $Script:GiaEstatPlantilla = [ordered]@{ auto = $false; auto_el = ''; ok_el = '';
 function _GiaEstatPath {
     try { return [string](Join-Path $LocalActivitatsDir 'gia-baixada.json') } catch { return '' }
 }
+# La foto de l'ultima pagina que ha fallat (boto "Que veu el programa").
+function Get-GiaCapturaPath { return [string](Join-Path $LocalActivitatsDir 'gia-baixada-error.png') }
 function Get-GiaBaixadaEstat { return (Read-EstatAuto (_GiaEstatPath) $Script:GiaEstatPlantilla) }
 function _GiaDesaEstat($canvis) { return (Save-EstatAuto (_GiaEstatPath) $canvis $Script:GiaEstatPlantilla) }
 function _GiaLog([string]$msg) { Write-AutoLog 'gia-baixada-log.txt' $msg }
@@ -139,6 +141,9 @@ function _GiaLog([string]$msg) { Write-AutoLog 'gia-baixada-log.txt' $msg }
 function Test-GiaBaixadaToca($est, [datetime]$ara, $settings = $null) {
     if (-not [bool]$est['auto']) { return $false }
     if ([string]$est['error_tipus'] -eq 'credencials') { return $false }
+    # Bloquejada pel tallafoc: no s'hi insisteix cada hora (encara el faria
+    # desconfiar mes). Un sol intent a cada venciment, per si ja ho han obert.
+    if ([string]$est['error_tipus'] -eq 'bloquejat') { return [bool](Test-ProgramacioToca 'giabase' $ara $est['error_el'] $settings) }
     if (-not (Test-ProgramacioToca 'giabase' $ara $est['ok_el'] $settings)) { return $false }
     $e = [string]$est['error_el']
     if (-not [string]::IsNullOrWhiteSpace($e)) {
@@ -186,6 +191,9 @@ function _GiaAvisText($est) {
     $t = "No s'ha pogut baixar la base del GIA.`n`n" + [string]$est['error'] + "`n`n"
     if ([string]$est['error_tipus'] -eq 'credencials') {
         return ($t + "No ho tornar" + [char]0x00E9 + " a provar sol fins que tornis a desar l'usuari i la contrasenya (clica la rajola " + [char]0x00AB + "Baixar base GIA" + [char]0x00BB + ").")
+    }
+    if ([string]$est['error_tipus'] -eq 'bloquejat') {
+        return ($t + "Per tenir-la avui: rajola " + [char]0x00AB + "Baixar base GIA" + [char]0x00BB + ", bot" + [char]0x00F3 + " " + [char]0x00AB + "Baixar-la jo" + [char]0x00BB + ". Hi entres amb el teu navegador i el programa recull els Excels.")
     }
     if ($n -lt 3) { return '' }
     return ($t + "Ja ha fallat " + $n + " vegades seguides. Ho continuar" + [char]0x00E9 + " provant cada hora.")
@@ -328,6 +336,56 @@ function _GiaExportaTipus($s, [string]$tipus, [string]$baixades, [scriptblock]$f
     return $f
 }
 
+# Comprova els Excels baixats ($fets: @{ Tipus; File }) i els MOU a la carpeta
+# local, amb la poda i la copia setmanal. La fan servir la baixada i el recull.
+# Llanca si algun no es bo (abans de moure'n cap). Torna les rutes. Array PLA.
+function _GiaDesaBaixats($fets, [string]$desti, [string]$copies, [scriptblock]$fase, $r) {
+    foreach ($x in $fets) {
+        $cap = New-Object byte[] 4096
+        $fs = [System.IO.File]::OpenRead($x.File.FullName)
+        try { $n = $fs.Read($cap, 0, $cap.Length) } finally { $fs.Dispose() }
+        $motiu = _GiaMotiuFitxerDolent ([byte[]]($cap[0..([math]::Max(0, $n - 1))])) $x.File.Length
+        if ($motiu -ne '') { throw (_GiaError 'web' ($x.Tipus + ': ' + $motiu + '.')) }
+    }
+    & $fase 'desant'
+    if (-not (Test-Path -LiteralPath $desti)) { New-Item -ItemType Directory -Path $desti -Force | Out-Null }
+    $avui = Get-Date
+    $desats = New-Object System.Collections.ArrayList
+    foreach ($x in $fets) {
+        $nom = _GiaNomFitxer $x.File.Name $x.Tipus $avui
+        $dest = Join-Path $desti $nom
+        # El del mateix dia, fora primer: el Move-Item del 5.1 no sempre
+        # trepitja un fitxer que ja hi es.
+        try {
+            if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force -ErrorAction Stop }
+            Move-Item -LiteralPath $x.File.FullName -Destination $dest -ErrorAction Stop
+        }
+        catch { throw (_GiaError 'disc' ("No s'ha pogut desar " + $nom + " (potser est" + [char]0x00E0 + " obert a l'Excel): " + [string]$_.Exception.Message)) }
+        [void]$desats.Add([string]$dest)
+        foreach ($v in @(_GiaSobrants $desti $x.Tipus $Script:GiaQuedar)) { try { Remove-Item -LiteralPath $v.FullName -Force } catch { } }
+        if (-not [string]::IsNullOrWhiteSpace($copies)) {
+            try {
+                $c = _GiaCopiaSetmanal $dest $copies $x.Tipus $Script:GiaCopiesQuedar
+                if ($c -ne '') { [void]$r.Copies.Add($c) }
+            } catch { [void]$r.Avisos.Add(("No s'ha pogut fer la copia setmanal de " + $nom + ': ' + [string]$_.Exception.Message)) }
+        }
+    }
+    return @($desats.ToArray())
+}
+
+# EL BLOQUEIG DEL TALLAFOC (desembre 2026). La Diputacio te davant un tallafoc
+# d'aplicacions que respon "Web Page Blocked! ... Attack ID: 20000051" al
+# navegador governat per un programa (20000051 = "Known Bots Detection" a la
+# documentacio del FortiWeb) i deixa passar el Chrome de l'usuari. NO ES
+# DISFRESSA el navegador perque no ho noti: es un control de seguretat seu i, si
+# s'ha d'obrir, ho han d'obrir ells. Torna el missatge o '' si no ho es. PURA.
+function _GiaTextBloqueig([string]$text) {
+    if ($text -notmatch '(?i)web\s*page\s*blocked') { return '' }
+    $id = ''
+    if ($text -match '(?i)attack\s*id\s*:?\s*(\d+)') { $id = ' (codi ' + $Matches[1] + ')' }
+    return ("El tallafoc de la Diputaci" + [char]0x00F3 + " bloqueja el navegador autom" + [char]0x00E0 + "tic del programa" + $id + ". La web funciona i la contrasenya no hi t" + [char]0x00E9 + " res a veure: al teu navegador s" + [char]0x00ED + " que hi pots entrar.")
+}
+
 # Que ensenya la pagina oberta, en una frase: el titol, l'adreca (sense els
 # parametres) i el principi del text.
 function _GiaQueEsVeu($s) {
@@ -409,41 +467,16 @@ function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [
         try { if (Find-TextDevTools $s 'Desconnectar') { Invoke-ClicTextDevTools $s 'Desconnectar' 3 } } catch { }
 
         # 4. A la carpeta local, amb el nom de sempre; primer es comproven tots.
-        foreach ($x in $fets) {
-            $cap = New-Object byte[] 4096
-            $fs = [System.IO.File]::OpenRead($x.File.FullName)
-            try { $n = $fs.Read($cap, 0, $cap.Length) } finally { $fs.Dispose() }
-            $motiu = _GiaMotiuFitxerDolent ([byte[]]($cap[0..([math]::Max(0, $n - 1))])) $x.File.Length
-            if ($motiu -ne '') { throw (_GiaError 'web' ($x.Tipus + ': ' + $motiu + '.')) }
-        }
-        & $fase 'desant'
-        if (-not (Test-Path -LiteralPath $desti)) { New-Item -ItemType Directory -Path $desti -Force | Out-Null }
-        $avui = Get-Date
-        $desats = New-Object System.Collections.ArrayList
-        foreach ($x in $fets) {
-            $nom = _GiaNomFitxer $x.File.Name $x.Tipus $avui
-            $dest = Join-Path $desti $nom
-            # El del mateix dia, fora primer: el Move-Item del 5.1 no sempre
-            # trepitja un fitxer que ja hi es.
-            try {
-                if (Test-Path -LiteralPath $dest) { Remove-Item -LiteralPath $dest -Force -ErrorAction Stop }
-                Move-Item -LiteralPath $x.File.FullName -Destination $dest -ErrorAction Stop
-            }
-            catch { throw (_GiaError 'disc' ("No s'ha pogut desar " + $nom + " (potser est" + [char]0x00E0 + " obert a l'Excel): " + [string]$_.Exception.Message)) }
-            [void]$desats.Add([string]$dest)
-            foreach ($v in @(_GiaSobrants $desti $x.Tipus $Script:GiaQuedar)) { try { Remove-Item -LiteralPath $v.FullName -Force } catch { } }
-            if (-not [string]::IsNullOrWhiteSpace($copies)) {
-                try {
-                    $c = _GiaCopiaSetmanal $dest $copies $x.Tipus $Script:GiaCopiesQuedar
-                    if ($c -ne '') { [void]$r.Copies.Add($c) }
-                } catch { [void]$r.Avisos.Add(("No s'ha pogut fer la copia setmanal de " + $nom + ': ' + [string]$_.Exception.Message)) }
-            }
-        }
+        $r.Fitxers = @(_GiaDesaBaixats $fets $desti $copies $fase $r)
         $r.Ok = $true
-        $r.Fitxers = $desats.ToArray()
     } catch {
         $r.Error = [string]$_.Exception.Message
         $r.Tipus = _GiaTipusDe $_.Exception
+        # El tallafoc pot barrar qualsevol pas: es mira aqui, sigui quin sigui l'error.
+        if ($null -ne $s) {
+            $bl = _GiaTextBloqueig ([string](_DtJsTolerant $s 'document.title + " " + (document.body ? document.body.innerText : "")'))
+            if ($bl -ne '') { $r.Error = $bl; $r.Tipus = 'bloquejat' }
+        }
         # La foto del que es veia, per saber que ha canviat (la contrasenya hi
         # surt amb punts). La desa Invoke-GiaBaixadaPassada, nomes en local.
         try { if ($null -ne $s) { $r.Captura = [string](Invoke-DevTools $s 'Page.captureScreenshot' @{ format = 'png' } $s.Pagina 20).data } } catch { }
@@ -456,22 +489,96 @@ function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [
 }
 
 # ----------------------------------------------------------------------------
+# EL RECULL: L'USUARI LA BAIXA I EL PROGRAMA LA RECULL (desembre 2026)
+# ----------------------------------------------------------------------------
+# Quan el tallafoc no deixa passar el navegador automatic. El boto "Baixar-la
+# jo" obre la web al navegador de l'usuari i engega aixo en segon pla: s'esperen
+# els dos Excels a Baixades i, tal com arriben, se'n fa una COPIA a la carpeta
+# local (els de Baixades son de l'usuari: no es toquen).
+$Script:GiaRecullMinuts = 45
+
+# La carpeta Baixades de debo (es pot haver mogut a una altra unitat).
+function Get-GiaCarpetaBaixades {
+    try {
+        $k = Get-ItemProperty -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction Stop
+        $p = [Environment]::ExpandEnvironmentVariables([string]$k.'{374DE290-123F-4565-9164-39C4925E467B}')
+        if (-not [string]::IsNullOrWhiteSpace($p) -and (Test-Path -LiteralPath $p)) { return $p }
+    } catch { }
+    return [string](Join-Path ([Environment]::GetFolderPath('UserProfile')) 'Downloads')
+}
+
+# L'Excel d'un tipus que s'ha de recollir de $dir, o $null: el mes nou amb la
+# data D'AVUI al nom. Si a $desti ja n'hi ha un d'avui, nomes val un de baixat
+# despres de $des (si no, es tornaria a agafar el del mati).
+function _GiaPerRecollir([string]$dir, [string]$desti, [string]$tipus, [datetime]$des) {
+    $avui = $des.Date
+    $deLaCarpeta = { param($d) @(Get-ChildItem -LiteralPath $d -File -ErrorAction SilentlyContinue | Where-Object { $x = _ExcelBaseDataDelNom $_.Name $tipus; $null -ne $x -and $x -ge $avui }) }
+    $jaHiEs = @(& $deLaCarpeta $desti).Count -gt 0
+    $l = @(& $deLaCarpeta $dir | Where-Object { $_.Length -gt 0 -and (-not $jaHiEs -or $_.LastWriteTime -ge $des) } | Sort-Object LastWriteTime -Descending)
+    if ($l.Count -eq 0) { return $null }
+    return $l[0]
+}
+
+# Torna el mateix que Invoke-GiaBaixada. $pausaMs: per a les proves.
+function Invoke-GiaRecull([string]$dir, [string]$desti, [scriptblock]$fase, [string]$copies = '', [int]$segons = 0, [int]$pausaMs = 2000) {
+    $r = @{ Ok = $false; Fitxers = @(); Error = ''; Tipus = ''; Captura = ''; Copies = (New-Object System.Collections.ArrayList); Avisos = (New-Object System.Collections.ArrayList) }
+    if ($segons -le 0) { $segons = $Script:GiaRecullMinuts * 60 }
+    $des = Get-Date
+    $falten = New-Object System.Collections.ArrayList
+    foreach ($t in $Script:GiaTipus.Keys) { [void]$falten.Add([string]$t) }
+    $mides = @{}; $dolents = @{}
+    $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('informes-gia-recull-' + [guid]::NewGuid().ToString('N'))
+    try {
+        New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+        while ($falten.Count -gt 0 -and (Get-Date) -lt $des.AddSeconds($segons)) {
+            & $fase ('esperant ' + ((@($falten) | ForEach-Object { ([string]$Script:GiaTipus[$_]).ToLowerInvariant() }) -join ' i '))
+            foreach ($t in @($falten)) {
+                $f = _GiaPerRecollir $dir $desti $t $des
+                if ($null -eq $f) { continue }
+                $clau = $f.FullName + '|' + $f.Length + '|' + $f.LastWriteTime.Ticks
+                if ($dolents.ContainsKey($clau)) { continue }
+                # Dues mirades iguals: ja no s'esta escrivint.
+                if ($mides[$t] -ne $clau) { $mides[$t] = $clau; continue }
+                # Sense el ' (1)' que hi posa el navegador si es baixa dues vegades.
+                $cp = Join-Path $tmp ($f.Name -replace '\s*\(\d+\)(\.[^.]+)$', '$1')
+                try {
+                    Copy-Item -LiteralPath $f.FullName -Destination $cp -Force -ErrorAction Stop
+                    $r.Fitxers += @(_GiaDesaBaixats @(@{ Tipus = $t; File = (Get-Item -LiteralPath $cp) }) $desti $copies $fase $r)
+                    [void]$falten.Remove($t)
+                } catch { $dolents[$clau] = $true; $r.Error = [string]$_.Exception.Message; $r.Tipus = _GiaTipusDe $_.Exception }
+            }
+            if ($falten.Count -gt 0) { Start-Sleep -Milliseconds $pausaMs }
+        }
+    } catch { $r.Error = [string]$_.Exception.Message }
+    finally { try { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction Stop } catch { } }
+    if ($falten.Count -eq 0) { $r.Ok = $true; $r.Error = ''; $r.Tipus = ''; return $r }
+    $noms = (@($falten) | ForEach-Object { [string]$Script:GiaTipus[$_] }) -join ' i '
+    $r.Error = ("No ha arribat l'Excel d'avui de " + $noms + " a " + $dir + "." + $(if ($r.Error -ne '') { ' (' + $r.Error + ')' } else { '' }))
+    $r.Tipus = 'bloquejat'   # no ha de fer tornar a provar l'automatic cada hora
+    return $r
+}
+
+function Start-GiaRecull { return (Start-ProcesAutoUnic 'giabase' 'GiaBaixadaAuto.ps1' @('-Recull')) }
+
+# ----------------------------------------------------------------------------
 # LA PASSADA (la fa GiaBaixadaAuto.ps1, en segon pla, tant l'automatica com la
 # del boto "Baixar ara"): un sol cami, aixi el que es prova a ma es el que fa sol.
 # ----------------------------------------------------------------------------
 # Torna el resultat d'Invoke-GiaBaixada (o @{ Ok = $false; Error = 'ocupat' }).
-function Invoke-GiaBaixadaPassada([bool]$manual) {
+# $recull: no baixa res, espera els que baixi l'usuari (Invoke-GiaRecull).
+function Invoke-GiaBaixadaPassada([bool]$manual, [bool]$recull = $false) {
     $caixa = @{ R = $null }
     $lliure = Invoke-AmbMutexUnic $Script:GiaMutexNom {
         $ini = @{ fase = 'entrant' }
         if (-not $manual) { $ini['auto_el'] = (Get-Date).ToString('o') }
         [void](_GiaDesaEstat $ini)
         $copies = ''; try { $copies = Get-LocalSubdir $RepoRoot 'CopiesBase' } catch { }
+        if ($recull) { $caixa.R = Invoke-GiaRecull (Get-GiaCarpetaBaixades) $LocalActivitatsDir { param($t) [void](_GiaDesaEstat @{ fase = [string]$t }) } $copies; return }
         $caixa.R = Invoke-GiaBaixada (Get-GiaAcces) $LocalActivitatsDir { param($t) [void](_GiaDesaEstat @{ fase = [string]$t }) } '' $copies
     }
     if (-not $lliure) { _GiaLog 'Ja se n''esta fent una, no es fa res.'; return @{ Ok = $false; Error = 'ocupat' } }
     $r = $caixa.R
-    $qui = if ($manual) { 'A ma' } else { 'Automatica' }
+    $qui = if ($recull) { 'Recollida de Baixades' } elseif ($manual) { 'A ma' } else { 'Automatica' }
     if ([bool]$r.Ok) {
         [void](_GiaDesaEstat @{ fase = ''; ok_el = (Get-Date).ToString('o'); mode = $(if ($manual) { 'manual' } else { 'auto' }); error = ''; error_tipus = ''; error_el = ''; fallades = '0' })
         _GiaLog ($qui + ': ' + ((@($r.Fitxers) | ForEach-Object { Split-Path -Leaf $_ }) -join ', '))
@@ -496,7 +603,7 @@ function Invoke-GiaBaixadaPassada([bool]$manual) {
     _GiaLog ($qui + ', ERROR (' + [string]$r.Tipus + '): ' + ([string]$r.Error -replace "`r?`n", ' '))
     if ([string]$r.Captura -ne '') {
         try {
-            [System.IO.File]::WriteAllBytes((Join-Path $LocalActivitatsDir 'gia-baixada-error.png'), [Convert]::FromBase64String([string]$r.Captura))
+            [System.IO.File]::WriteAllBytes((Get-GiaCapturaPath), [Convert]::FromBase64String([string]$r.Captura))
             _GiaLog '  Que es veia: gia-baixada-error.png'
         } catch { }
     }

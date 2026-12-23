@@ -37,12 +37,16 @@ function _GiaEstatText($est, [bool]$corrent, $base, [string]$usuari) {
     if ($err -ne '') {
         [void]$l.Add("Ha fallat el " + $err + ": " + [string]$est['error'])
         if ([string]$est['error_tipus'] -eq 'credencials') { [void]$l.Add("No es tornar" + [char]0x00E0 + " a provar sola fins que desis l'usuari i la contrasenya.") }
+        elseif ([string]$est['error_tipus'] -eq 'bloquejat') {
+            [void]$l.Add("Clica " + [char]0x00AB + "Baixar-la jo" + [char]0x00BB + ": hi entres amb el teu navegador, baixes els dos Excels com sempre i el programa els recull sol.")
+        }
         elseif ([bool]$est['auto']) { [void]$l.Add("Es tornar" + [char]0x00E0 + " a provar sola al cap d'una hora.") }
     }
     if ($corrent) {
         $f = [string]$est['fase']
         $que = switch ($f) { 'entrant' { "entrant al GIA" } 'activitats' { "exportant les activitats" } 'establiments' { "exportant els establiments" } 'desant' { "desant els Excels" } default { "comen" + [char]0x00E7 + "ant" } }
         [void]$l.Add('')
+        if ($f -like 'esperant *') { $que = "esperant que baixis l'Excel de " + $f.Substring(9) + " amb el teu navegador" }
         [void]$l.Add("ARA: " + $que + "... (pots tancar la finestra, segueix sola)")
     }
     [void]$l.Add('')
@@ -118,22 +122,34 @@ function Invoke-GiaBaixadaEina {
     $form.Text = 'Baixar base GIA'
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false
-    $form.ClientSize = New-Object System.Drawing.Size(600, 360)
+    $form.ClientSize = New-Object System.Drawing.Size(820, 380)
     $lbl = New-Object System.Windows.Forms.Label
     $lbl.Location = New-Object System.Drawing.Point(20, 72)
-    $lbl.Size = New-Object System.Drawing.Size(560, 230)
+    $lbl.Size = New-Object System.Drawing.Size(780, 250)
     $lbl.Text = (_GiaEstatPantallaText)
     [void]$form.Controls.Add($lbl)
-    $peu = _AddPeuBotons $form @(@{ Nom = 'Tancar'; Text = 'Tancar' }, @{ Nom = 'Acces'; Text = 'Usuari i contrasenya' }, @{ Nom = 'Carpeta'; Text = 'Obrir la carpeta' }) @(
-        @{ Nom = 'Baixar'; Text = 'Baixar ara'; Estil = 'primari' }) 312
+    $peu = _AddPeuBotons $form @(@{ Nom = 'Tancar'; Text = 'Tancar' }, @{ Nom = 'Acces'; Text = 'Usuari i contrasenya' }, @{ Nom = 'Carpeta'; Text = 'Obrir la carpeta' }, @{ Nom = 'Foto'; Text = 'Qu' + [char]0x00E8 + ' veu el programa' }) @(
+        @{ Nom = 'Jo'; Text = 'Baixar-la jo' },
+        @{ Nom = 'Baixar'; Text = 'Baixar ara'; Estil = 'primari' }) 332
+    $foto = Get-GiaCapturaPath; $web = [string]$Script:GiaUrlEntrada
     $refresca = {
         $lbl.Text = (_GiaEstatPantallaText)
-        $peu.Baixar.Enabled = -not (Test-GiaBaixadaCorrent)
+        $lliure = -not (Test-GiaBaixadaCorrent)
+        $peu.Baixar.Enabled = $lliure
+        # Mentre espera els Excels, el boto torna a obrir la web.
+        $peu.Jo.Enabled = $lliure -or ([string](Get-GiaBaixadaEstat)['fase'] -like 'esperant *')
+        $peu.Foto.Enabled = Test-Path -LiteralPath $foto
     }.GetNewClosure()
     $peu.Tancar.add_Click({ $form.Close() }.GetNewClosure())
     $peu.Acces.add_Click({ [void](Show-GiaAccesDialeg); & $refresca }.GetNewClosure())
     $carpetaBase = [string]$LocalActivitatsDir   # dins d'una closure, nomes locals
     $peu.Carpeta.add_Click({ [void](Open-PerUsuari $carpetaBase) }.GetNewClosure())
+    $peu.Foto.add_Click({ [void](Open-PerUsuari $foto) }.GetNewClosure())
+    $peu.Jo.add_Click({
+        if (-not (Test-GiaBaixadaCorrent)) { [void](Start-GiaRecull) }
+        [void](Open-PerUsuari $web)
+        & $refresca
+    }.GetNewClosure())
     $peu.Baixar.add_Click({
         if ($null -eq (Get-GiaAcces)) { [void][System.Windows.Forms.MessageBox]::Show("Primer desa l'usuari i la contrasenya del GIA.", 'GIA', 'OK', 'Warning'); return }
         [void](Start-GiaBaixada $true)

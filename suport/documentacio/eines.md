@@ -2987,9 +2987,21 @@ miraven **un sol cop** i, si no hi eren, el missatge culpava la web. Ara
 s'esperen (també dins d'un marc, i tornant a obrir la pàgina a mig camí);
 la contrasenya només es posa en una pàgina de la mateixa web o de `diba.cat`; i
 l'error porta el títol, l'adreça i el principi del text (`_GiaQueEsVeu`), amb la
-foto a `local\base-dades-activitats\gia-baixada-error.png`. **La causa d'aquell
-dia no es va poder confirmar**: la Diputació talla la connexió des del
-contenidor. Si torna a passar, demana aquella foto.
+foto a `local\base-dades-activitats\gia-baixada-error.png`. Si torna a fallar,
+demana aquella foto.
+
+**La causa era el TALLAFOC** (confirmat amb el text de la pàgina, 23/12/2026):
+«Web Page Blocked! … Attack ID: 20000051», que a la documentació del FortiWeb
+és *Known Bots Detection*. Barra l'Edge governat per un programa; el Chrome de
+l'usuari hi entra. **No es disfressa el navegador** (ni el `User-Agent` ni res):
+és un control de seguretat de la Diputació i l'han d'obrir ells. El que es fa:
+- `_GiaTextBloqueig` ho reconeix a qualsevol pas: tipus **`bloquejat`**, avís a la
+  primera i un sol intent a cada venciment (no cada hora).
+- **«Baixar-la jo»**: obre la web al navegador de l'usuari i `Invoke-GiaRecull`
+  (en segon pla, `GiaBaixadaAuto.ps1 -Recull`, 45 minuts) espera els dos Excels
+  d'avui a Baixades i els **copia** a la carpeta local. Després, el mateix que una
+  baixada bona (Drive, mapa públic).
+- **«Què veu el programa»** obre la foto de l'última fallada.
 
 **On va el fitxer i quin es fa servir.** A `$LocalActivitatsDir`, amb el nom del
 GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`

@@ -1209,6 +1209,13 @@ que feies tu: entra a la Diputació amb el teu usuari, obre el GIA i, a
   publica el mapa públic de precintades i els catàlegs del mòbil.
 - **Si la web de la Diputació no respon**, ho torna a provar **al cap d'una
   hora**, i a la tercera vegada seguida que falla t'avisa.
+- **Si el tallafoc de la Diputació bloqueja el programa** (desembre de 2026: no
+  deixa entrar navegadors automàtics), t'avisa i només ho torna a provar un cop
+  al dia. Mentrestant, a la finestra de la rajola clica **Baixar-la jo**: s'obre la
+  web al teu navegador, hi entres i baixes els dos Excels com sempre, i el
+  programa els recull de **Baixades** i fa la resta. Tens 45 minuts, i pots tancar
+  la finestra. **Què veu el programa** t'ensenya la foto de la pàgina que ha
+  fallat.
 - **Si l'usuari o la contrasenya no van**, **no** ho torna a provar sola (si ho
   provés cada hora, el compte es podria bloquejar): t'avisa i espera que els
   tornis a desar.

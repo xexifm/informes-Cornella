@@ -13,9 +13,10 @@
   Amb -Caigut, la pagina d'entrada torna 503 (la web caiguda).
   Amb -Lent, els camps de l'entrada surten al cap de 2 segons i dins d'un marc.
   Amb -Rara, l'entrada es una pagina sense camps (un avis).
+  Amb -Barrat, el tallafoc: la pagina de bloqueig del FortiWeb.
   S'atura sol quan $Fi (un fitxer) existeix o al cap de 5 minuts.
 #>
-param([int]$Port, [string]$Fi, [switch]$Caigut, [switch]$Lent, [switch]$Rara)
+param([int]$Port, [string]$Fi, [switch]$Caigut, [switch]$Lent, [switch]$Rara, [switch]$Barrat)
 
 $l = [System.Net.HttpListener]::new()
 $l.Prefixes.Add("http://127.0.0.1:$Port/")
@@ -79,6 +80,7 @@ while ((Get-Date) -lt $fiTemps -and -not (Test-Path -LiteralPath $Fi)) {
             else { Respon $ctx 200 ($login -replace '__ERROR__', '<p>Usuari o contrasenya incorrectes.</p>') }
             continue
         }
+        if ($Barrat) { Respon $ctx 200 '<title>The URL you requested has been blocked</title><h1>Web Page Blocked!</h1><p>The page cannot be displayed.</p><p>Client IP: 192.0.2.1 Attack ID: 20000051 Message ID: 1</p>'; continue }
         if ($cami -eq '/vus/login.asp' -and $Rara) { Respon $ctx 200 '<title>Avís</title><p>Accepta les condicions per continuar</p>'; continue }
         if ($cami -eq '/vus/login.asp' -and $Lent -and -not $ctx.Request.Url.Query) { Respon $ctx 200 '<div id="x">Un moment...</div><script>setTimeout(function(){document.getElementById("x").innerHTML="<iframe src=\"/vus/login.asp?marc=1\" width=600 height=400></iframe>";},2000)</script>'; continue }
         if ($cami -eq '/vus/login.asp') { Respon $ctx 200 ($login -replace '__ERROR__', ''); continue }
