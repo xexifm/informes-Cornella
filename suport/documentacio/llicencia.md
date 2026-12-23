@@ -500,12 +500,19 @@
   dret** en aquella mateixa pantalla. **El que recorda la fitxa mana**: una
   llicència ja feta conserva la seva tria. Hi ha **«Marcar-ho tot» /
   «Desmarcar-ho tot»**.
-- **ENRERE NO PERD RES** (desembre 2026). L'usuari havia marcat la classificació
-  L20/2009 i no li sortia a l'informe. El motor l'escriu bé; l'únic camí que la
-  perdia en silenci era prémer **Enrere** al pas Projecte: la pantalla llençava
-  la tria. Ara totes les de tria (Projecte, ABANS, DESPRÉS, tècnic i el Pas 3 de
-  l'assistent) la tornen amb els dos botons, i cada pas la recorda **abans** de
-  mirar cap a on va. Guards validats injectant el defecte.
+- **ENRERE NO PERD RES**: vegeu `programa-i-finestres.md`.
+- **Els LLIGAMS ABANS → DESPRÉS** (`_LlicLligams`, desembre 2026). Demanar una
+  autorització a ABANS marca sol el seu document a DESPRÉS: AMB abocaments →
+  anàlisi d'aigües; Sanitat, Educació i Comerç → el seu; Incendis - informe →
+  acte de comprovació; Atmosfera (A/B i els dos C) → control inicial
+  d'Atmosfera. **L'usuari en va validar aquests i en va descartar la resta**
+  (controls periòdics, Vector Sòl, SP 136) i sobretot les instal·lacions RITSIC
+  («seria incorrecte»): no n'hi afegeixis sense preguntar-ho. Són una
+  **proposta**: «que es pugui marcar i desmarcar lliurement». Cada punt es marca
+  UN cop, en aparèixer el motiu (`$st.LligatsFets`); si l'usuari el desmarca,
+  desmarcat queda; si es treu el d'ABANS, només es desmarca el que havia marcat
+  el programa; i en recuperar una fitxa mana el que s'hi va decidir. Si algú
+  reanomena un dels punts, s'avisa (`_LlicLligamsTrencats`).
 
 ## ELS TRES INFORMES DE LLICÈNCIA SÓN EL MATEIX DOCUMENT
 Això va costar de veure i és el canvi més gros d'aquesta família. El favorable

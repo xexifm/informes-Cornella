@@ -878,7 +878,7 @@ function Prompt-RoundDate {
 
     while ($true) {
         $res = $form.ShowDialog()
-        if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
+        if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back'; Data=$tb.Text } }
         if ($res -ne 'OK')    { Stop-FluxTancat }
         $v = _ValidateRoundDate $tb.Text
         if ($v.Ok) { return [pscustomobject]@{ Nav='next'; Data=$v.Normalized } }
@@ -997,8 +997,7 @@ function Prompt-SeguimentComments {
         @{ Nom = 'Ok'; Text = (_TxtSeguent); Estil = 'primari'; Resultat = 'OK'; Intro = $true }) 555 -Ancorat)
 
     $res = $form.ShowDialog()
-    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { Stop-FluxTancat }
+    if ($res -ne 'OK' -and $res -ne 'Retry') { Stop-FluxTancat }
 
     $decisions = New-Object System.Collections.ArrayList
     foreach ($r in $rows) {
@@ -1007,7 +1006,8 @@ function Prompt-SeguimentComments {
             NewComment = [string]$r.Comment.Text
         })
     }
-    return [pscustomobject]@{ Nav='next'; Data=$decisions.ToArray() }
+    $nav = if ($res -eq 'Retry') { 'back' } else { 'next' }
+    return [pscustomobject]@{ Nav=$nav; Data=$decisions.ToArray() }
 }
 
 # ----------------------------------------------------------------------------
@@ -1023,6 +1023,11 @@ function Invoke-SeguimentFlow {
         @("Vist l'anterior", 'Ho poso al seu coneixement', 'Cornella de Llobregat,')
     }
 
+    # Si es deixa a mitges, els comentaris es guarden (Esborranys.ps1). La data
+    # del fitxer a la clau: si l'informe ha canviat, els requeriments poden no
+    # ser els mateixos.
+    $clauEsb = 'seg|' + $sourcePath + '|' + [string][System.IO.File]::GetLastWriteTimeUtc($sourcePath).Ticks
+    $fet = $false; $st = $null; $pre = $null
     try {
         $xmlInfo   = _LoadDocxXml $sourcePath
         $bodyParas = @(_BodyParagraphsXml $xmlInfo)
@@ -1052,18 +1057,21 @@ function Invoke-SeguimentFlow {
         # text al Pas 3, aixi que ja no hi ha un pas separat de "camps".
         $st  = @{ Date=$null; Decisions=$null; Conclusions=@(); Fields=[ordered]@{} }
         $pre = @{ Date=$null; ConclTitles=$null }
+        $esb = Get-Esborrany $clauEsb
+        if ($null -ne $esb) { $st = $esb.St; $pre = $esb.Pre }
         $step = 1
         while ($step -ge 1 -and $step -le 3) {
             switch ($step) {
                 1 {
                     $r = Prompt-RoundDate -preset $pre.Date
+                    $pre.Date = $r.Data
                     if ($r.Nav -eq 'back') { return }   # enrere des del primer pas = sortir
-                    $st.Date = $r.Data; $pre.Date = $r.Data; $step = 2
+                    $st.Date = $r.Data; $step = 2
                 }
                 2 {
                     $r = Prompt-SeguimentComments -requirements $model.Requirements -dateStr $st.Date -preload $st.Decisions
-                    if ($r.Nav -eq 'back') { $step = 1 }
-                    else { $st.Decisions = $r.Data; $step = 3 }
+                    $st.Decisions = $r.Data
+                    if ($r.Nav -eq 'back') { $step = 1 } else { $step = 3 }
                 }
                 3 {
                     if ($conclAll.Selectable.Count -eq 0) {
@@ -1071,12 +1079,9 @@ function Invoke-SeguimentFlow {
                         $step = 4   # surt del bucle: no hi ha res mes a fer
                     } else {
                         $r = Select-Conclusions -conclusions $conclAll.Selectable -always $conclAll.Always -fields $st.Fields -preloadTitles $pre.ConclTitles -preloadValues (Get-FieldValuesForSession $st.Fields)
-                        if ($r.Nav -eq 'back') { $step = 2 }
-                        else {
-                            $st.Conclusions = $r.Data
-                            $pre.ConclTitles = @($st.Conclusions | ForEach-Object { $_.Title })
-                            $step = 4   # surt del bucle
-                        }
+                        $st.Conclusions = $r.Data
+                        $pre.ConclTitles = @($st.Conclusions | ForEach-Object { $_.Title })
+                        if ($r.Nav -eq 'back') { $step = 2 } else { $step = 4 }   # 4 = surt del bucle
                     }
                 }
             }
@@ -1108,6 +1113,7 @@ function Invoke-SeguimentFlow {
                        -alwaysConclusions $conclAll.Always -fields $st.Fields `
                        -srcPath $sourcePath -sourceBaseName $sourceBase -roundDate $roundDt `
                        -familia $familiaSeg -gia $giaSeg
+        $fet = $true
 
         # Obrir el resultat amb l'app per defecte (Word), sense COM i des
         # d'un altre proces (Open-PerUsuari, SegonPla.ps1).
@@ -1126,5 +1132,10 @@ function Invoke-SeguimentFlow {
             Set-ErrorMostrat $_
         }
         throw
+    }
+    finally {
+        if ($fet) { Remove-Esborrany $clauEsb }
+        # Nomes si s'hi ha arribat a escriure cap comentari.
+        elseif ($null -ne $st -and $null -ne $st.Decisions) { Save-Esborrany $clauEsb @{ ID_GIA = [System.IO.Path]::GetFileName($sourcePath) } @{ St = $st; Pre = $pre } }
     }
 }

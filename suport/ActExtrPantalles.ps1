@@ -210,8 +210,12 @@ function Get-ActExtrHeader {
 
     $script:_actExtrHeaderData = $null
     $res = $form.ShowDialog()
-    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { return [pscustomobject]@{ Nav='back' } }
+    if ($res -ne 'OK') {
+        # Enrere (o la X): el que hi ha escrit, sense validar.
+        $mig = @{}
+        foreach ($k in @($controls.Keys)) { $mig[$k] = $controls[$k].Text.Trim() }
+        return [pscustomobject]@{ Nav='back'; Data=$mig }
+    }
     return [pscustomobject]@{ Nav='next'; Data=$script:_actExtrHeaderData }
 }
 
@@ -452,7 +456,13 @@ function Edit-ActExtrDocumentacio {
         }
         & $script:_actExtrFinish 'fav'
     })
-    $btnBack.add_Click({ $script:_actExtrResult = @{ Action='back' }; $form.DialogResult='Cancel'; $form.Close() })
+    $btnBack.add_Click({ $form.DialogResult='Cancel'; $form.Close() })
+    # Enrere i la X tambe tornen el que hi ha marcat.
+    $form.add_FormClosing({
+        if ($script:_actExtrResult.Action -ne 'back') { return }
+        $script:_actExtrResult.Answers   = (& $script:_actExtrReadAnswers)
+        $script:_actExtrResult.Delivered = $script:_actExtrDelivered.Clone()
+    })
 
     & $refresh
     [void]$form.ShowDialog()

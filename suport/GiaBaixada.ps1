@@ -59,6 +59,7 @@ $Script:GiaUrlEntrada = 'https://dibaaps.diba.cat/vus/login.asp'
 $Script:GiaMutexNom = 'Global\InformesCornella.GiaBaixada'
 $Script:GiaTipus = [ordered]@{ ACTIVITATS = 'Activitats'; ESTABLIMENTS = 'Establiments' }
 $Script:GiaQuedar = 10
+$Script:GiaEsperaEntrada = 20   # segons que s'esperen els camps de l'entrada, dues vegades
 $Script:GiaCopiesQuedar = 52
 $Script:GiaReintentMinuts = 60
 # Els automatismes que llegeixen l'Excel del GIA: s'esperen que acabi la baixada.
@@ -327,13 +328,23 @@ function _GiaExportaTipus($s, [string]$tipus, [string]$baixades, [scriptblock]$f
     return $f
 }
 
+# Que ensenya la pagina oberta, en una frase: el titol, l'adreca (sense els
+# parametres) i el principi del text.
+function _GiaQueEsVeu($s) {
+    $t = [string](_DtJsTolerant $s "[document.title,location.hostname+location.pathname,(document.body?document.body.innerText:'').replace(/\s+/g,' ').trim().slice(0,200)].join('\n')")
+    if ([string]::IsNullOrWhiteSpace($t)) { return "La p" + [char]0x00E0 + "gina surt en blanc." }
+    $l = @($t -split "`n")
+    $tx = if ([string]$l[2]) { [char]0x00AB + [string]$l[2] + [char]0x00BB } else { 'cap text' }
+    return ("Hi ha: " + $tx + " (" + ((@([string]$l[0], [string]$l[1]) | Where-Object { $_ }) -join ', ') + ").")
+}
+
 # TOTA LA BAIXADA. $acces: @{ Usuari; Contrasenya }. $desti: la carpeta local de
 # la base. $fase: { param($text) } per dir que fa. Torna @{ Ok; Fitxers; Error;
 # Tipus }. No llanca.
 function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [string]$urlEntrada = '', [string]$copies = '') {
     if ($null -eq $fase) { $fase = { param($t) } }
     if ($urlEntrada -eq '') { $urlEntrada = $Script:GiaUrlEntrada }
-    $r = @{ Ok = $false; Fitxers = @(); Error = ''; Tipus = ''; Copies = (New-Object System.Collections.ArrayList); Avisos = (New-Object System.Collections.ArrayList) }
+    $r = @{ Ok = $false; Fitxers = @(); Error = ''; Tipus = ''; Captura = ''; Copies = (New-Object System.Collections.ArrayList); Avisos = (New-Object System.Collections.ArrayList) }
     $id = [guid]::NewGuid().ToString('N')
     $perfil = Join-Path ([System.IO.Path]::GetTempPath()) ($Script:GiaPerfilMarca + $id)
     $baixades = Join-Path ([System.IO.Path]::GetTempPath()) ('informes-gia-baixades-' + $id)
@@ -346,11 +357,30 @@ function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [
 
         # 1. L'entrada de la Diputacio.
         try { Open-UrlDevTools $s $urlEntrada 90 } catch { throw (_GiaError 'web' ("La web de la Diputaci" + [char]0x00F3 + " no respon (" + [string]$_.Exception.Message + ").")) }
-        $js = "(function(u,p){var a=document.querySelector('input[name=uid]')||document.querySelector('input[type=text]');var b=document.querySelector('input[name=pwd]')||document.querySelector('input[type=password]');" +
-              "if(!a||!b)return false;a.focus();a.value=u;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));" +
-              "b.focus();b.value=p;b.dispatchEvent(new Event('input',{bubbles:true}));b.dispatchEvent(new Event('change',{bubbles:true}));return true;})(" +
-              (ConvertTo-Json ([string]$acces.Usuari) -Compress) + ',' + (ConvertTo-Json ([string]$acces.Contrasenya) -Compress) + ')'
-        if (-not [bool](Invoke-DevToolsJs $s $js)) { throw (_GiaError 'web' ("La p" + [char]0x00E0 + "gina d'entrada de la Diputaci" + [char]0x00F3 + " no surt com sempre (potser la web est" + [char]0x00E0 + " caiguda): no hi ha on posar l'usuari i la contrasenya.")) }
+        # ELS CAMPS S'ESPEREN (desembre 2026): es miraven un sol cop, just en
+        # carregar, i una pagina que redirigeix o que els pinta amb codi donava
+        # "la web esta caiguda" cada hora. Tambe dins d'un marc, i es torna a
+        # obrir a mig cami. NOMES en una pagina de la mateixa web (o de la
+        # Diputacio): si ens porten a un altre lloc, la contrasenya no s'hi posa.
+        $amfitrio = ([uri]$urlEntrada).Host
+        $js = "(function(u,p,h){var l=location.hostname;if(l!==h&&!/(^|\\.)diba\\.cat$/.test(l))return false;" +
+              "var ds=[document];(function f(w){for(var i=0;i<w.frames.length;i++){try{var d=w.frames[i].document;if(d){ds.push(d);f(w.frames[i]);}}catch(x){}}})(window);" +
+              "for(var k=0;k<ds.length;k++){var q=ds[k];var b=q.querySelector('input[name=pwd]')||q.querySelector('input[type=password]');var a=q.querySelector('input[name=uid]')||q.querySelector('input[type=text]')||q.querySelector('input[type=email]');" +
+              "if(!a||!b)continue;a.focus();a.value=u;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));" +
+              "b.focus();b.value=p;b.dispatchEvent(new Event('input',{bubbles:true}));b.dispatchEvent(new Event('change',{bubbles:true}));return true;}return false;})(" +
+              (ConvertTo-Json ([string]$acces.Usuari) -Compress) + ',' + (ConvertTo-Json ([string]$acces.Contrasenya) -Compress) + ',' + (ConvertTo-Json $amfitrio -Compress) + ')'
+        $posat = $false
+        foreach ($volta in 1, 2) {
+            $fi = (Get-Date).AddSeconds($Script:GiaEsperaEntrada)
+            while (-not $posat -and (Get-Date) -lt $fi) { $posat = [bool](_DtJsTolerant $s $js); if (-not $posat) { Start-Sleep -Milliseconds 500 } }
+            if ($posat) { break }
+            if ($volta -eq 1) { try { Open-UrlDevTools $s $urlEntrada 60 } catch { } }
+        }
+        if (-not $posat) {
+            # ES DIU QUE HI HA, i no "potser esta caiguda": amb la web oberta al
+            # navegador de l'usuari, aquell missatge no ajudava gens.
+            throw (_GiaError 'web' ("A la p" + [char]0x00E0 + "gina d'entrada de la Diputaci" + [char]0x00F3 + " no hi trobo on posar l'usuari i la contrasenya. " + (_GiaQueEsVeu $s)))
+        }
         $js = $null
         Invoke-ClicTextDevTools $s ('Inicia la sessi' + [char]0x00F3) 20
         if (-not (Wait-TextDevTools $s 'GIA - Gestor' 60 'comenca')) {
@@ -414,6 +444,9 @@ function Invoke-GiaBaixada($acces, [string]$desti, [scriptblock]$fase = $null, [
     } catch {
         $r.Error = [string]$_.Exception.Message
         $r.Tipus = _GiaTipusDe $_.Exception
+        # La foto del que es veia, per saber que ha canviat (la contrasenya hi
+        # surt amb punts). La desa Invoke-GiaBaixadaPassada, nomes en local.
+        try { if ($null -ne $s) { $r.Captura = [string](Invoke-DevTools $s 'Page.captureScreenshot' @{ format = 'png' } $s.Pagina 20).data } } catch { }
     } finally {
         $acces = $null
         Stop-NavegadorDevTools $s
@@ -461,6 +494,12 @@ function Invoke-GiaBaixadaPassada([bool]$manual) {
     $n = 0; [void][int]::TryParse([string]$est['fallades'], [ref]$n)
     [void](_GiaDesaEstat @{ fase = ''; error = [string]$r.Error; error_tipus = [string]$r.Tipus; error_el = (Get-Date).ToString('o'); fallades = [string]($n + 1) })
     _GiaLog ($qui + ', ERROR (' + [string]$r.Tipus + '): ' + ([string]$r.Error -replace "`r?`n", ' '))
+    if ([string]$r.Captura -ne '') {
+        try {
+            [System.IO.File]::WriteAllBytes((Join-Path $LocalActivitatsDir 'gia-baixada-error.png'), [Convert]::FromBase64String([string]$r.Captura))
+            _GiaLog '  Que es veia: gia-baixada-error.png'
+        } catch { }
+    }
     return $r
 }
 

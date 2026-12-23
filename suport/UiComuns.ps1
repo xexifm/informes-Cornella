@@ -892,7 +892,8 @@ function Show-EditorAssumpteCos {
     [void](_AddBrandHeader $form $Titol $Subtitol)
 
     $btnBack.add_Click({ $form.Close() }.GetNewClosure())
-    $btnSave.add_Click({
+    $estat.Text = [string]$tbA.Text + "`0" + [string]$tbC.Text   # el que hi ha desat
+    $desaText = {
         $valors = [ordered]@{
             assumpte = [string]$tbA.Text
             cos      = ([string]$tbC.Text -replace "`r`n", "`n")
@@ -901,7 +902,18 @@ function Show-EditorAssumpteCos {
             [System.Windows.Forms.MessageBox]::Show(("Aquest correu va als titulars i no pot anar sense assumpte o sense text. No s'ha desat."), $TextFinestra, 'OK', 'Warning') | Out-Null
             return
         }
-        if (& $Desa $valors) { $estat.Desat = $true }
+        if (& $Desa $valors) { $estat.Desat = $true; $estat.Text = [string]$tbA.Text + "`0" + [string]$tbC.Text }
+    }.GetNewClosure()
+    $btnSave.add_Click({ & $desaText }.GetNewClosure())
+    # Enrere (o la X) amb canvis: es pregunta, com a l'editor de catalegs.
+    $form.add_FormClosing({
+        param($s, $e)
+        if (([string]$tbA.Text + "`0" + [string]$tbC.Text) -ceq $estat.Text) { return }
+        $q = [System.Windows.Forms.MessageBox]::Show('Hi ha canvis sense desar. Vols desar-los?', $TextFinestra, 'YesNoCancel', 'Warning')
+        if ($q -eq 'No') { return }
+        if ($q -eq 'Yes') { & $desaText }
+        # Cancel·lar, o un desat que no ha anat be: la finestra es queda.
+        if (([string]$tbA.Text + "`0" + [string]$tbC.Text) -cne $estat.Text) { $e.Cancel = $true }
     }.GetNewClosure())
 
     [void]$form.ShowDialog()

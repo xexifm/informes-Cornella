@@ -111,9 +111,13 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere) }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) $yBotons
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere
-    $btnOk.add_Click({
+    # El que hi ha a la pantalla es recull EN TANCAR-LA, i no al boto Continuar:
+    # Enrere i la X tambe ho han de tornar. Igual a les altres tres pantalles.
+    $form.add_FormClosing({
         foreach ($k in $radios.Keys) { if ($radios[$k].Checked) { $res.Fase = $k } }
         $res.Prov = [bool]$cbProv.Checked
+    }.GetNewClosure())
+    $btnOk.add_Click({
         $res.Nav = 'fwd'
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())
@@ -576,8 +580,8 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         @{ Nom = 'Cap'; Text = 'Desmarcar-ho tot' }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) 606 -Ancorat
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere; $btnTot = $peu.Tot; $btnCap = $peu.Cap
-    # EL QUE ES RECORDA de la pantalla. Una funcio per als DOS botons: Enrere
-    # tambe ho torna (abans perdia tot el que s'acabava de marcar i omplir).
+    # EL QUE ES RECORDA de la pantalla, en tancar-la per qualsevol cami (Enrere
+    # perdia tot el que s'acabava de marcar i omplir).
     $fn.Memoria = {
         $mem = @{}
         for ($i = 0; $i -lt $punts.Count; $i++) {
@@ -598,10 +602,11 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         }
         return $mem
     }.GetNewClosure()
+    $form.add_FormClosing({ $res.Memoria = & $fn.Memoria }.GetNewClosure())
 
     $btnOk.add_Click({
         $sel = New-Object System.Collections.ArrayList
-        $res.Memoria = & $fn.Memoria
+        [void](& $fn.Memoria)   # deixa $e.Valors al dia
         # EN L'ORDRE DEL CATALEG, no el de l'arbre: agrupar es NOMES de pantalla.
         for ($i = 0; $i -lt $punts.Count; $i++) {
             $p = $punts[$i]
@@ -636,7 +641,7 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())
 
-    $btnBack.add_Click({ $res.Memoria = & $fn.Memoria; $form.Close() }.GetNewClosure())
+    $btnBack.add_Click({ $form.Close() }.GetNewClosure())
 
     $fn.MarcaTot = {
         param($valor)
@@ -728,7 +733,6 @@ function Select-LlicTecnic($pre, $preDocs = $null) {
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere) }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) 380
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere
-    # El que hi ha escrit, per als DOS botons: Enrere tampoc no ho perd.
     $recull = {
         $tria = [ordered]@{}
         foreach ($d in $docs) {
@@ -741,6 +745,7 @@ function Select-LlicTecnic($pre, $preDocs = $null) {
         $res.Camps = @{}
         foreach ($k in $tb.Keys) { $res.Camps[$k] = [string]$tb[$k].Text }
     }.GetNewClosure()
+    $form.add_FormClosing({ & $recull }.GetNewClosure())
     $btnOk.add_Click({
         & $recull
         $res.Text = _LlicTextDocumentacio $tb['Tecnic'].Text $tb['NumCol'].Text $tb['Collegi'].Text $tb['Data'].Text
@@ -749,7 +754,7 @@ function Select-LlicTecnic($pre, $preDocs = $null) {
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())
 
-    $btnBack.add_Click({ & $recull; $form.Close() }.GetNewClosure())
+    $btnBack.add_Click({ $form.Close() }.GetNewClosure())
 
     [void](_AddBrandHeader $form ('Documentaci' + [char]0x00F3) ('Qui ha signat el projecte i amb quin Id Firmadoc') 56)
     [void]$form.ShowDialog()
@@ -838,19 +843,24 @@ function Select-LlicCondicions($actors, $marcats, $pdfs = $null, [switch]$Mns) {
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere) }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) 448 -Ancorat
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere
-    $btnOk.add_Click({
+    $form.add_FormClosing({
         # En l'ordre de la LLISTA (el del cataleg), no en el que s'han clicat.
         $tri = New-Object System.Collections.ArrayList
         $rutes = @{}
-        $sensePdf = New-Object System.Collections.ArrayList
         foreach ($f in $files) {
             $ruta = ([string]$f.Tb.Text).Trim().Trim('"')
             # Es recorden TOTES les rutes, tambe les dels no marcats: desmarcar
             # un actor un moment no ha de fer perdre el seu PDF.
             if ($ruta) { $rutes[[string]$f.Nom] = $ruta }
-            if (-not $f.Cb.Checked) { continue }
-            [void]$tri.Add([string]$f.Nom)
-            if (-not $ruta) { [void]$sensePdf.Add([string]$f.Nom) }
+            if ($f.Cb.Checked) { [void]$tri.Add([string]$f.Nom) }
+        }
+        $res.Actors = $tri.ToArray()
+        $res.Pdfs = $rutes
+    }.GetNewClosure())
+    $btnOk.add_Click({
+        $sensePdf = New-Object System.Collections.ArrayList
+        foreach ($f in $files) {
+            if ($f.Cb.Checked -and -not ([string]$f.Tb.Text).Trim().Trim('"')) { [void]$sensePdf.Add([string]$f.Nom) }
         }
         if ($sensePdf.Count -gt 0) {
             $r = [System.Windows.Forms.MessageBox]::Show(
@@ -859,8 +869,6 @@ function Select-LlicCondicions($actors, $marcats, $pdfs = $null, [switch]$Mns) {
                 'Condicions', 'YesNo', 'Warning')
             if ($r -ne 'Yes') { return }
         }
-        $res.Actors = $tri.ToArray()
-        $res.Pdfs = $rutes
         $res.Nav = 'fwd'
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())

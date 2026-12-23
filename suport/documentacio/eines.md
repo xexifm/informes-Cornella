@@ -2981,6 +2981,16 @@ TEXT que es veu** (`Invoke-ClicTextDevTools`), com a les captures:
   botó **Aturar** reconeix l'Edge per la marca del perfil
   (`$Script:NavegadorsSegonPla`).
 
+**L'entrada s'ESPERA i, si falla, diu què hi ha** (desembre 2026). L'usuari: «la
+web no està caiguda, he pogut entrar bé durant tot el matí». Els camps es
+miraven **un sol cop** i, si no hi eren, el missatge culpava la web. Ara
+s'esperen (també dins d'un marc, i tornant a obrir la pàgina a mig camí);
+la contrasenya només es posa en una pàgina de la mateixa web o de `diba.cat`; i
+l'error porta el títol, l'adreça i el principi del text (`_GiaQueEsVeu`), amb la
+foto a `local\base-dades-activitats\gia-baixada-error.png`. **La causa d'aquell
+dia no es va poder confirmar**: la Diputació talla la connexió des del
+contenidor. Si torna a passar, demana aquella foto.
+
 **On va el fitxer i quin es fa servir.** A `$LocalActivitatsDir`, amb el nom del
 GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`
 (`_GiaNomFitxer`). Abans de desar-los es comprova que tots dos són Excels

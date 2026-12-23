@@ -2189,14 +2189,16 @@ Write-Host "`n--- ENRERE NO PERD LA TRIA (guard) ---"
 # l'informe». L'unic cami que el perdia en silenci: marcar-lo, tornar enrere a
 # corregir un altre pas, i avancar. Cada pas ha de recordar la tria ABANS de
 # decidir cap a on va, i cada pantalla l'ha de tornar tambe amb Enrere.
-Assert ($srcSelI -match "if \(\`$res -eq 'Retry'\) \{ return \[pscustomobject\]@\{ Nav='back'; Data=\`$result \} \}") 'Select-Items: Enrere torna la tria'
-Assert ($srcLlP -match '\$btnBack\.add_Click\(\{ \$res\.Memoria = & \$fn\.Memoria; \$form\.Close\(\) \}') 'Select-LlicDocumentacio: Enrere torna la memoria'
-Assert ($srcLlP -match '\$btnBack\.add_Click\(\{ & \$recull; \$form\.Close\(\) \}') 'Select-LlicTecnic: Enrere torna el que hi ha escrit'
-$srcLlE = _SenseComentaris (Join-Path $dirImp 'Llicencia.ps1')
-$srcWiz3 = _SenseComentaris (Join-Path $dirImp 'Wizard.ps1')
-AssertEq ([regex]::Matches($srcLlE, "(?s)\`$st\.ProjSel = \`$r\.Data(?:(?!break).)*?if \(\`$r\.Nav -eq 'back'\)").Count) 2 'Llicencia: els dos passos Projecte recorden la tria abans de tornar enrere'
-AssertEq ([regex]::Matches($srcLlE, "\`$st\.(MemAbans|MemDespres) = \`$r\.Memoria \}\s*if \(\`$r\.Nav -ne 'fwd'\)").Count) 2 'Llicencia: ABANS i DESPRES recorden la memoria abans de tornar enrere'
-Assert ($srcWiz3 -match "(?s)if \(\`$r\.Nav -eq 'back'\) \{\s*\`$pre\.Keys\s*= @\(Get-SelectedKeysFromResult \`$r\.Data\)") 'Assistent, Pas 3: Enrere recorda la tria'
+# La navegacio sencera es prova a 25-navegacio.ps1; aqui, que cap PANTALLA (que
+# a Linux no s'obren) no torni un Enrere buit.
+$enrereBuit = @(Get-ChildItem -LiteralPath $dirImp -Filter *.ps1 | ForEach-Object {
+    $n = $_.Name; [regex]::Matches((_SenseComentaris $_.FullName), "@\{\s*Nav\s*=\s*'(back|stay)'\s*\}") | ForEach-Object { $n + ': ' + $_.Value }
+})
+# L'unic que no en porta es l'objecte $res de Select-LlicFase, que s'omple en tancar.
+AssertEq ($enrereBuit -join ' ; ') "LlicenciaPantalles.ps1: @{ Nav = 'back' }" 'Cap pantalla torna un Enrere sense el que hi havia escrit'
+AssertEq ([regex]::Matches($srcLlP, 'add_FormClosing\(').Count) ([regex]::Matches($srcLlP, '\(_TxtEnrere\)').Count) 'Llicencia: cada pantalla amb Enrere recull el que hi ha EN TANCAR-SE (tambe amb la X)'
+$srcTxt = _SenseComentaris (Join-Path $dirImp 'UiComuns.ps1')
+Assert ($srcTxt -match '(?s)add_FormClosing\(\{\s*param\(\$s, \$e\)\s*if \(\(\[string\]\$tbA\.Text.*?YesNoCancel') 'Textos de correu: Enrere amb canvis pregunta si es volen desar'
 
 Write-Host "`n--- L'avis d'actualitzacio: en obrir el programa i en tornar de la safata (guard) ---"
 # L'usuari: «cada vegada que s'obre el programa (si s'obre en segon pla, en

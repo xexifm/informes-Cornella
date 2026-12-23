@@ -63,52 +63,78 @@ function Invoke-ActExtrFlow {
         [System.Windows.Forms.MessageBox]::Show($_.Exception.Message, "Activitats extraordin$([char]0x00E0)ries", 'OK', 'Error') | Out-Null
         return
     }
+    if ($null -eq $Script:ActExtrPendents) { $Script:ActExtrPendents = @{} }
+    $pendents = $Script:ActExtrPendents
     $word = $null
     try {
         while ($true) {
             $sel = Show-ActExtrList $registry
             if ($sel.Action -eq 'exit') { break }
 
+            # ENRERE ES LA PANTALLA ANTERIOR (documentacio -> capcalera -> llista) i
+            # no perd res: el que no s'ha desat al registre queda a $pendents
+            # i es retroba en tornar a obrir la mateixa activitat. ('' = la
+            # capcalera d'una de nova.)
             $header = $null; $answers = $null; $delivered = $null
-            if ($sel.Action -eq 'new') {
-                $h = Get-ActExtrHeader
-                if ($h.Nav -ne 'next') { continue }
-                $header = $h.Data
-                # Aquest GIA JA ES AL REGISTRE (nomes n'hi cap una per GIA):
-                # comencar de zero en substituiria les respostes i la
-                # documentacio apuntada. Es pregunta (desembre 2026).
-                $jaHiEs = Get-ActExtrActivity $registry ([string]$header.ID_GIA)
-                if ($null -ne $jaHiEs) {
-                    $q = [System.Windows.Forms.MessageBox]::Show(
-                        ("L'ID GIA " + [string]$header.ID_GIA + " ja t" + [char]0x00E9 + " una activitat extraordin" + [char]0x00E0 + "ria desada (" + [string]$jaHiEs.Header.ACTIVITAT + ").`n`n" +
-                         "S" + [char]0x00ED + " = obrir la que ja hi ha`nNo = comen" + [char]0x00E7 + "ar-la de zero (se'n substitueixen les dades; els informes fets es conserven)`nCancel" + [char]0x00B7 + "lar = tornar a la llista"),
-                        "Activitat extraordin$([char]0x00E0)ria", 'YesNoCancel', 'Question')
-                    if ($q -eq 'Cancel') { continue }
-                    if ($q -eq 'Yes') {
-                        $answers   = $jaHiEs.Decret
-                        $delivered = $jaHiEs.Punts
-                        $h = Get-ActExtrHeader -preload $jaHiEs.Header -lockId $true
-                        $header = if ($h.Nav -eq 'next') { $h.Data } else { $jaHiEs.Header }
-                    }
-                }
-            } else {
+            $existent = ($sel.Action -ne 'new')   # l'ID ja no es pot canviar
+            $versio = ''
+            if (-not $existent) { $header = $pendents[''] }
+            else {
                 $act = Get-ActExtrActivity $registry $sel.Id
                 if ($null -eq $act) { continue }
                 $header    = $act.Header
                 $answers   = $act.Decret
                 $delivered = $act.Punts
-                # Permet revisar/editar la capcalera abans del Pas 3.
-                $h = Get-ActExtrHeader -preload $header -lockId $true
-                if ($h.Nav -eq 'next') { $header = $h.Data }
+                $versio    = [string]$act.ModificatAt
+                # Si mentrestant s'ha desat des d'un altre PC, mana el registre.
+                $p = $pendents[[string]$sel.Id]
+                if ($null -ne $p -and [string]$p.Versio -eq $versio) { $header = $p.Header; $answers = $p.Answers; $delivered = $p.Delivered }
             }
 
-            # Pas 3 (es pot repetir fins que es tanqui amb Enrere)
-            $stay = $true
-            while ($stay) {
+            $pantalla = 'capcalera'
+            while ($pantalla -ne '') {
+                if ($pantalla -eq 'capcalera') {
+                    $h = Get-ActExtrHeader -preload $header -lockId $existent
+                    $header = $h.Data
+                    if ($h.Nav -ne 'next') {
+                        if (-not $existent) { $pendents[''] = $header }
+                        $gia = [string]$header.ID_GIA
+                        if ($gia -ne '' -and ($existent -or $null -ne $answers)) { $pendents[$gia] = @{ Header = $header; Answers = $answers; Delivered = $delivered; Versio = $versio } }
+                        $pantalla = ''; continue
+                    }
+                    if (-not $existent) {
+                        $gia = [string]$header.ID_GIA
+                        # Aquest GIA JA ES AL REGISTRE (nomes n'hi cap una per GIA):
+                        # comencar de zero en substituiria les respostes i la
+                        # documentacio apuntada. Es pregunta (desembre 2026), un
+                        # cop per GIA: tornar Enrere no ho torna a demanar.
+                        $jaHiEs = Get-ActExtrActivity $registry $gia
+                        if ($null -ne $jaHiEs -and $versio -ne ('zero|' + $gia)) {
+                            $q = [System.Windows.Forms.MessageBox]::Show(
+                                ("L'ID GIA " + $gia + " ja t" + [char]0x00E9 + " una activitat extraordin" + [char]0x00E0 + "ria desada (" + [string]$jaHiEs.Header.ACTIVITAT + ").`n`n" +
+                                 "S" + [char]0x00ED + " = obrir la que ja hi ha`nNo = comen" + [char]0x00E7 + "ar-la de zero (se'n substitueixen les dades; els informes fets es conserven)`nCancel" + [char]0x00B7 + "lar = tornar a la cap" + [char]0x00E7 + "alera"),
+                                "Activitat extraordin$([char]0x00E0)ria", 'YesNoCancel', 'Question')
+                            if ($q -eq 'Cancel') { continue }
+                            if ($q -eq 'Yes') {
+                                $existent  = $true
+                                $header    = $jaHiEs.Header
+                                $answers   = $jaHiEs.Decret
+                                $delivered = $jaHiEs.Punts
+                                $versio    = [string]$jaHiEs.ModificatAt
+                                continue
+                            }
+                            $versio = 'zero|' + $gia
+                        }
+                        $p = $pendents[$gia]
+                        if ($null -eq $answers -and $null -ne $p -and [string]$p.Versio -eq $versio) { $answers = $p.Answers; $delivered = $p.Delivered }
+                    }
+                    $pantalla = 'documentacio'
+                }
+
                 $r = Edit-ActExtrDocumentacio -header $header -answers $answers -delivered $delivered
-                if ($r.Action -eq 'back') { $stay = $false; break }
                 $answers   = $r.Answers
                 $delivered = $r.Delivered
+                if ($r.Action -eq 'back') { $pantalla = 'capcalera'; continue }
 
                 $decret   = Build-ActExtrDecret $answers
                 $computed = Get-ActExtrComputed $decret
@@ -165,13 +191,16 @@ function Invoke-ActExtrFlow {
                 }
                 $registry = Set-ActExtrActivity $registry $activity
                 Save-ActExtrRegistry $registry
+                # Ja es al registre: res pendent.
+                $pendents.Remove(''); $pendents.Remove([string]$header.ID_GIA)
+                $existent = $true; $versio = [string]$activity.ModificatAt
 
                 if ($r.Action -in @('req','fav','no')) {
                     Show-InformeAlUsuari $word $outPath
                     [System.Windows.Forms.MessageBox]::Show("Document generat:`n$outPath",'Finalitzat','OK','Information') | Out-Null
                     # En obrir Word per a l'usuari, no el tanquem; sortim al llistat.
                     $word = $null
-                    $stay = $false
+                    $pantalla = ''
                 } else {
                     # 'save': nomes desar; tornem al Pas 3 amb les dades desades.
                     [System.Windows.Forms.MessageBox]::Show('Dades desades al registre.','Desat','OK','Information') | Out-Null

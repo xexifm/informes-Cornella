@@ -11,9 +11,11 @@
                         "Exportar", uns segons, "Descarregar" i "Tornar"
     /gia/baixa?t=act|est     l'Excel (una capcalera OLE i prou)
   Amb -Caigut, la pagina d'entrada torna 503 (la web caiguda).
+  Amb -Lent, els camps de l'entrada surten al cap de 2 segons i dins d'un marc.
+  Amb -Rara, l'entrada es una pagina sense camps (un avis).
   S'atura sol quan $Fi (un fitxer) existeix o al cap de 5 minuts.
 #>
-param([int]$Port, [string]$Fi, [switch]$Caigut)
+param([int]$Port, [string]$Fi, [switch]$Caigut, [switch]$Lent, [switch]$Rara)
 
 $l = [System.Net.HttpListener]::new()
 $l.Prefixes.Add("http://127.0.0.1:$Port/")
@@ -77,6 +79,8 @@ while ((Get-Date) -lt $fiTemps -and -not (Test-Path -LiteralPath $Fi)) {
             else { Respon $ctx 200 ($login -replace '__ERROR__', '<p>Usuari o contrasenya incorrectes.</p>') }
             continue
         }
+        if ($cami -eq '/vus/login.asp' -and $Rara) { Respon $ctx 200 '<title>Avís</title><p>Accepta les condicions per continuar</p>'; continue }
+        if ($cami -eq '/vus/login.asp' -and $Lent -and -not $ctx.Request.Url.Query) { Respon $ctx 200 '<div id="x">Un moment...</div><script>setTimeout(function(){document.getElementById("x").innerHTML="<iframe src=\"/vus/login.asp?marc=1\" width=600 height=400></iframe>";},2000)</script>'; continue }
         if ($cami -eq '/vus/login.asp') { Respon $ctx 200 ($login -replace '__ERROR__', ''); continue }
         if (-not $sessio) { Respon $ctx 302 '' @{ 'Location' = '/vus/login.asp' }; continue }
         switch ($cami) {

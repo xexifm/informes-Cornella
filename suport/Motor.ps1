@@ -661,6 +661,7 @@ function Ensure-AppDataDir {
 # ----------------------------------------------------------------------------
 . (Join-Path $ScriptRoot 'SegonPla.ps1')
 . (Join-Path $ScriptRoot 'Safata.ps1')
+. (Join-Path $ScriptRoot 'Esborranys.ps1')
 
 
 # ----------------------------------------------------------------------------

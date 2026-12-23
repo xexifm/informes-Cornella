@@ -296,3 +296,28 @@ clavada al codi i ara surten del **peu real** de l'última etiqueta.
   `Settings.ps1` i aplica l'override pel seu compte, DESPRÉS de carregar el
   seu `config.ps1` i ABANS de derivar-ne res més (p.ex. les subcarpetes de
   Drive a partir de `$DriveBaseDir`).
+
+## ENRERE NO PERD RES (desembre 2026)
+
+L'usuari va marcar un requeriment i no li va sortir a l'informe: havia tornat
+Enrere pel camí. «Enrere no ha de fer perdre res, només anar a la pantalla
+anterior.» La regla, per a **qualsevol** pantalla amb Enrere:
+
+- **La pantalla torna el que té, amb qualsevol botó** (`Nav='back'; Data=…`), i a
+  Llicència també amb la X: es recull a `FormClosing`. Guard a `06-guards.ps1`.
+- **L'assistent ho recorda ABANS de mirar `Nav`.**
+- **Enrere al primer pas (al menú), la X i un error en generar** deixen l'informe
+  **a mitges** (`Esborranys.ps1`): en tornar al mateix assistent es pregunta si
+  es vol continuar. Es pregunta perquè, si es recuperés sol, l'informe d'una
+  altra activitat sortiria amb els punts de la primera. Només en memòria, mentre
+  el programa és obert.
+- **Canviar l'ID GIA** a mig camí pregunta si es conserva la feina (corregir un ID)
+  o es comença de nou (una altra activitat).
+- Les activitats extraordinàries i el seguiment, igual. L'editor de textos de
+  correu pregunta si es volen desar els canvis.
+
+**Per què cap auditoria no ho havia vist**: les finestres no s'obren a Linux i les
+proves començaven amb la tria ja feta. `25-navegacio.ps1` fa córrer els
+assistents de debò amb pantalles de mentida: fins a l'última, Enrere fins al
+menú, tornar-hi, i el document ha de ser **el mateix**. **Un pas nou d'un
+assistent s'ha d'afegir a aquella prova.**

@@ -263,6 +263,15 @@ surti marcat per defecte*. També hi ha **«Marcar-ho tot»** i **«Desmarcar-ho
 tot»**. Al bloc d'**abans** surten desmarcades, perquè
 allà cada punt demana a més dir si ja es disposa de la documentació.
 
+Alguns punts van **lligats**: si a *abans* demanes una autorització (AMB,
+Sanitat, Educació, Comerç, informe d'Incendis o Atmosfera), el document que li
+correspon surt ja marcat a *després*. El pots desmarcar.
+
+**Enrere** només torna a la pantalla anterior: no es perd res del que hi havies
+posat. Si surts al menú (o tanques la finestra) amb un informe a mitges, en
+tornar a entrar-hi et pregunta si el vols continuar, mentre no tanquis el
+programa.
+
 A qualsevol llista de requeriments, amb el **clic dret** també pots marcar els
 que demanes més (**favorits, en vermell**) i els que **no uses mai (en gris
 clar)**. Si poses en gris una secció, s'hi posa tot el que té a dins.

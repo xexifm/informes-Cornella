@@ -226,10 +226,17 @@ function ConvertTo-LlicenciaRecord($st, $historial = @()) {
 # Els catalegs carregats, la fase i la capcalera es queden.
 function Clear-LlicenciaState($st) {
     foreach ($k in 'MemAbans','MemDespres','ProjKeys','ProjVals','ProjSel','TecnicDocs','CondActors','CondPdfs','CondAdjunts','MnsCondActors','Doc','Abans','Despres') { $st[$k] = $null }
+    $st['LligatsFets'] = @{}
     $st['Tecnic'] = @{}
     $st['Fields'] = [ordered]@{}
     $st['MnsAdjunts'] = @()
     $st['MnsDesfavorable'] = $false
+}
+
+# Hi ha res marcat o omplert que es pugui perdre? PURA.
+function _LlicTeFeina($st) {
+    foreach ($k in 'MemAbans','MemDespres','MnsCondActors','CondActors') { if ($null -ne $st[$k]) { return $true } }
+    return (@(@($st['ProjKeys']) | Where-Object { $_ }).Count -gt 0)
 }
 
 # ...i de tornada: omple $st amb el que consti a la fitxa. PURA (modifica el
@@ -242,6 +249,7 @@ function Restore-LlicenciaState($record, $st) {
     $r = ConvertTo-Mapa $record
     $st['MemAbans']   = ConvertFrom-LlicenciaMemoria $r['Abans']
     $st['MemDespres'] = ConvertFrom-LlicenciaMemoria $r['Despres']
+    $st['LligatsFets'] = _LlicLligatsDeFitxa $st['MemAbans'] $st['MemDespres']
     $st['ProjKeys']   = @($r['ProjKeys'])
     $st['ProjVals']   = ConvertTo-Mapa $r['ProjVals']
     $st['Tecnic']     = ConvertTo-Mapa $r['Tecnic']

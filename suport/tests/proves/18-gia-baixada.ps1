@@ -133,11 +133,11 @@ if (-not $IsLinux -or -not (Test-Path -LiteralPath $giaNav)) {
     New-Item -ItemType Directory -Path $giaArrel | Out-Null
     $giaServidors = New-Object System.Collections.ArrayList
     $giaEngega = {
-        param([switch]$Caigut)
+        param([switch]$Caigut, [switch]$Lent, [switch]$Rara)
         $l = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0); $l.Start(); $port = $l.LocalEndpoint.Port; $l.Stop()
         $fi = Join-Path $giaArrel ('fi-' + $port)
         $a = @('-NoProfile', '-File', (Join-Path $TestsDir (Join-Path 'dades' 'gia-simulat.ps1')), '-Port', $port, '-Fi', $fi)
-        if ($Caigut) { $a += '-Caigut' }
+        if ($Caigut) { $a += '-Caigut' }; if ($Lent) { $a += '-Lent' }; if ($Rara) { $a += '-Rara' }
         $p = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $a -PassThru
         [void]$giaServidors.Add(@{ P = $p; Fi = $fi })
         $url = "http://127.0.0.1:$port/vus/login.asp"
@@ -146,6 +146,7 @@ if (-not $IsLinux -or -not (Test-Path -LiteralPath $giaNav)) {
     }.GetNewClosure()
     try {
         $env:INFORMES_NAVEGADOR = $giaNav
+        $giaOrigEsp = $Script:GiaEsperaEntrada; $Script:GiaEsperaEntrada = 5   # les proves no han d'esperar 40 segons
         $Script:DevToolsArgsExtra = @('--no-sandbox', '--no-proxy-server')
         $giaUrl = & $giaEngega
         $giaDesti = Join-Path $giaArrel 'base'
@@ -170,12 +171,22 @@ if (-not $IsLinux -or -not (Test-Path -LiteralPath $giaNav)) {
         AssertEq "$($giaR3.Ok)|$($giaR3.Tipus)" 'False|web' 'de debo: la web caiguda -> web (es torna a provar d''aqui a una hora)'
         Assert (-not (Test-Path -LiteralPath (Join-Path $giaArrel 'b3'))) 'de debo: si falla, no deixa res a la carpeta'
 
+        # L'ENTRADA QUE TRIGA (desembre 2026: «la web no esta caiguda, he pogut
+        # entrar be tot el mati»): els camps s'esperen, tambe dins d'un marc.
+        $giaR5 = Invoke-GiaBaixada @{ Usuari = 'USR'; Contrasenya = 'CLAU' } (Join-Path $giaArrel 'b5') $null (& $giaEngega -Lent)
+        AssertEq "$($giaR5.Ok)|$($giaR5.Error)" 'True|' 'de debo: si els camps de l''entrada triguen o son en un marc, s''esperen'
+        # I si no hi son, es diu que hi ha i se'n desa la foto.
+        $giaR6 = Invoke-GiaBaixada @{ Usuari = 'USR'; Contrasenya = 'CLAU' } (Join-Path $giaArrel 'b6') $null (& $giaEngega -Rara)
+        AssertEq "$($giaR6.Ok)|$($giaR6.Tipus)" 'False|web' 'de debo: una entrada sense camps -> web'
+        Assert ($giaR6.Error -like '*Accepta les condicions*' -and $giaR6.Error -notlike '*caiguda*') 'de debo: i l''avis diu que ensenya la pagina'
+        Assert ($giaR6.Captura.Length -gt 100 -and [Convert]::FromBase64String($giaR6.Captura)[1] -eq 0x50) 'de debo: i en queda la foto'
+
         $giaR4 = Invoke-GiaBaixada $null $giaDesti $null $giaUrl
         AssertEq "$($giaR4.Ok)|$($giaR4.Tipus)" 'False|credencials' 'sense acces desat -> credencials, sense obrir el navegador'
     } catch {
         Assert $false ('GIA de debo: ha petat ' + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
     } finally {
-        $Script:DevToolsArgsExtra = $giaOrigExtra; $env:INFORMES_NAVEGADOR = $giaOrigEnv
+        $Script:GiaEsperaEntrada = $giaOrigEsp; $Script:DevToolsArgsExtra = $giaOrigExtra; $env:INFORMES_NAVEGADOR = $giaOrigEnv
         foreach ($s in $giaServidors) { Set-Content -LiteralPath $s.Fi -Value 'fi'; try { if (-not $s.P.WaitForExit(5000)) { $s.P.Kill() } } catch { } }
         Remove-Item -LiteralPath $giaArrel -Recurse -Force -ErrorAction SilentlyContinue
     }

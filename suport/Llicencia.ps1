@@ -131,7 +131,24 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
              # passava: tornaves i havies de tornar a marcar-ho tot).
              MemAbans = $null; MemDespres = $null
              # De quin ID GIA s'ha llegit la fitxa ($null = encara de cap; pas 2).
-             DbGia = $null }
+             DbGia = $null
+             # Els punts de DESPRES que ha marcat el programa per un lligam amb
+             # ABANS (_LlicAplicaLligams).
+             LligatsFets = @{}
+             # "Recuperar dades ultim informe" premut i despres Enrere.
+             Recuperat = $null }
+    # El que va quedar a mitges en aquest mateix assistent (Esborranys.ps1).
+    # Venint del boto "Generar" d'una fitxa, el d'aquella activitat: si el del
+    # menu es d'una altra, ni es toca ni es pregunta.
+    $clauEsb = 'llic|' + $titol
+    $giaVol = if ($null -ne $preHeader) { ([string](ConvertTo-Mapa $preHeader)['ID_GIA']).Trim() } else { '' }
+    if ($giaVol -ne '' -and (Get-EsborranyGia $clauEsb) -ne $giaVol) { $clauEsb += '|' + $giaVol }
+    $esb = Get-Esborrany $clauEsb
+    if ($null -ne $esb) {
+        $st = $esb.St
+        foreach ($k in 'Req1', 'IdxReq1', 'SeccionsProjecte', 'MnsCataleg') { $st[$k] = $null }   # els catalegs, sempre del disc
+    }
+    $fet = $false
     $step = 1
     try {
         while ($true) {
@@ -140,14 +157,18 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $marca = if ($null -ne $fases -and -not (_LlicLlistaTeFasesLlarga $fases)) { _MnsNomMenu } else { '' }
                     $selPas1 = if ($st.ModSubst) { [string](_MnsFaseLlicencia).Clau } else { $st.Fase }
                     $r = Select-LlicFase $selPas1 $st.Prov $fases $titol $marca
-                    if ($r.Nav -ne 'fwd') { return }
+                    if ($null -ne $r.Prov) { $st.Prov = [bool]$r.Prov }
+                    if ($r.Nav -ne 'fwd') {
+                        $st.ModSubst = ([string]$r.Fase -eq [string](_MnsFaseLlicencia).Clau)
+                        if ($r.Fase -and -not $st.ModSubst) { $st.Fase = [string]$r.Fase }
+                        return
+                    }
                     # La Modificacio Substancial L20/2009: a triar la fase de
                     # llicencia (pas 11). $st.Fase no es toca: si l'usuari torna
                     # Enrere, hi trobara el que havia triat.
                     if ([string]$r.Fase -eq [string](_MnsFaseLlicencia).Clau) { $st.ModSubst = $true; $step = 11; break }
                     $st.ModSubst = $false
                     $st.Fase = [string]$r.Fase
-                    $st.Prov = [bool]$r.Prov
                     $step = 2
                 }
                 11 {
@@ -155,9 +176,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # fases i la casella de la llicencia provisional.
                     $mod = _MnsFaseLlicencia
                     $r = Select-LlicFase (_LlicFasePerDefecte (_LlicFases) ([string]$st.Fase)) $st.Prov (_LlicFases) ([string]$mod.Nom + ' - Pas 1') ([string]$mod.Nom)
-                    if ($r.Nav -ne 'fwd') { $step = 1; break }
-                    $st.Fase = [string]$r.Fase
+                    if ($r.Fase) { $st.Fase = [string]$r.Fase }
                     $st.Prov = [bool]$r.Prov
+                    if ($r.Nav -ne 'fwd') { $step = 1; break }
                     $step = 2
                 }
                 2 {
@@ -166,9 +187,10 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # de qualsevol, i des d'una MNS sortia un "Requeriment - Nou".
                     $r = Get-HeaderData -preload $st.HeaderPre -Cerca:([bool]$st.CercaHeader) -tipus (_LlicTipusRecupera ([string]$st.Fase) ([bool]$st.ModSubst))
                     $st.CercaHeader = $false
+                    $st.HeaderPre = $r.Data
+                    if ($null -ne $r.Recovered) { $st.Recuperat = $r.Recovered }
                     if ($r.Nav -eq 'back') { $step = $(if ($st.ModSubst) { 11 } else { 1 }); break }
                     $st.Header = $r.Data
-                    $st.HeaderPre = $r.Data
                     # LA CLASSIFICACIO. Des del desembre de 2026 el Pas 2 ja en
                     # te el camp (la porten tots els informes); si arriba buit,
                     # es completa aqui des de l'Excel, per ID GIA.
@@ -190,7 +212,11 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # si torna enrere i posa un ALTRE GIA, es comenca de nou: fins
                     # al desembre de 2026 el tecnic, els punts i les condicions
                     # del primer es quedaven i es desaven a la fitxa del segon.
+                    # PERO ES PREGUNTA: corregir un ID mal escrit no es canviar
+                    # d'activitat, i llencar-ho tot seria perdre la feina.
                     $giaAra = ([string]$st.Header['ID_GIA']).Trim()
+                    if ($null -ne $st.DbGia -and [string]$st.DbGia -ne $giaAra -and (_LlicTeFeina $st) -and
+                        (Test-ConservarEnCanviarGia ([string]$st.DbGia) $giaAra)) { $st.DbGia = $giaAra }
                     if ($null -eq $st.DbGia -or [string]$st.DbGia -ne $giaAra) {
                         if ($null -ne $st.DbGia) { Clear-LlicenciaState $st }
                         $st.DbGia = $giaAra
@@ -212,9 +238,10 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # EL QUE ES VA RECUPERAR al pas 2 (l'ultim informe d'aquest
                     # tipus): els punts de REQ1 i els seus camps. Despres de la
                     # base de llicencies: l'usuari ho ha demanat expressament.
-                    if ($null -ne $r.Recovered) {
-                        $rec = _LlicRecuperatPunts $r.Recovered
+                    if ($null -ne $st.Recuperat) {
+                        $rec = _LlicRecuperatPunts $st.Recuperat
                         if ($null -ne $rec) { $st.ProjKeys = $rec.Keys; $st.ProjVals = $rec.Vals }
+                        $st.Recuperat = $null
                     }
                     # ELS INFORMES CURTS (les modificacions i la Transmissio)
                     # no tenen ni blocs de documentacio ni deficiencies de
@@ -272,7 +299,10 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $r = Select-LlicCondicions $actors $pre $st.CondPdfs -Mns
                     # Enrere: a la tria del sentit si n'hi ha hagut (amb
                     # observacions); si no, el 23 tornaria a passar aqui sol.
-                    if ($r.Nav -ne 'fwd') { $step = $(if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -gt 0) { 23 } else { 20 }); break }
+                    if ($r.Nav -ne 'fwd') {
+                        $st.MnsCondActors = @($r.Actors); $st.CondPdfs = $r.Pdfs
+                        $step = $(if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -gt 0) { 23 } else { 20 }); break
+                    }
                     $cp = Copy-LlicAdjunts ([string]$st.Header['ID_GIA']) @($r.Actors) $r.Pdfs
                     $st.MnsCondActors = @($r.Actors)
                     if (@($cp.Errors).Count -gt 0) {
@@ -292,16 +322,17 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # REQ1 es un favorable i no hi ha res a triar.
                     # UN DESFAVORABLE NO POT TENIR CONDICIONS (l'usuari): per
                     # aixo la tria va ABANS del pas de les condicions, i amb
-                    # desfavorable aquell pas no surt i el que s'hi hagues triat
-                    # s'oblida (_MnsPasDespresSentit).
+                    # desfavorable aquell pas no surt (_MnsPasDespresSentit) i el
+                    # document no les porta (pas 22). El que s'hi hagues triat es
+                    # recorda, per si es torna Enrere a posar-lo favorable.
                     if (@(@($st.ProjSel) | Where-Object { $null -ne $_ }).Count -gt 0) {
                         $pre = if ([bool]$st.MnsDesfavorable) { 'desfav' } else { 'fav' }
                         $r = Select-LlicFase $pre $false (_MnsOpcionsSentit) ((_MnsNomMenu) + ' - Sentit de l' + [char]0x2019 + 'informe') `
                                 (_MnsNomMenu) ('Amb aquestes observacions, com informes la sol' + [char]0x00B7 + 'licitud?') 'Favorable o desfavorable'
-                        if ($r.Nav -ne 'fwd') { $step = 20; break }
                         $st.MnsDesfavorable = ([string]$r.Fase -eq 'desfav')
+                        if ($r.Nav -ne 'fwd') { $step = 20; break }
                     } else { $st.MnsDesfavorable = $false }
-                    if ($st.MnsDesfavorable) { $st.MnsCondActors = @(); $st.MnsAdjunts = @() }
+                    if ($st.MnsDesfavorable) { $st.MnsAdjunts = @() }
                     $step = _MnsPasDespresSentit ([string]$st.Fase) ([bool]$st.MnsDesfavorable)
                 }
                 22 {
@@ -316,6 +347,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         CondicionsActors = $actorsMns
                         Desfavorable = [bool]$st.MnsDesfavorable
                     }
+                    $fet = $true
                     # Per al "Recuperar dades ultim informe" del pas 2, amb el
                     # seu tipus (MNS, MNS18, MS18, TRANS). Abans aquests
                     # informes no es desaven, i el boto portava el darrer
@@ -381,6 +413,14 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # S'apliquen AQUI perque la pantalla del pas 7 i el document
                     # facin servir EXACTAMENT els mateixos punts.
                     $st.DespresTots = @(_LlicPuntsAmbEstatFase $bDesp.Punts ([string]$st.Fase))
+                    $trencats = @(_LlicLligamsTrencats @($st.AbansTots) @($st.DespresTots))
+                    if ($trencats.Count -gt 0 -and -not $st.AvisatLligams) {
+                        $st.AvisatLligams = $true   # un sol cop: no es cap error de l'informe
+                        [System.Windows.Forms.MessageBox]::Show(
+                            ("Aquests punts es marcaven sols en demanar l'autoritzaci" + [char]0x00F3 + ", i ja no es troben al cat" + [char]0x00E0 + "leg " +
+                             "(se n'ha canviat el t" + [char]0x00ED + "tol?):`n`n  " + ($trencats -join "`n  ") + "`n`nCaldr" + [char]0x00E0 + " marcar-los a m" + [char]0x00E0 + "."),
+                            'Llicencia', 'OK', 'Warning') | Out-Null
+                    }
                     $step = 4
                 }
                 4 {
@@ -437,6 +477,10 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # defecte. L'unic que hauria de sortir es el certificat final
                     # i control inicial Annex II»). Es trien alla mateix, amb el
                     # clic dret.
+                    # ...i els LLIGATS amb el que s'ha demanat a ABANS (autoritzacio
+                    # AMB -> analisi d'aigues AMB). Nomes son una proposta: es
+                    # poden desmarcar, i el que l'usuari toca, tocat queda.
+                    $st.MemDespres = _LlicAplicaLligams $st.MemAbans $st.DespresTots $st.MemDespres $st.LligatsFets
                     $r = Select-LlicDocumentacio $st.DespresTots $titol $sub ([bool]$ef.AmbEstat) $true ([bool]$ef.AmbDades) `
                             $st.MemDespres $true ([string]$ef.Estat)
                     if ($null -ne $r.Memoria) { $st.MemDespres = $r.Memoria }
@@ -452,7 +496,13 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $actors = @(_LlicActorsCondicions $llic)
                     $pre = if ($null -ne $st.CondActors) { @($st.CondActors) } else { @(_LlicActorsPerDefecte $actors $st.Abans) }
                     $r = Select-LlicCondicions $actors $pre $st.CondPdfs
-                    if ($r.Nav -ne 'fwd') { $step = 7; break }
+                    if ($r.Nav -ne 'fwd') {
+                        # Si no s'ha tocat la proposta, no es fixa: a ABANS encara
+                        # es pot canviar i s'ha de tornar a calcular.
+                        if ((@($r.Actors) -join '|') -ne ($pre -join '|')) { $st.CondActors = @($r.Actors) }
+                        $st.CondPdfs = $r.Pdfs
+                        $step = 7; break
+                    }
                     # LA COPIA LOCAL dels PDF triats (local\base-dades-llicencies\
                     # GIA <id>\a.OGAU.pdf). Si en falla alguna, es diu i es torna
                     # a la pantalla: val mes saber-ho ara que el dia de passar-ho
@@ -492,6 +542,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                         ModSubst = [bool]$st.ModSubst
                     }
                     $out = Build-LlicenciaDocument $word $model
+                    $fet = $true
                     # Es desa igual que a "Requeriment - Nou" perque el boto
                     # "Recuperar dades ultim informe" del Pas 2 hi arribi, PERO
                     # amb el seu tipus (LLIC o MS20): el boto d'una llicencia
@@ -544,6 +595,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
             ("No s'ha pogut acabar l'informe de Llicencia:`n`n" + $_.Exception.Message + $on),
             'Llicencia', 'OK', 'Error') | Out-Null
     } finally {
+        if ($fet) { Remove-Esborrany $clauEsb } else { Save-Esborrany $clauEsb $st.HeaderPre @{ St = $st } }
         # Si l'informe s'ha generat, el Word s'ha fet visible i es deixa obert
         # per a l'usuari; si es va cancel·lar pel cami, es tanca.
         if ($null -ne $word -and -not $word.Visible) { try { Close-WordApp $word } catch { } }

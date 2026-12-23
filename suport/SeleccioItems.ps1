@@ -483,7 +483,7 @@ function Select-Items {
     if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back'; Data=$result } }
     if ($result.Count -eq 0 -and -not $permetreBuit) {
         [System.Windows.Forms.MessageBox]::Show('No s''ha seleccionat cap deficiencia.','Avis','OK','Warning') | Out-Null
-        return [pscustomobject]@{ Nav='stay' }   # es torna a mostrar el Pas 3
+        return [pscustomobject]@{ Nav='stay'; Data=$result }   # es torna a mostrar el Pas 3
     }
     return [pscustomobject]@{ Nav='next'; Data=$result }
 }
@@ -680,8 +680,7 @@ function Select-Conclusions {
     [void](_AddBrandHeader $form "Conclusions de l'informe" $null 44)
 
     $res = $form.ShowDialog()
-    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { Stop-FluxTancat }
+    if ($res -ne 'OK' -and $res -ne 'Retry') { Stop-FluxTancat }
 
     # Retornem els objectes triats (no nomes el text), per preservar
     # Title i Body per al desat de sessio i l'emissio al document.
@@ -696,5 +695,6 @@ function Select-Conclusions {
     for ($i = 0; $i -lt $checks.Count; $i++) {
         if ($checks[$i].Checked) { [void]$selected.Add($checks[$i].Tag) }
     }
+    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back'; Data=$selected.ToArray() } }
     return [pscustomobject]@{ Nav='next'; Data=$selected.ToArray() }
 }

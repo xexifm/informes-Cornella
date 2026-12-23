@@ -298,6 +298,9 @@ function Get-HeaderData {
     # premer "Seguent" sense "Cercar" feia l'informe amb el titular i l'adreca
     # de l'activitat anterior (auditoria, desembre 2026).
     $dades = @{ Gia = $controls['ID_GIA'].Text.Trim() }
+    # Si ve d'un Enrere, l'ID podia estar canviat i encara sense cercar: ho diu
+    # la mateixa precarrega (vegeu el final de la funcio).
+    if ($preload -is [System.Collections.IDictionary] -and $preload.Contains('_GIA_DADES')) { $dades.Gia = [string]$preload['_GIA_DADES'] }
 
     # Boto "Recuperar dades ultim informe": carrega les dades de l'ultim
     # informe generat amb exit i les deixa als formularis perque l'usuari
@@ -384,7 +387,14 @@ function Get-HeaderData {
     })
 
     $res = $form.ShowDialog()
-    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
+    # ENRERE TORNA EL QUE HI HA ESCRIT, sense validar-ho (pot estar a mitges).
+    # _GIA_DADES: de quin ID son els camps, perque en tornar-hi es vegi si l'ID
+    # s'havia canviat sense premer Cercar.
+    if ($res -eq 'Retry') {
+        $mig = _ReadHeaderControls $controls
+        $mig['_GIA_DADES'] = [string]$dades.Gia
+        return [pscustomobject]@{ Nav='back'; Data=$mig; Recovered=$script:_recoveredReport }
+    }
     if ($res -ne 'OK')    { Stop-FluxTancat }
     return [pscustomobject]@{ Nav='next'; Data=$script:_headerData; Recovered=$script:_recoveredReport }
 }

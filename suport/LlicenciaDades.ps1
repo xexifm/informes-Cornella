@@ -540,6 +540,82 @@ function _LlicClauPunt($punt) {
     return ('#' + [string]$punt.Titol)
 }
 
+# ELS LLIGAMS ABANS -> DESPRES (l'usuari, desembre 2026): demanar una
+# autoritzacio abans de la resolucio porta un document despres (l'autoritzacio
+# d'abocaments de l'AMB, l'analisi de les aigues). En va validar AQUESTS i va
+# descartar els controls periodics, Vector Sol, els certificats SP 136 i les
+# instal·lacions («seria incorrecte»): no n'hi afegeixis sense preguntar-ho.
+#
+# Son patrons de -like sobre _LlicClauPunt: el codi no porta accents (per aixo
+# els '?') i els punts propis de DESPRES tenen el titol tallat.
+function _LlicLligams {
+    $pre = 'Autoritzacions / Informes preceptius::'
+    return @(
+        @{ Abans = $pre + 'Vector Aigua (AMB) - abocaments'; Despres = '#Vector Aigua (AMB). *' }
+        @{ Abans = $pre + 'Sanitat';                         Despres = '#Sanitat. *' }
+        @{ Abans = $pre + 'Educaci?';                        Despres = '#Educaci?. *' }
+        @{ Abans = $pre + 'Comer?';                          Despres = '#Comer?. *' }
+        @{ Abans = $pre + 'Incendis - informe';              Despres = '#Incendis. Acte *' }
+        @{ Abans = $pre + 'Vector Atmosfera - Grup *';       Despres = 'Controls inicials::Vector Atmosfera - control inicial' }
+    )
+}
+
+# Els lligams que no troben el seu punt als catalegs (algu n'ha canviat el
+# titol). PURA. Torna el patro, llegible.
+function _LlicLligamsTrencats($abans, $despres) {
+    $cA = @(@($abans) | ForEach-Object { _LlicClauPunt $_ }); $cD = @(@($despres) | ForEach-Object { _LlicClauPunt $_ })
+    foreach ($l in @(_LlicLligams)) {
+        if (@($cA -like $l.Abans).Count -eq 0) { $l.Abans }
+        if (@($cD -like $l.Despres).Count -eq 0) { $l.Despres.TrimStart('#').TrimEnd('*', ' ') }
+    }
+}
+
+# Els patrons de DESPRES que toquen amb el que hi ha marcat a ABANS. PURA.
+function _LlicLligatsVolguts($memAbans) {
+    if ($null -eq $memAbans) { return }
+    $marcats = @(@($memAbans.Keys) | Where-Object { [bool]$memAbans[$_].Marcat })
+    foreach ($l in @(_LlicLligams)) { if (@($marcats -like $l.Abans).Count -gt 0) { $l.Despres } }
+}
+
+# Marca a la memoria de DESPRES els punts lligats. ES UNA PROPOSTA: cada punt es
+# marca UNA vegada, quan apareix el motiu; si l'usuari el desmarca, tornar a
+# passar per la pantalla no l'hi torna a posar. I si es treu el d'ABANS, es
+# desmarca nomes el que havia marcat el programa.
+#
+# $fets (es modifica): clau de DESPRES -> 'programa' (marcat per aixo) o
+# 'usuari' (ja ho estava, o ja ho va decidir). Torna la memoria. Sense pantalla.
+function _LlicAplicaLligams($memAbans, $despres, $memDespres, $fets) {
+    $mem = if ($null -ne $memDespres) { $memDespres } else { @{} }
+    $volguts = @(_LlicLligatsVolguts $memAbans)
+    foreach ($p in @($despres)) {
+        $c = _LlicClauPunt $p
+        if (@(@(_LlicLligams) | Where-Object { $c -like $_.Despres }).Count -eq 0) { continue }
+        $toca = @($volguts | Where-Object { $c -like $_ }).Count -gt 0
+        $hiEs = $mem.Contains($c)
+        if ($toca -and -not $fets.Contains($c)) {
+            $jaMarcat = if ($hiEs) { [bool]$mem[$c].Marcat } else { Test-ElementMarca $p.Req1El 'PerDefecte' }
+            $fets[$c] = $(if ($jaMarcat) { 'usuari' } else { 'programa' })
+            # Estat buit: el que toqui a la fase (Select-LlicDocumentacio).
+            if ($hiEs) { $mem[$c].Marcat = $true } else { $mem[$c] = @{ Marcat = $true; Estat = ''; Valors = @{}; Subs = @{} } }
+        } elseif (-not $toca -and $fets.Contains($c)) {
+            if ($fets[$c] -eq 'programa' -and $hiEs) { $mem[$c].Marcat = $false }
+            $fets.Remove($c)
+        }
+    }
+    return $mem
+}
+
+# En recuperar una fitxa: el que ja es va decidir a l'informe anterior (marcat o
+# no) mana, i el lligam no ho torna a proposar. PURA.
+function _LlicLligatsDeFitxa($memAbans, $memDespres) {
+    $fets = @{}
+    if ($null -eq $memDespres) { return $fets }
+    foreach ($v in @(_LlicLligatsVolguts $memAbans)) {
+        foreach ($c in @(@($memDespres.Keys) -like $v)) { $fets[[string]$c] = 'usuari' }
+    }
+    return $fets
+}
+
 # La SECCIO d'un punt, per agrupar-lo a la pantalla de documentacio. Funcio
 # PURA i sense esquema nou: la clau d'un punt que ve de REQ1 ja es
 # "Seccio::Item" (_ItemKey, Motor.ps1), o sigui que la seccio es el tros

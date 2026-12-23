@@ -137,6 +137,14 @@ function Invoke-NouWizard {
     # d'inspeccio (es decideix al Pas 2).
     $Script:PassosAmbFotos = $false
     $pre = @{ Header=$null; Keys=$null; Fields=$null; Concl=$null }
+    # El que va quedar a mitges d'aquest mateix informe (Esborranys.ps1).
+    $clauEsb = 'nou|' + [string]$cataleg.BaseName
+    $esb = Get-Esborrany $clauEsb
+    if ($null -ne $esb) {
+        $st = $esb.St; $pre = $esb.Pre
+        $st.Cataleg = $cataleg; $st.Parsed = $null; $st.ConclAll = $null   # els catalegs, sempre del disc
+    }
+    $fet = $false
 
     # RENDIMENT: NO obrim Word ni parsejem el cataleg aqui. El Pas 2 (dades de
     # la capcalera) es WinForms pur i no necessita Word, aixi que apareix de
@@ -153,18 +161,18 @@ function Invoke-NouWizard {
                 2 {
                     # "Recuperar dades ultim informe": l'ultim d'AQUEST cataleg.
                     $r = Get-HeaderData -preload $pre.Header -tipus ([string]$st.Cataleg.BaseName)
+                    $pre.Header = $r.Data
+                    if ($r.Recovered) {
+                        # "Recuperar dades ultim informe": precarreguem la
+                        # resta de passos amb les dades de l'ultim informe.
+                        $pre.Keys   = $r.Recovered.SelectedKeys
+                        $pre.Fields = $r.Recovered.FieldValues
+                        $pre.Concl  = $r.Recovered.ConclusionTexts
+                    }
                     if ($r.Nav -eq 'back') { return 'menu' }   # enrere Pas 2 = tornar al menu
                     else {
                         $st.Header  = $r.Data
-                        $pre.Header = $r.Data
                         $Script:PassosAmbFotos = (_EsVisitaInspeccio $st.Header)
-                        if ($r.Recovered) {
-                            # "Recuperar dades ultim informe": precarreguem la
-                            # resta de passos amb les dades de l'ultim informe.
-                            $pre.Keys   = $r.Recovered.SelectedKeys
-                            $pre.Fields = $r.Recovered.FieldValues
-                            $pre.Concl  = $r.Recovered.ConclusionTexts
-                        }
                         $step = 3; $dir = 'fwd'
                     }
                 }
@@ -188,19 +196,13 @@ function Invoke-NouWizard {
                         # Pas 3: triar deficiencies I omplir-ne les opcions/camps
                         # inline (al mateix panell de detall).
                         $r = Select-Items -sections $st.Parsed.Sections -preloadSelectedKeys $pre.Keys -fields $st.Fields -preloadValues $pre.Fields
-                        if ($r.Nav -eq 'back') {
-                            # Enrere no perd el que s'havia marcat i omplert.
-                            $pre.Keys   = @(Get-SelectedKeysFromResult $r.Data)
-                            $pre.Fields = Get-FieldValuesForSession $st.Fields
-                            $step = 2; $dir = 'back'
-                        }
+                        # La tria es recorda SEMPRE, abans de mirar cap a on es va.
+                        $st.Selected = $r.Data
+                        $pre.Keys    = @(Get-SelectedKeysFromResult $r.Data)
+                        $pre.Fields  = Get-FieldValuesForSession $st.Fields
+                        if     ($r.Nav -eq 'back') { $step = 2; $dir = 'back' }
                         elseif ($r.Nav -eq 'stay') { }   # cap seleccio: es torna a mostrar
-                        else {
-                            $st.Selected = $r.Data
-                            $pre.Keys    = Get-SelectedKeysFromResult $st.Selected
-                            $pre.Fields  = Get-FieldValuesForSession $st.Fields
-                            $step = 4; $dir = 'fwd'
-                        }
+                        else                       { $step = 4; $dir = 'fwd' }
                     }
                 }
 
@@ -219,23 +221,21 @@ function Invoke-NouWizard {
                         if ($dir -eq 'back') { $step = 3; $dir = 'back' } else { $step = 5; $dir = 'fwd' }
                     } else {
                         $r = Select-Conclusions -conclusions $st.ConclAll.Selectable -always $st.ConclAll.Always -fields $st.Fields -preloadTitles $pre.Concl -preloadValues $pre.Fields -AmbFotos:(_EsVisitaInspeccio $st.Header)
-                        if ($r.Nav -eq 'back') { $step = 3; $dir = 'back' }
-                        else {
-                            $st.Conclusions = $r.Data
-                            # $pre.Concl guarda nomes els TITOLS per a la
-                            # precarrega de la propera vegada.
-                            $pre.Concl  = @($st.Conclusions | ForEach-Object { $_.Title })
-                            $pre.Fields = Get-FieldValuesForSession $st.Fields
-                            $step = 5; $dir = 'fwd'
-                        }
+                        $st.Conclusions = $r.Data
+                        # $pre.Concl guarda nomes els TITOLS per a la
+                        # precarrega de la propera vegada.
+                        $pre.Concl  = @($st.Conclusions | ForEach-Object { $_.Title })
+                        $pre.Fields = Get-FieldValuesForSession $st.Fields
+                        if ($r.Nav -eq 'back') { $step = 3; $dir = 'back' } else { $step = 5; $dir = 'fwd' }
                     }
                 }
 
                 # Pas 5 = el REPORTATGE FOTOGRAFIC, nomes amb "Visita
                 # d'inspeccio" (Fotos.ps1). Sense, es salta.
                 5 {
+                    # (Les fotos NO s'obliden: si es torna a marcar visita, hi son.
+                    # El pas 6 nomes les posa si ho es.)
                     if (-not (_EsVisitaInspeccio $st.Header)) {
-                        $st.Fotos = @()
                         if ($dir -eq 'back') { $step = 4 } else { $step = 6 }
                     } else {
                         $r = Select-FotosInforme $InformesDir $st.Fotos
@@ -248,7 +248,7 @@ function Invoke-NouWizard {
                     # Les fotos, REDUIDES a una carpeta temporal (el Word les
                     # incrusta; s'esborra quan l'informe ja es desat).
                     $fotosDoc = @(); $dirFotos = ''
-                    if (@($st.Fotos).Count -gt 0) {
+                    if ((_EsVisitaInspeccio $st.Header) -and @($st.Fotos).Count -gt 0) {
                         $prep = Convert-FotosInforme $st.Fotos
                         $fotosDoc = @($prep.Fotos); $dirFotos = [string]$prep.Dir
                         if (@($prep.Errors).Count -gt 0) {
@@ -267,6 +267,7 @@ function Invoke-NouWizard {
                                               -isFixedBody $st.Parsed.IsFixedBody `
                                               -fixedBodyLines $st.Parsed.FixedBodyLines `
                                               -fotos $fotosDoc
+                    $fet = $true
                     if ($dirFotos -ne '') { Remove-Item -LiteralPath $dirFotos -Recurse -Force -ErrorAction SilentlyContinue }
 
                     # Desem les dades per poder replicar aquest informe mes endavant.
@@ -306,6 +307,9 @@ function Invoke-NouWizard {
         throw
     }
     finally {
+        # Sortir sense l'informe fet (Enrere al Pas 2, la X, un error) no llenca
+        # la feina: es guarda per si s'hi torna (Esborranys.ps1).
+        if ($fet) { Remove-Esborrany $clauEsb } else { Save-Esborrany $clauEsb $pre.Header @{ St = $st; Pre = $pre } }
         # Si mai vam arribar a obrir Word (p.ex. Enrere al Pas 2), no hi ha res
         # a tancar. Si el vam obrir pero no es va fer visible (l'usuari va
         # cancel-lar abans de generar), el tanquem. Si es va fer visible (informe
