@@ -2147,6 +2147,11 @@ if ($null -ne $llicOrd -and $null -ne $req1Ord) {
     $emO = @($global:emitCalls)
     $blocsO = @($emO | Where-Object { $_ -like 'BLOC|*' })
     AssertEq $blocsO[0] ('BLOC|' + (_LlicTitolProjecte)) 'Ordre: REQUERIMENTS PROJECTE va el PRIMER de tot al requeriment'
+    # UN SOL requeriment de projecte, i de la Classificacio (GIA 1585, desembre 2026).
+    $proj1 = _LlicPuntsDeSeleccio (Build-SelectionFromKeys $req1Ord.Sections @('Classificaci' + [char]0x00F3 + '::Classificaci' + [char]0x00F3 + ' L20/2009'))
+    $mod1 = $modelO.Clone(); $mod1.Projecte = $proj1
+    $bl1 = @(Build-LlicenciaBlocs $mod1)
+    AssertEq "$($bl1[0].Text -eq (_LlicTitolProjecte))|$(@($bl1 | Where-Object { $_.T -eq 'unitat' }).Count - @($abansO).Count)" 'True|1' 'Un sol requeriment de projecte tambe surt a l''informe'
     Assert (-not ($emO | Where-Object { $_ -like 'BLOC|DOCUMENTACI* PROJECTE' })) 'Ordre: al requeriment no hi ha la doc del projecte'
     # PROJECTE amb lletres, ABANS amb numeros que comencen per 1.
     $marquesO = @($emO | Where-Object { $_ -like 'ITEM|*' } | ForEach-Object { ($_ -split '\|')[1] })

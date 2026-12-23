@@ -160,6 +160,7 @@ el programa en Windows PowerShell 5.1**.
 |---|---|---|
 | `$env:X = $null` | **esborra** la variable | la deixa **buida** |
 | `[System.Drawing.Color]` | resol (`System.Drawing.Primitives`) | **peta** si no s'ha carregat |
+| `.Count` d'un `[pscustomobject]` solt | 1 | res: `if ($x.Count -gt 0)` és fals. Per això `$x = @(if (...) { ... })`, amb l'`@()` per FORA (guard a `06-guards.ps1`) |
 
 Per això `Exit-RutaHeadless` té el cas del `$null` explícit i el vigila un guard
 de **font**: la prova de comportament passa igual sense ell, aquí.

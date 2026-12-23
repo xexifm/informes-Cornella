@@ -3,6 +3,42 @@
 # Es DOT-SOURCE des de run-tests.ps1: mateix ambit, mateixes variables i el
 # mateix comptador d'asserts. No s'executa sol.
 
+Write-Host "`n--- Guard: una llista que surt d'un if, amb l'@() per FORA ---"
+# "$x = if (...) { @(...) } else { @() }" desenrotlla la llista d'UN element, i al
+# PowerShell 5.1 un [pscustomobject] solt no te .Count ni es pot indexar: un informe
+# de llicencia amb un sol requeriment de projecte sortia sense ell (desembre 2026).
+# Aqui (PowerShell 7) aixo NO es reprodueix; per aixo es mira el codi. Validat
+# tornant a posar el defecte als quatre llocs on era.
+function _GuardLlistesDIf([string]$codi) {
+    $tk = $null; $er = $null
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($codi, [ref]$tk, [ref]$er)
+    $funcio = { param($n) $p = $n.Parent; while ($null -ne $p -and $p -isnot [System.Management.Automation.Language.FunctionDefinitionAst]) { $p = $p.Parent }; if ($null -eq $p) { -1 } else { $p.Extent.StartOffset } }
+    $asg = @{}
+    foreach ($a in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] }, $true)) {
+        $c = [string](& $funcio $a) + '|' + [string]$a.Left
+        if (-not $asg.ContainsKey($c)) { $asg[$c] = New-Object System.Collections.ArrayList }
+        [void]$asg[$c].Add($a)
+    }
+    $usos = @($ast.FindAll({ param($n)
+        ($n -is [System.Management.Automation.Language.MemberExpressionAst] -and [string]$n.Member -eq 'Count' -and $n.Expression -is [System.Management.Automation.Language.VariableExpressionAst]) -or
+        ($n -is [System.Management.Automation.Language.IndexExpressionAst] -and $n.Target -is [System.Management.Automation.Language.VariableExpressionAst]) }, $true))
+    foreach ($u in $usos) {
+        $v = if ($u -is [System.Management.Automation.Language.IndexExpressionAst]) { [string]$u.Target } else { [string]$u.Expression }
+        $c = [string](& $funcio $u) + '|' + $v
+        if (-not $asg.ContainsKey($c)) { continue }
+        $a = @($asg[$c] | Where-Object { $_.Extent.StartOffset -lt $u.Extent.StartOffset } | Sort-Object { $_.Extent.StartOffset }) | Select-Object -Last 1
+        if ($null -eq $a -or $a.Right -isnot [System.Management.Automation.Language.IfStatementAst]) { continue }
+        if ([string]$a.Right -match '\{\s*@\(') { [string]$a.Extent.StartLineNumber + ' ' + $v }
+    }
+}
+$glDef = 'function f { $x = if ($a) { @($b) } else { @() }; if ($x.Count -gt 0) { 1 } }'
+AssertEq @(_GuardLlistesDIf $glDef).Count 1 'el guard veu el defecte'
+AssertEq @(_GuardLlistesDIf 'function f { $x = @(if ($a) { $b }); $x.Count; $x[0] }').Count 0 '...i amb l''@() per fora, no'
+$glMals = @(foreach ($f in @(Get-ChildItem -LiteralPath (Split-Path -Parent $TestsDir) -Filter '*.ps1' -File)) {
+    foreach ($m in @(_GuardLlistesDIf ([System.IO.File]::ReadAllText($f.FullName)))) { $f.Name + ':' + $m }
+})
+AssertEq ($glMals -join ', ') '' 'cap llista que surti d''un if es compta o s''indexa sense l''@() per fora'
+
 Write-Host "`n--- El menu: hi cap sencer, sense scroll, i tot alineat ---"
 # Les eines anaven sota els informes, un grup per fila, i la finestra feia
 # ~980 px d'alt: en un portatil no hi cabia i calia fer scroll. Despres van

@@ -261,7 +261,12 @@ function Build-LlicenciaBlocs($model) {
     # NOMES AL REQUERIMENT (als favorables ja estan resolts). Va el PRIMER i amb
     # LLETRES: quan quedin resolts, el bloc desapareix i la resta ha de
     # conservar la MATEIXA numeracio (el titular ho compara amb el que ja tenia).
-    $proj = if (_LlicPortaProjecte $fase) { @($model.Projecte) } else { @() }
+    # L'@() va per FORA de l'if: a dins no serveix, perque l'if desenrotlla una
+    # llista d'UN sol element. I al PowerShell 5.1 un [pscustomobject] solt no te
+    # .Count: amb un sol requeriment de projecte, el bloc sencer no sortia i ningu
+    # no ho deia (GIA 1585, desembre 2026). Al PowerShell 7 si que en te, i per
+    # aixo les proves no ho veien. Ho vigila un guard de 06-guards.ps1.
+    $proj = @(if (_LlicPortaProjecte $fase) { $model.Projecte })
     if ($proj.Count -gt 0) {
         [void]$b.Add(@{ T = 'titolbloc'; Text = (_LlicTitolProjecte) })
         [void]$b.Add(@{ T = 'aire'; Clau = 'seccio' })

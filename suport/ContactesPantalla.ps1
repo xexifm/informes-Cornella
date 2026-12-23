@@ -281,7 +281,7 @@ function Show-ContactesFinestra {
             $gA.Rows[$i].DefaultCellStyle.BackColor = $colors[$k]
         }
         $corrs = _CtCorreccionsDe $st.Db
-        $llista = if ($corrs.ContainsKey($st.Gia)) { @($corrs[$st.Gia]) } else { @() }
+        $llista = @(if ($corrs.ContainsKey($st.Gia)) { $corrs[$st.Gia] })   # @() per fora: vegeu Build-LlicenciaBlocs
         for ($k = 0; $k -lt $llista.Count; $k++) {
             $t = _CtTextCorreccio $llista[$k] $a
             $i = $gC.Rows.Add(@($t.Que, $t.Auto))

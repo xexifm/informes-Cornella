@@ -825,8 +825,8 @@ function Build-CatalegBlocs($seccions, $fields, [string]$introText, [bool]$esCos
     # Informe de COS FIX (TERMINI): no hi ha seccions ni items a numerar; el cos
     # son els paragrafs del cataleg amb els camps resolts.
     if ($esCosFix) {
-        $linies = if ($sc) { @(@($liniesCosFix) | ForEach-Object { [string]$_ }) }
-                  else      { @(Apply-FieldsToLines $liniesCosFix $fields) }
+        $linies = @(if ($sc) { @($liniesCosFix) | ForEach-Object { [string]$_ } }
+                  else      { Apply-FieldsToLines $liniesCosFix $fields })
         for ($i = 0; $i -lt $linies.Count; $i++) {
             $l = [string]$linies[$i]
             if ([string]::IsNullOrWhiteSpace($l)) { continue }

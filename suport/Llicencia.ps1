@@ -336,7 +336,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     $step = _MnsPasDespresSentit ([string]$st.Fase) ([bool]$st.MnsDesfavorable)
                 }
                 22 {
-                    $actorsMns = if ((_MnsAdmetCondicions ([string]$st.Fase)) -and -not $st.MnsDesfavorable -and $null -ne $st.MnsCondActors) { @($st.MnsCondActors) } else { @() }
+                    $actorsMns = @(if ((_MnsAdmetCondicions ([string]$st.Fase)) -and -not $st.MnsDesfavorable -and $null -ne $st.MnsCondActors) { $st.MnsCondActors })
                     if ($null -eq $word) { $word = New-WordApp }
                     $out = Build-MnsDocument $word @{
                         Fase = [string]$st.Fase
