@@ -378,6 +378,15 @@ AssertEq $mJ.Count 2 'les dues de nomes el 500 es junten; la que te el 500 i el 
 $mJ1 = @($mJ | Where-Object { @($_.rcs).Count -eq 2 })[0]
 AssertEq "$(@($mJ1.p).Count)|$(@($mJ1.e).Count)" '1|2' 'la forma juntada: un sol poligon, amb els dos establiments'
 
+Write-Host "`n--- Els portals del cercador d'adreces ---"
+$pq = { param($n, $v, $x, $y = 4579000.0) [pscustomobject]@{ Numero = $n; Via = $v; X = $x; Y = $y } }
+$tp = @(ConvertTo-PlanolPortals @{ 'A' = @((& $pq '9' 'CL B' 422000.0), (& $pq '9' 'CL B' 422005.0), (& $pq '' 'CL B' 422000.0)); 'B' = @((& $pq '9' 'CL B' 422100.0), (& $pq '1' 'CL A' 422000.0), (& $pq '3' 'CL A' 0.0)) })
+AssertEq (@($tp | ForEach-Object { $_.v + ':' + (@($_.n).Count / 3) }) -join ' ') 'CL A:1 CL B:2' 'portals: per carrer, sense repetits a menys de 15 m, ni sense numero, ni fora de lloc'
+$llP = Convert-UtmToLatLon 422000.0 4579000.0 31 $true
+AssertNear ([double]$tp[0].n[1]) $llP.Lat 0.000001 'portals: numero, lat, lon'
+AssertEq @(ConvertTo-PlanolPortals $null).Count 0 'sense portals, llista buida'
+Assert ((Build-PlanolHtml @() ([pscustomobject]@{ BaseActivitats = ''; BaseEstabliments = ''; BaseInformes = ''; Avisos = @() }) @{ 'B' = @((& $pq '1' 'CL A' 422000.0)) }) -match 'var PORTALS = \[\{"v":"CL A","n":\["1",41\.\d+,2\.\d+\]\}\];') 'un sol portal: el JSON es una llista de carrers'
+
 Write-Host "`n--- Build-PlanolHtml: la plantilla (PlanolMapa.html) ---"
 $metaT = [pscustomobject]@{ BaseActivitats = 'A.xls'; BaseEstabliments = 'E.xls'; BaseInformes = 'Base'; Avisos = @('un avis </script>') }
 $htmlT = Build-PlanolHtml $mapa $metaT
@@ -388,7 +397,7 @@ $parsT = $null; try { $parsT = $Matches[1] | ConvertFrom-Json } catch { }
 AssertEq @($parsT).Count @($mapa).Count 'el JSON de les dades es valid'
 Assert ($htmlT.Contains('un avis &lt;/script&gt;')) 'els avisos van escapats'
 $htmlBuit = Build-PlanolHtml @() ([pscustomobject]@{ BaseActivitats = ''; BaseEstabliments = ''; BaseInformes = ''; Avisos = @() })
-Assert ($htmlBuit.Contains('var PARCELES = [];')) 'sense cap parcel.la: llista buida (i la pagina arrenca)'
+Assert ($htmlBuit.Contains('var PARCELES = [];') -and $htmlBuit.Contains('var PORTALS = [];')) 'sense cap parcel.la: llista buida (i la pagina arrenca)'
 Assert (-not $htmlBuit.Contains('id="avisos"')) 'sense avisos: cap franja d avisos'
 
 Write-Host "`n--- El fons dels mapes: MapaFons.js, res d'OpenStreetMap ---"

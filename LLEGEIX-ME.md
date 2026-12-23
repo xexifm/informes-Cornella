@@ -423,8 +423,14 @@ al GIA* perquè es corregeixi allà.
 **Filtres** (a la dreta): per estat, els **locals buits** (en gris; no surten si
 no ho marques) i **«Per revisar»**: activitats en un local marcat com a buit (que
 potser ja han plegat), activitats que no són a la base d'activitats i activitats
-sense cap establiment. Hi ha un cercador per ID GIA, adreça o activitat, i pots
+sense cap establiment. Hi ha un cercador per adreça, ID GIA o activitat, i pots
 **baixar en CSV** la llista del que es veu.
+
+**Buscar una adreça**: escriu-la al cercador («cobalt 46») i prem Intro. El mapa
+s'hi acosta i hi clava una **xinxeta lila**; amb la **×** es treu. Si escrius
+només el carrer, es veu el carrer sencer. Si el número no és al plànol (només hi
+ha els dels llocs amb establiments), el pots buscar a l'**ICGC**. Quan el punt no
+és l'exacte, la xinxeta diu **APROXIMAT**.
 
 **La primera vegada triga uns minuts**: ha de demanar al Cadastre el dibuix de
 cada parcel·la (unes 950) i la planta/porta dels locals que no la porten. Ho
@@ -434,7 +440,7 @@ punt).
 
 > El plànol és **només del teu ordinador** (`local\planol-activitats\`): porta
 > requeriments pendents i noms d'activitats. Al Cadastre només s'hi envia la
-> **referència cadastral**.
+> **referència cadastral**. A l'ICGC, només l'adreça que hi busquis.
 
 Si el Cadastre no respon o el plànol surt sense parcel·les dibuixades, fes doble
 clic a `suport\rutes\Provar-Planol.bat`: fa una consulta de prova i desa la

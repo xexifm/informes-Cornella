@@ -65,7 +65,8 @@ $PlanolOutputDir = Get-LocalSubdir $RepoRoot 'Planol'
 # EL MAPA (HTML)
 # ============================================================================
 # $meta: { BaseActivitats; BaseEstabliments; BaseInformes; Avisos (array) }
-function Build-PlanolHtml($dadesMapa, $meta) {
+# $portals: els del Cadastre (Get-PortalsPerParcelles), per al cercador d'adreces.
+function Build-PlanolHtml($dadesMapa, $meta, $portals = $null) {
     $avisos = @($meta.Avisos | Where-Object { [string]$_ -ne '' })
     $avisosHtml = ''
     if ($avisos.Count -gt 0) {
@@ -75,6 +76,7 @@ function Build-PlanolHtml($dadesMapa, $meta) {
     }
     $valors = @{
         dadesJson    = (ConvertTo-JsonScript @($dadesMapa) -Llista -Fondaria 10)
+        portalsJson  = (ConvertTo-JsonScript @(ConvertTo-PlanolPortals $portals) -Llista -Fondaria 5)
         baseAct      = (_HtmlEncode ([string]$meta.BaseActivitats))
         baseEst      = (_HtmlEncode ([string]$meta.BaseEstabliments))
         baseInf      = (_HtmlEncode ([string]$meta.BaseInformes))
@@ -274,7 +276,7 @@ function Invoke-PlanolGenera([bool]$silenci) {
         BaseInformes     = $baseInf
         Avisos           = $avisos
     }
-    $html = Build-PlanolHtml $dades $meta
+    $html = Build-PlanolHtml $dades $meta $portals
     if (-not (Test-Path -LiteralPath $PlanolOutputDir)) { New-Item -ItemType Directory -Path $PlanolOutputDir -Force | Out-Null }
     $outPath = Join-Path $PlanolOutputDir ("Planol_" + (Get-Date).ToString('yyyy-MM-dd_HHmmss') + '.html')
     [System.IO.File]::WriteAllText($outPath, $html, (New-Object System.Text.UTF8Encoding($false)))

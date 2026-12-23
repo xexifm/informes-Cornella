@@ -604,6 +604,36 @@ function Get-AdrecesCadastre($portals, $rcs) {
     return @($llista | Sort-Object V, N, A | ForEach-Object { $_.A })
 }
 
+# ELS PORTALS PER AL CERCADOR D'ADRECES (desembre 2026, l'usuari: "buscar per
+# adreca [...] que em clavi una xinxeta"). Son els que ja s'han demanat per a la
+# fitxa: cada un porta la seva coordenada, i no cal cap consulta mes. Per carrer:
+#   { v = 'CL CADIS'; n = numero, lat, lon, numero, lat, lon... }
+# La llista es PLANA a posta (un array d'arrays es desenrotlla). El mateix
+# numero dues vegades nomes surt si son a mes de 15 m (dues portes de debo).
+# Array PLA. PURA.
+$Script:PlanolPortalRepetitM = 15.0
+function ConvertTo-PlanolPortals($portals) {
+    if ($null -eq $portals) { return @() }
+    $vies = @{}
+    foreach ($rc in @($portals.Keys | Sort-Object)) {
+        foreach ($p in @($portals[$rc])) {
+            if ($null -eq $p) { continue }
+            $via = ([string]$p.Via).Trim(); $num = ([string]$p.Numero).Trim()
+            if ($via -eq '' -or $num -eq '' -or -not (Test-CoordPlausible ([double]$p.X) ([double]$p.Y))) { continue }
+            if (-not $vies.ContainsKey($via)) { $vies[$via] = @{ Vist = @{}; N = (New-Object System.Collections.ArrayList) } }
+            $o = $vies[$via]
+            if (-not $o.Vist.ContainsKey($num)) { $o.Vist[$num] = New-Object System.Collections.ArrayList }
+            $prop = $false
+            foreach ($q in @($o.Vist[$num])) { if ((Get-UtmDistanceM $q.X $q.Y ([double]$p.X) ([double]$p.Y)) -lt $Script:PlanolPortalRepetitM) { $prop = $true } }
+            if ($prop) { continue }
+            [void]$o.Vist[$num].Add($p)
+            $ll = Convert-UtmToLatLon ([double]$p.X) ([double]$p.Y) 31 $true
+            [void]$o.N.Add($num); [void]$o.N.Add([math]::Round($ll.Lat, 6)); [void]$o.N.Add([math]::Round($ll.Lon, 6))
+        }
+    }
+    return @($vies.Keys | Sort-Object | ForEach-Object { [ordered]@{ v = [string]$_; n = $vies[$_].N.ToArray() } })
+}
+
 # Les activitats d'una parcel.la, com a clau: les parcel.les que es toquen i
 # tenen EXACTAMENT les mateixes activitats es juntes (una sola forma i una
 # sola etiqueta). Nomes les mateixes: si una porta una activitat mes, juntar-les

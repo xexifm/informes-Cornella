@@ -234,6 +234,87 @@ try {
   check((await p.textContent('#resultats')).includes('amagada pel filtre'), 'troba també el que el filtre amaga, i ho diu');
   await p.check('#f-verd');
 
+  seccio('Buscar una adreça i clavar-hi la xinxeta');
+  const adreces = () => p.evaluate(() => [...document.querySelectorAll('#adreces div')].filter((d) => !d.hidden).map((d) => d.textContent.trim()));
+  const xinx = () => p.evaluate(() => xinxetes.map((x) => [x.getLatLng().lat, x.getLatLng().lng, x.getElement().querySelector('.text').textContent]));
+  const portal = (via, num) => p.evaluate(([v, n]) => numerosDe(PORTALS.find((c) => c.v === v)).find((x) => x.num === n).c, [via, num]);
+  const demanades = [];
+  let resposta = null;
+  await ctx.route(/eines\.icgc\.cat/, (route) => {
+    demanades.push(new URL(route.request().url()).searchParams.get('text'));
+    if (!resposta) { route.abort(); return; }
+    route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(resposta) });
+  });
+  for (const q of ['Cadis 19', 'C/ Cádiz, 19'.replace('Cádiz', 'Càdis'), 'carrer de cadis 19 local 2, 08940 Cornellà de Llobregat', 'cadis, núm. 19']) {
+    await p.fill('#cerca', q);
+    eq(await adreces(), ['📍 CL CADIS 19'], '«' + q + '» troba el portal');
+  }
+  await p.press('#cerca', 'Enter');
+  let x = await xinx();
+  eq(x.map((v) => v.slice(0, 2)), [await portal('CL CADIS', '19')], 'Intro clava la xinxeta a la coordenada exacta del portal');
+  check(x[0][2].startsWith('CL CADIS 19') && !x[0][2].includes('APROXIMAT'), 'amb l\'adreça a sobre');
+  check(await p.evaluate(() => map.getZoom() >= ZOOM_LLISTA && map.getBounds().contains(xinxetes[0].getLatLng())), 'i el mapa s\'hi acosta, amb els ID de la zona');
+  // La PUNTA del dibuix és el punt (no el centre ni la cantonada).
+  const punta = await p.evaluate(() => { const r = xinxetes[0].getElement().querySelector('svg').getBoundingClientRect(), m = map.getContainer().getBoundingClientRect(), c = map.latLngToContainerPoint(xinxetes[0].getLatLng()); return [Math.abs(r.left + r.width / 2 - m.left - c.x), Math.abs(r.bottom - m.top - c.y)]; });
+  check(punta[0] <= 1.5 && punta[1] <= 1.5, 'la punta de la xinxeta cau al punt (' + punta + ')');
+  if (process.env.CAPTURA) { await p.screenshot({ path: process.env.CAPTURA }); }
+  await p.fill('#cerca', 'doctor ferran 46');
+  eq(await adreces(), ['📍 CL DR FERRAN 46'], '«doctor» i «DR» són el mateix');
+  await p.fill('#cerca', 'onze de setembre 5');
+  await p.locator('#adreces div').first().click();
+  eq((await xinx()).length, 1, 'una de nova treu l\'anterior');
+  await p.locator('.xinxeta button').click();
+  eq(await xinx(), [], 'i amb la × es treu');
+  await p.fill('#cerca', 'cadis');
+  eq(await adreces(), ['📍 CL CADIS · tot el carrer'], 'només el carrer: el carrer sencer');
+  await p.press('#cerca', 'Enter');
+  eq(await xinx(), [], '...sense clavar res a cap número');
+  await p.fill('#cerca', '1447');
+  eq(await adreces(), [], 'un ID GIA no es busca com a adreça');
+  await p.press('#cerca', 'Enter');
+  check((await p.textContent('.leaflet-popup-content')).includes('EL RACO'), 'i Intro obre la seva fitxa');
+  // El número que no hi és: el més proper de la mateixa banda, i ho diu.
+  await p.fill('#cerca', 'cadis 23');
+  eq((await adreces()).map((t) => t.split(' · ')[0]), ['🔍 Buscar cadis 23 a l\'ICGC', '📍 CL CADIS 19'], 'el 23 no hi és: l\'ICGC, o el 19 (senar) i no el 24');
+  eq(demanades, [], 'fins aquí, res a Internet: només si l\'usuari ho demana');
+  await p.locator('#adreces div').nth(1).click();
+  check((await xinx())[0][2].includes('APROXIMAT'), 'i la xinxeta diu que és aproximada');
+  await p.fill('#cerca', 'cadis 23');
+  await p.press('#cerca', 'Enter');
+  await p.waitForFunction(() => /No s'ha pogut/.test(document.getElementById('avis-adreces').textContent), null, { timeout: 5000 });
+  check(true, 'l\'ICGC no respon: ho diu');
+  eq(demanades, ['cadis 23, Cornellà de Llobregat'], 'i només hi va l\'adreça');
+  // La forma de les respostes és la del servei de debò (mirada el desembre de 2026).
+  const fet = (lon, lat, portal, via, municipi = 'Cornellà de Llobregat') => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] },
+    properties: { layer: 'address', portal: portal, nom_via: via, municipi: municipi, etiqueta: 'Carrer de ' + via + ' ' + portal + ', ' + municipi } });
+  const base = await portal('CL CADIS', '19');
+  const lonXinx = async () => Math.round(((await xinx())[0][1] - base[1]) * 1e6);
+  const espera = (re) => p.waitForFunction((r) => new RegExp(r).test((document.querySelector('.xinxeta .text') || {}).textContent || ''), re, { timeout: 5000 });
+  resposta = { features: [fet(base[1] + 0.009, base[0], '23', 'Cadis', 'l\'Hospitalet de Llobregat'), fet(base[1] + 0.001, base[0], '23', 'les Flors'),
+                          fet(base[1] + 0.003, base[0], '23 B', 'Cadis'), fet(base[1] + 0.004, base[0], '21', 'Cadis'), fet(base[1] + 0.002, base[0], '23', 'Cadis <b>x</b>')] };
+  await p.press('#cerca', 'Enter');
+  await espera('segons l\'ICGC');
+  eq([await lonXinx(), (await xinx())[0][2].includes('<b>x</b> 23')], [2000, true], 'de l\'ICGC, el 23 del carrer Cadis de Cornellà: ni l\'Hospitalet, ni un altre carrer, ni el 23 B (i el text, escapat)');
+  resposta = { features: [fet(base[1] + 0.005, base[0], '9', 'Cadis'), fet(base[1] + 0.004, base[0], '21', 'Cadis')] };
+  await p.press('#cerca', 'Enter');
+  await espera('no té el número 23');
+  eq(await lonXinx(), 4000, 'si no té el 23, el més proper, i diu que és aproximat');
+  await p.evaluate(() => treuXinxetes());
+  resposta = { features: [fet(base[1] + 0.001, base[0], '23', 'les Flors')] };
+  await p.press('#cerca', 'Enter');
+  await p.waitForFunction(() => /Vols dir/.test(document.getElementById('avis-adreces').textContent), null, { timeout: 5000 });
+  eq(await xinx(), [], 'un altre carrer: no el clava sol');
+  await p.locator('#adreces div', { hasText: 'les Flors 23' }).click();
+  eq((await xinx()).length, 1, '...el proposa, i es clava si l\'usuari el tria');
+  await p.evaluate(() => treuXinxetes());
+  resposta = { features: [fet(base[1], base[0], '23', 'Cadis', 'l\'Hospitalet de Llobregat')] };
+  await p.press('#cerca', 'Enter');
+  await p.waitForFunction(() => /tampoc troba/.test(document.getElementById('avis-adreces').textContent), null, { timeout: 5000 });
+  eq(await xinx(), [], 'i si només és d\'un altre municipi, no la clava');
+  await p.evaluate(() => treuXinxetes());
+  await p.fill('#cerca', '');
+  eq(await adreces(), [], 'buit: cap proposta');
+
   seccio('Baixar el CSV');
   const [baixada] = await Promise.all([p.waitForEvent('download'), p.click('text=Baixar la llista')]);
   const csv = fs.readFileSync(await baixada.path(), 'utf8');

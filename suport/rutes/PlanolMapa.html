@@ -37,9 +37,21 @@
   #side { width: 360px; overflow: auto; border-left: 1px solid #ddd; padding: 10px 14px 30px; font-size: 13px; }
   #side h2 { font-size: 13px; margin: 14px 0 6px; color: #14365c; text-transform: uppercase; letter-spacing: .03em; }
   #cerca { width: 100%; padding: 6px 8px; font-size: 13px; border: 1px solid #ccd2da; border-radius: 4px; }
-  #resultats { margin-top: 4px; }
-  #resultats div { padding: 4px 6px; border-bottom: 1px solid #eee; cursor: pointer; }
+  #adreces, #resultats { margin-top: 4px; }
+  #adreces div { background: #f7f1fb; }
+  #adreces .nota { cursor: default; background: none; }
+  #adreces div, #resultats div { padding: 4px 6px; border-bottom: 1px solid #eee; cursor: pointer; }
   #resultats div:hover { background: #f3f7fb; }
+  #adreces div:not(.nota):hover { background: #eadcf5; }
+  /* LA XINXETA de l'adreca buscada: lila, que no es cap color d'estat. La punta
+     es el punt exacte. */
+  .xinxeta { width: 0; height: 0; }
+  .xinxeta svg { position: absolute; left: -15px; top: -40px; width: 30px; height: 40px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); }
+  .xinxeta .text { position: absolute; left: 0; top: -45px; transform: translate(-50%, -100%); background: #6a1b9a; color: #fff;
+                   border-radius: 4px; padding: 3px 4px 3px 8px; font: bold 12px/1.3 Segoe UI, Arial, sans-serif; white-space: nowrap;
+                   box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: auto; }
+  .xinxeta .text small { display: block; font-weight: normal; font-size: 11px; }
+  .xinxeta button { background: none; color: #fff; padding: 0 5px; font-size: 16px; line-height: 1; vertical-align: middle; }
   #resultats .amagada { color: #999; }
   .fila { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
   .fila label { cursor: pointer; flex: 1; }
@@ -142,7 +154,8 @@
 <div id="wrap">
   <div id="map"></div>
   <div id="side">
-    <input id="cerca" type="search" placeholder="Cerca per ID GIA, adreça o activitat...">
+    <input id="cerca" type="search" placeholder="Cerca per adreça, ID GIA o activitat...">
+    <div id="adreces"></div>
     <div id="resultats"></div>
 
     <h2>Estat de les activitats</h2>
@@ -193,6 +206,9 @@ if (typeof L === 'undefined') {
 </script>
 <script>
 var PARCELES = {{dadesJson}};
+</script>
+<script>
+var PORTALS = {{portalsJson}};
 </script>
 <script>
 {{fonsJs}}
@@ -819,6 +835,7 @@ function vesA(idx) {
 }
 
 document.getElementById('cerca').addEventListener('input', function (ev) {
+  pintaAdreces(ev.target.value);
   var res = cerca(ev.target.value), cont = document.getElementById('resultats');
   cont.innerHTML = '';
   var f = filtres();
@@ -834,6 +851,209 @@ document.getElementById('cerca').addEventListener('input', function (ev) {
       cont.appendChild(d);
     })(res[i]);
   }
+});
+
+// ---------------------------------------------------------------------------
+// BUSCAR UNA ADREÇA I CLAVAR-HI UNA XINXETA (desembre 2026, l'usuari: "buscar per
+// adreça per si vull mirar les activitats que hi ha en aquella zona; que em clavi
+// una xinxeta per veure on cau exactament").
+//   1. Els portals del Cadastre que el plànol ja porta (PORTALS): la coordenada
+//      exacta, sense preguntar res a ningú.
+//   2. Si el número no hi és (només hi ha els de les parcel·les amb establiments):
+//      el geocodificador de l'ICGC, NOMÉS si l'usuari ho demana (clic o Intro).
+//   3. I el número més proper del mateix carrer, dient que no és l'exacte.
+// Mai es clava un punt aproximat com si fos el bo: l'etiqueta ho diu.
+// ---------------------------------------------------------------------------
+var SIGLES_VIA = /^(CARRETERA|TRAVESSERA|TRAVESSIA|TRAVESIA|AVINGUDA|AVENIDA|PASSATGE|PASSEIG|POLIGON|GLORIETA|CALLEJON|AUTOPISTA|DISEMINADO|URBANITZACIO|URBANIZACION|CARRER|CALLE|PLACA|PLAZA|RAMBLA|PASAJE|PASEO|RONDA|CAMINO|PARQUE|PARC|BARRIO|POBLADO|CHALET|LUGAR|CAMI|AVDA|AVGDA|PTGE|RBLA|CTRA|PCA|AV|BO|CJ|CL|CM|CR|DS|GL|LG|PB|PG|PI|PJ|PL|PQ|PS|PZ|RB|RD|SD|TR|UR|C) /;
+var ABREV_VIA = { DR: 'DOCTOR', DRA: 'DOCTORA', ST: 'SANT', SAN: 'SANT', STA: 'SANTA', MN: 'MOSSEN', MOSEN: 'MOSSEN', GRAL: 'GENERAL', PRES: 'PRESIDENT', PRESIDENTE: 'PRESIDENT', VERGE: 'VIRGEN', MARE: 'MADRE' };
+var BUITS_VIA = { DE: 1, DEL: 1, DELS: 1, DES: 1, LA: 1, LES: 1, LAS: 1, LOS: 1, EL: 1, ELS: 1, L: 1, D: 1, I: 1, Y: 1 };
+
+// Les paraules que compten d'un nom de carrer.
+function paraulesVia(s) {
+  var t = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()
+    .replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  t = (t + ' ').replace(SIGLES_VIA, '').trim();
+  return t.split(' ').filter(function (p) { return p !== '' && !BUITS_VIA[p]; }).map(function (p) { return ABREV_VIA[p] || p; });
+}
+
+// 'C/ Cobalt, 46 local 3, 08940 Cornellà' -> { via: ['COBALT'], num: '46' }. El
+// número és el primer que no obre el nom: a '11 de Setembre 5' és el 5.
+function llegeixAdreca(q) {
+  var t = String(q || '').replace(/\b08940\b/g, ' ').replace(/[\s,(]*cornell[aà](\s+de\s+llobregat)?[\s)]*$/i, '');
+  var ps = paraulesVia(t), via = [], num = '';
+  for (var i = 0; i < ps.length; i++) {
+    var m = i > 0 ? /^(\d+)[A-Z]?$/.exec(ps[i]) : null;
+    if (m) { num = String(parseInt(m[1], 10)); break; }
+    if (ps[i] === 'NUM' || ps[i] === 'NUMERO') { continue; }
+    via.push(ps[i]);
+  }
+  return { via: via, num: num };
+}
+
+// Cada paraula escrita ha de començar una paraula (diferent) del carrer.
+function casaVia(volguda, via) {
+  var lliures = via.slice();
+  return volguda.every(function (p) {
+    // Primer la paraula sencera: 'SANT' no s'ha de quedar la de 'SANTA'.
+    var k = lliures.indexOf(p);
+    for (var i = 0; k < 0 && i < lliures.length; i++) { if (lliures[i].indexOf(p) === 0) { k = i; } }
+    if (k < 0) { return false; }
+    lliures.splice(k, 1);
+    return true;
+  });
+}
+
+function numerosDe(carrer) {
+  var out = [];
+  for (var i = 0; i + 2 < carrer.n.length; i += 3) { out.push({ num: String(carrer.n[i]), c: [carrer.n[i + 1], carrer.n[i + 2]] }); }
+  return out;
+}
+
+// Què proposa per a un text: [{ tipus 'exacte' | 'carrer' | 'proper', text, nota, punts }].
+function cercaAdreca(q) {
+  var a = llegeixAdreca(q), out = [];
+  if (a.via.length === 0 || a.via.join('').length < 3 || /^\d+$/.test(a.via.join(''))) { return out; }
+  var carrers = PORTALS.filter(function (c) { return casaVia(a.via, paraulesVia(c.v)); });
+  // El nom sencer, abans que els que només comencen igual.
+  carrers.sort(function (x, y) { return paraulesVia(x.v).length - paraulesVia(y.v).length; });
+  carrers.forEach(function (c) {
+    var ns = numerosDe(c);
+    if (a.num === '') {
+      out.push({ tipus: 'carrer', text: c.v, nota: 'tot el carrer', punts: ns.map(function (n) { return n.c; }) });
+      return;
+    }
+    var ex = ns.filter(function (n) { return n.num === a.num; });
+    if (ex.length) { out.push({ tipus: 'exacte', text: c.v + ' ' + a.num, nota: ex.length > 1 ? ex.length + ' portals amb aquest número' : '', punts: ex.map(function (n) { return n.c; }) }); return; }
+    // El més proper, millor de la mateixa banda (parell o senar).
+    var v = parseInt(a.num, 10), millor = null, dist = Infinity;
+    ns.forEach(function (n) {
+      var d = Math.abs(parseInt(n.num, 10) - v) + ((parseInt(n.num, 10) - v) % 2 !== 0 ? 1000 : 0);
+      if (d < dist) { dist = d; millor = n; }
+    });
+    if (millor) { out.push({ tipus: 'proper', text: c.v + ' ' + millor.num, nota: 'APROXIMAT: el ' + a.num + ' no és al plànol, aquest és el més proper', punts: [millor.c] }); }
+  });
+  var ordre = { exacte: 0, carrer: 1, proper: 2 };
+  out.sort(function (x, y) { return ordre[x.tipus] - ordre[y.tipus]; });
+  return out.slice(0, 6);
+}
+
+var panellXinxeta = map.createPane('xinxeta');
+panellXinxeta.style.zIndex = 660;            // damunt dels ID (650), sota les fitxes (700)
+panellXinxeta.style.pointerEvents = 'none';  // sota la xinxeta, la parcel·la es pot clicar
+var xinxetes = [];
+
+function treuXinxetes() {
+  xinxetes.forEach(function (x) { map.removeLayer(x); });
+  xinxetes = [];
+}
+
+function clavaXinxeta(punts, text, nota) {
+  treuXinxetes();
+  map.closePopup();
+  punts.forEach(function (c) {
+    var ic = L.divIcon({ className: 'xinxeta', iconSize: [0, 0], html:
+      '<svg viewBox="0 0 30 40"><path d="M15 39C15 39 28 23 28 14A13 13 0 1 0 2 14C2 23 15 39 15 39Z" fill="#6a1b9a" stroke="#fff" stroke-width="2"/><circle cx="15" cy="14" r="5" fill="#fff"/></svg>' +
+      '<div class="text">' + escHtml(text) + '<button type="button" title="Treure la xinxeta">&times;</button>' + (nota ? '<small>' + escHtml(nota) + '</small>' : '') + '</div>' });
+    var m = L.marker(c, { icon: ic, pane: 'xinxeta', interactive: false, keyboard: false }).addTo(map);
+    var et = m.getElement().querySelector('.text');
+    L.DomEvent.disableClickPropagation(et);
+    L.DomEvent.on(et.querySelector('button'), 'click', treuXinxetes);
+    xinxetes.push(m);
+  });
+  // De prop, amb tots els ID de la zona a la vista.
+  if (punts.length === 1) { map.setView(punts[0], Math.max(map.getZoom(), ZOOM_LLISTA), { animate: false }); }
+  else { map.fitBounds(L.latLngBounds(punts).pad(0.3), { maxZoom: ZOOM_LLISTA, animate: false }); }
+  document.getElementById('side').classList.remove('obert');   // al mòbil, que es vegi el mapa
+}
+
+function vesAdreca(r) {
+  if (r.tipus !== 'carrer') { clavaXinxeta(r.punts, r.text, r.nota); return; }
+  treuXinxetes();
+  map.closePopup();
+  map.fitBounds(L.latLngBounds(r.punts).pad(0.1), { maxZoom: ZOOM_LLISTA, animate: false });
+  document.getElementById('side').classList.remove('obert');
+}
+
+// EL GEOCODIFICADOR DE L'ICGC. Només hi va l'adreça escrita. Comprovat amb el
+// servei de debò (desembre 2026): encara que es demani Cornellà, barreja
+// municipis (el primer «Cobalt 46» és de l'Hospitalet, a 1 km) i carrers que
+// s'hi assemblen («Baix Llobregat 3» torna «Avinguda de les Flors 3»). Per això
+// es mira el municipi i el NOM del carrer, no només el número.
+var GEOCODIFICADOR = 'https://eines.icgc.cat/geocodificador/cerca';
+var cercaNum = 0;
+function cercaIcgc(q) {
+  var a = llegeixAdreca(q), torn = ++cercaNum;
+  avisAdreces('Buscant-la a l\'ICGC…');
+  var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, 12000);
+  var text = String(q).replace(/[\s,]*cornell[aà].*$/i, '') + ', Cornellà de Llobregat';
+  return fetch(GEOCODIFICADOR + '?text=' + encodeURIComponent(text) + '&layers=address&size=10', { signal: ctl.signal })
+    .then(function (r) { if (!r.ok) { throw new Error('HTTP ' + r.status); } return r.json(); })
+    .then(function (j) {
+      if (torn !== cercaNum) { return; }   // mentrestant ha escrit una altra cosa
+      var fs = ((j && j.features) || []).filter(function (f) {
+        var g = f.geometry && f.geometry.coordinates, p = f.properties || {};
+        return g && g.length >= 2 && /^cornell/i.test(String(p.municipi || ''));
+      });
+      var punt = function (f) { return [[f.geometry.coordinates[1], f.geometry.coordinates[0]]]; };
+      var nom = function (f) { return String(f.properties.etiqueta || q).replace(/, Cornellà de Llobregat.*$/, ''); };
+      var numDe = function (f) { return parseInt(f.properties.portal, 10); };
+      var delCarrer = fs.filter(function (f) { return casaVia(a.via, paraulesVia(f.properties.nom_via)); });
+      if (!fs.length) { avisAdreces('L\'ICGC tampoc troba aquesta adreça a Cornellà.'); return; }
+      if (!delCarrer.length) {
+        // Potser està mal escrit: que ho triï l'usuari, no el programa.
+        avisAdreces('L\'ICGC no troba aquest carrer a Cornellà. Vols dir...?');
+        fs.slice(0, 5).forEach(function (f) { filaAdreca('&#128205; ' + escHtml(nom(f)), function () { clavaXinxeta(punt(f), nom(f), 'segons l\'ICGC'); }); });
+        return;
+      }
+      // El número exacte ('46' abans que '46 B'); si no, el més proper.
+      var v = parseInt(a.num, 10);
+      if (a.num !== '') {
+        delCarrer.sort(function (x, y) {
+          return (Math.abs(numDe(x) - v) || 0) - (Math.abs(numDe(y) - v) || 0) || String(x.properties.portal).length - String(y.properties.portal).length;
+        });
+      }
+      var f = delCarrer[0];
+      avisAdreces('');
+      clavaXinxeta(punt(f), nom(f), a.num === '' ? 'un punt del carrer, segons l\'ICGC'
+        : numDe(f) === v ? 'segons l\'ICGC' : 'APROXIMAT: l\'ICGC no té el número ' + a.num);
+    })
+    .catch(function () { if (torn === cercaNum) { avisAdreces('No s\'ha pogut consultar l\'ICGC. Prova-ho d\'aquí a una estona.'); } })
+    .then(function () { clearTimeout(t); });
+}
+
+function avisAdreces(t) {
+  var el = document.getElementById('avis-adreces');
+  if (!el) { el = document.createElement('div'); el.id = 'avis-adreces'; el.className = 'nota'; document.getElementById('adreces').appendChild(el); }
+  el.textContent = t;
+  el.hidden = t === '';
+}
+
+function filaAdreca(html, fn) {
+  var d = document.createElement('div');
+  d.innerHTML = html;
+  d.addEventListener('click', fn);
+  document.getElementById('adreces').appendChild(d);
+}
+
+function pintaAdreces(q) {
+  var cont = document.getElementById('adreces'), res = cercaAdreca(q), a = llegeixAdreca(q);
+  cercaNum++;
+  cont.innerHTML = '';
+  var online = function () { filaAdreca('&#128269; Buscar <b>' + escHtml(q.trim()) + '</b> a l\'ICGC', function () { cercaIcgc(q); }); };
+  var exacte = res.length > 0 && res[0].tipus !== 'proper';
+  if (!exacte && a.num !== '' && a.via.length > 0) { online(); }
+  res.forEach(function (r) {
+    filaAdreca('&#128205; <b>' + escHtml(r.text) + '</b>' + (r.nota ? ' &middot; <i>' + escHtml(r.nota) + '</i>' : ''), function () { vesAdreca(r); });
+  });
+}
+
+// INTRO: la primera proposta. Sense cap, la primera activitat; i si tampoc, l'ICGC.
+document.getElementById('cerca').addEventListener('keydown', function (ev) {
+  if (ev.key !== 'Enter') { return; }
+  ev.preventDefault();
+  var primera = document.querySelector('#adreces div:not(.nota)') || document.querySelector('#resultats div');
+  if (primera) { primera.click(); }
+  else if (llegeixAdreca(ev.target.value).via.join('').replace(/\d/g, '').length >= 3) { cercaIcgc(ev.target.value); }
 });
 
 // ---------------------------------------------------------------------------

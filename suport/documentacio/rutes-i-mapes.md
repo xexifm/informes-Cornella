@@ -275,6 +275,24 @@ Parcel·les de Cornellà pintades segons l'estat de les activitats que hi ha. Es
 - Proves: `tests/run-tests-planol.ps1` (142) i `tests/navegador/prova-planol.mjs`
   (66, al Chromium, amb `genera-planol-prova.ps1`).
 
+### Buscar per adreça i la xinxeta (desembre 2026)
+L'usuari: «buscar per adreça per si vull mirar les activitats que hi ha en
+aquella zona. Que em clavi una xinxeta a l'adreça». Al mateix cercador del
+lateral (`cercaAdreca`, `PlanolMapa.html`), en aquest ordre:
+1. **Els portals del Cadastre que ja es demanen per a la fitxa** (`var PORTALS`,
+   `ConvertTo-PlanolPortals`): la coordenada exacta, sense cap consulta. Només hi
+   ha els de les parcel·les amb establiments.
+2. **El geocodificador de l'ICGC** (`eines.icgc.cat/geocodificador/cerca`, sense
+   clau, CORS obert), només amb un clic o Intro: mai a cada tecla. **Barreja
+   municipis i carrers**: «Cobalt 46» torna primer el de l'Hospitalet i «Baix
+   Llobregat 3» torna «Avinguda de les Flors 3». Per això es comprova `municipi`
+   i `nom_via`; si el carrer no hi casa, es proposa («Vols dir…?») i no es clava.
+3. **El número més proper** del mateix carrer i banda.
+
+Un punt que no és l'exacte **sempre** porta «APROXIMAT» a l'etiqueta. La xinxeta
+és lila (cap estat ho és) i deixa clicar el que té a sota. El plànol és un fitxer
+ja fet: **els generats abans no tenen el cercador**, tampoc al mòbil.
+
 ### Mode automàtic setmanal (`PlanolAutomatic.ps1` + `PlanolAuto.ps1`, octubre 2026)
 «Aplica l'automatisme de Copiar informes i Actualitzar base a Plànol activitats,
 però un cop a la setmana». Mateix patró que els altres A/M: entrada a

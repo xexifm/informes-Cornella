@@ -57,9 +57,10 @@ $puntsP = @{ '2295827DF2729E' = (Get-PuntReferenciaParcela $xmlCp) }
 
 $model = Build-PlanolModel $ests $acts $estats $unitats
 # El portal del 19 de Cadis (nomes per a l'adreca del Cadastre de la fitxa).
-$portals = @{ '2295827DF2729E' = @([pscustomobject]@{ Numero = '19'; Via = 'CL CADIS'; X = 421960.0; Y = 4579479.0 }) }
+$portals = @{ '2295827DF2729E' = @([pscustomobject]@{ Numero = '19'; Via = 'CL CADIS'; X = 421960.0; Y = 4579479.0 }, [pscustomobject]@{ Numero = '24'; Via = 'CL CADIS'; X = 421990.0; Y = 4579479.0 })
+              '4091106DF2749A' = @([pscustomobject]@{ Numero = '5'; Via = 'CL ONZE DE SETEMBRE'; X = 423912.0; Y = 4578928.0 }, [pscustomobject]@{ Numero = '46'; Via = 'CL DR FERRAN'; X = 423930.0; Y = 4578950.0 }) }
 $mapa = ConvertTo-PlanolDadesMapa $model $geos $portals $puntsP
 $meta = [pscustomobject]@{ BaseActivitats = '2026-10-05 ACTIVITATS.xls'; BaseEstabliments = '2026-10-05 ESTABLIMENTS.xls'
                            BaseInformes = 'Base d''informes de prova'; Avisos = @('Avis de prova </script> amb <b>') }
 New-Item -ItemType Directory -Path $Dir -Force | Out-Null
-[System.IO.File]::WriteAllText((Join-Path $Dir 'Planol.html'), (Build-PlanolHtml $mapa $meta), (New-Object System.Text.UTF8Encoding($false)))
+[System.IO.File]::WriteAllText((Join-Path $Dir 'Planol.html'), (Build-PlanolHtml $mapa $meta $portals), (New-Object System.Text.UTF8Encoding($false)))
