@@ -6,11 +6,10 @@
 .DESCRIPTION
   El llancen el rellotge dels automatismes (l'interruptor A/M de sota la rajola
   "Baixar base GIA", GiaBaixada.ps1) i el boto "Baixar ara" de la seva finestra
-  (-Manual). Amb -Recull no entra enlloc: espera els Excels que l'usuari baixa
-  amb el seu navegador (boto "Baixar-la jo"). Tot el que passa va a
+  (-Manual). Tot el que passa va a
   %LOCALAPPDATA%\InformesCornella\gia-baixada-log.txt (mai la contrasenya).
 #>
-param([switch]$Manual, [switch]$Recull)
+param([switch]$Manual)
 
 $ErrorActionPreference = 'Stop'
 $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -19,7 +18,7 @@ $MotorSenseGui = $true
 . (Join-Path $ScriptRoot 'Motor.ps1')
 
 try {
-    $r = Invoke-GiaBaixadaPassada ([bool]$Manual -or [bool]$Recull) ([bool]$Recull)
+    $r = Invoke-GiaBaixadaPassada ([bool]$Manual)
     if ([bool]$r.Ok) { _MarcaEinaUsada 'giabase'; exit 0 }
     exit 1
 } catch {

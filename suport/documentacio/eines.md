@@ -2997,11 +2997,9 @@ l'usuari hi entra. **No es disfressa el navegador** (ni el `User-Agent` ni res):
 és un control de seguretat de la Diputació i l'han d'obrir ells. El que es fa:
 - `_GiaTextBloqueig` ho reconeix a qualsevol pas: tipus **`bloquejat`**, avís a la
   primera i un sol intent a cada venciment (no cada hora).
-- **«Baixar-la jo»**: obre la web al navegador de l'usuari i `Invoke-GiaRecull`
-  (en segon pla, `GiaBaixadaAuto.ps1 -Recull`, 45 minuts) espera els dos Excels
-  d'avui a Baixades i els **copia** a la carpeta local. Després, el mateix que una
-  baixada bona (Drive, mapa públic).
 - **«Què veu el programa»** obre la foto de l'última fallada.
+- **L'usuari no vol cap botó de baixada a mitges** (entrar ell i que el programa
+  reculli els Excels): es va fer i el va descartar.
 
 **On va el fitxer i quin es fa servir.** A `$LocalActivitatsDir`, amb el nom del
 GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`

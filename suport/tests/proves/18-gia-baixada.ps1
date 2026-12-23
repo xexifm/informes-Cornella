@@ -117,35 +117,13 @@ try {
     Remove-Item -LiteralPath $giaLad -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-Write-Host "`n--- GIA: el tallafoc, i recollir els que baixa l'usuari ---"
+Write-Host "`n--- GIA: el tallafoc ---"
 $giaBl = { param($auto, $err) & $giaEst @{ auto = $true; ok_el = $giaAra.AddDays(-1).ToString('o'); auto_el = $auto; error_el = $err; error_tipus = 'bloquejat'; error = 'e'; fallades = '1' } }
 AssertEq (Test-GiaBaixadaToca (& $giaBl '' $giaAra.AddMinutes(-1).ToString('o')) $giaAra.AddHours(5) $giaSet) $false 'bloquejat: no s''hi insisteix cada hora'
 AssertEq (Test-GiaBaixadaToca (& $giaBl '' $giaAra.ToString('o')) $giaAra.AddDays(1) $giaSet) $true '...pero l''endema es torna a provar, per si ja ho han obert'
-Assert ((_GiaAvisText (& $giaBl '' 'x')) -match 'Baixar-la jo') 'bloquejat: s''avisa a la primera, i diu que s''ha de fer'
-Assert ((_GiaEstatText (& $giaBl '' $giaAra.ToString('o')) $false $null 'u') -match 'Baixar-la jo' -and (_GiaEstatText (& $giaEst @{ fase = 'esperant activitats' }) $true $null 'u') -match "esperant que baixis l'Excel de activitats") 'la finestra ho diu tambe'
+Assert ((_GiaAvisText (& $giaBl '' 'x')) -match 'Obrir la carpeta') 'bloquejat: s''avisa a la primera, i diu que s''ha de fer'
+Assert ((_GiaEstatText (& $giaBl '' $giaAra.ToString('o')) $false $null 'u') -match 'un cop al dia') 'la finestra ho diu tambe'
 AssertEq (_GiaTextBloqueig 'Usuari Contrasenya') '' 'una pagina normal no es un bloqueig'
-$rcA = Join-Path ([System.IO.Path]::GetTempPath()) ('gia-rec-' + [guid]::NewGuid().ToString('N')); $rcB = Join-Path $rcA 'baix'; $rcD = Join-Path $rcA 'base'
-try {
-    foreach ($d in $rcB, $rcD) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-    $avui = (Get-Date).ToString('yyyyMMdd')
-    $rcF = { param($dir, $nom, $lletra, [int]$mida = 5000) $x = New-Object byte[] $mida; $x[0] = 0xD0; $x[1] = 0xCF; $x[2] = 0x11; $x[3] = 0xE0; if ($mida -gt 10) { $x[10] = [byte][char]$lletra }; [System.IO.File]::WriteAllBytes((Join-Path $dir $nom), $x) }
-    & $rcF $rcB 'ExportacioActivitats_20200101.xls' 'v'
-    & $rcF $rcB ('ExportacioActivitats_' + $avui + ' (1).xls') 'a'
-    $rcFases = New-Object System.Collections.ArrayList
-    $rc1 = Invoke-GiaRecull $rcB $rcD { param($t) [void]$rcFases.Add($t) } '' 1 100
-    AssertEq "$($rc1.Ok)|$($rc1.Tipus)|$($rc1.Error -match 'Establiments')|$($rc1.Error -match 'Activitats i')" 'False|bloquejat|True|False' 'recull: si nomes arriba un, diu quin falta'
-    AssertEq (@(Get-ChildItem -LiteralPath $rcD -File | ForEach-Object Name) -join ',') ('ExportacioActivitats_' + $avui + '.xls') 'recull: el que ha arribat ja es desa (nomes el d''avui, i sense el (1))'
-    AssertEq "$($rcFases[0]) / $($rcFases[-1])" 'esperant activitats i establiments / esperant establiments' 'recull: diu que espera'
-    AssertEq (@(Get-ChildItem -LiteralPath $rcB -File).Count) 2 'recull: els de Baixades no es toquen'
-    AssertEq $null (_GiaPerRecollir $rcB $rcD 'ACTIVITATS' (Get-Date).AddSeconds(2)) 'recull: el que ja s''ha recollit avui no es torna a agafar'
-    & $rcF $rcB ('ExportacioEstabliments_' + $avui + '.xls') 'e' 200
-    AssertEq "$((Invoke-GiaRecull $rcB $rcD { } '' 1 100).Error -match 'massa petit')|$(@(Get-ChildItem -LiteralPath $rcD -File).Count)" 'True|1' 'recull: un fitxer dolent no entra, i es diu per que'
-    Start-Sleep -Milliseconds 50
-    (Get-Item -LiteralPath (Join-Path $rcB ('ExportacioActivitats_' + $avui + ' (1).xls'))).LastWriteTime = (Get-Date).AddSeconds(5)
-    & $rcF $rcB ('ExportacioEstabliments_' + $avui + '.xls') 'e'
-    $rc2 = Invoke-GiaRecull $rcB $rcD { } '' 10 100
-    AssertEq "$($rc2.Ok)|$($rc2.Error)|$(@($rc2.Fitxers).Count)|$(@(Get-ChildItem -LiteralPath $rcD -File).Count)" 'True||2|2' 'recull: amb els dos, fet'
-} finally { Remove-Item -LiteralPath $rcA -Recurse -Force -ErrorAction SilentlyContinue }
 
 # ----------------------------------------------------------------------------
 # DE DEBO: un navegador de veritat contra un GIA de mentida
