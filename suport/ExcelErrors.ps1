@@ -55,6 +55,7 @@ $Script:ExTipus = [ordered]@{
     utm              = 'Coordenades UTM: falten o són fora de Cornellà'
     classificacio    = "Classificació: falta l'annex o l'apartat"
     activitat        = "Falta l'activitat principal"
+    ccae             = 'CCAE massa genèric (menys de 4 dígits)'
     expedient        = "Falta el número d'expedient"
     data_llicencia   = 'Falta la data de llicència/comunicació'
     data_registre    = "Falta la data de registre d'entrada"
@@ -94,6 +95,7 @@ function _ExColumnes($headers) {
         ANNEX    = (Get-ColumnaEstes $h 'ANNEX')
         APARTAT  = (Get-ColumnaEstes $h 'APARTAT')
         ACT      = $a.ACTIVITAT
+        CCAE     = (_ColumnaPelNom $h 'CCAE Codi' @('ccae', 'codi'))
         EXP      = (Get-ColumnaEstes $h 'EXP')
         LLIC     = (Get-ColumnaEstes $h 'LLIC')
         # L'usuari (octubre 2026, amb un Excel d'errors fet a ma): "alguna de
@@ -120,7 +122,7 @@ $Script:ExColumnesNoms = [ordered]@{
     RAO = 'Raó social'; NIF = 'Raó soc. NIF'; REP_NOM = 'Representant legal'; REP_NIF = 'Rep. Leg. NIF'
     VIA = 'Emp. Tipus via'; CARRER = 'Emp. Carrer'; NUMERO = 'Emp. Número'; RC = 'Ref. cadastral'
     UTMX = 'UTM X'; UTMY = 'UTM Y'; ANNEX = 'Classificació general annex'; APARTAT = 'Classificació general Apartat'
-    ACT = 'Activitat principal'; EXP = 'Núm. expedient'; LLIC = 'Data llicència/comunicació'
+    ACT = 'Activitat principal'; CCAE = 'CCAE Codi'; EXP = 'Núm. expedient'; LLIC = 'Data llicència/comunicació'
     REGISTRE = 'Data registre entrada'; SUP_EDIF = ('Superf' + [char]0x00ED + 'cie edificada'); SUP_UTIL = ('Superf' + [char]0x00ED + 'cie ' + [char]0x00FA + 'til')
     PERIOD = 'Periodicitat CP'; PROPER = 'Proper CP previst'; ESTAT = ("Estat de legalitzaci" + [char]0x00F3 + " de l'activitat"); EMAIL = 'Raó soc. E-mail'; REP_EMAIL = 'Rep. Leg. E-mail'
 }
@@ -187,32 +189,35 @@ function _ExErrPeriodicitat([string]$tipus, [string]$per, [int]$anys, [string]$q
 # Valor; Detall }. PURA.
 function Get-ExcelErrorsFila($f, $col) {
     $out = New-Object System.Collections.ArrayList
-    $v = { param($k) if ($null -eq $f[$k]) { '' } else { ([string]$f[$k]).Trim() } }
-    $hi = { param($k) [int]$col[$k] -gt 0 }
+    # Els valors ja retallats i quines columnes hi son, en dues taules i UN sol
+    # cop per fila: abans eren dos blocs que es cridaven una seixantena de
+    # vegades per activitat, i amb 1.500 activitats es notava (mesurat).
+    $v = @{}; foreach ($k in $f.Keys) { $v[$k] = ([string]$f[$k]).Trim() }
+    $hi = @{}; foreach ($k in $col.Keys) { $hi[$k] = ([int]$col[$k] -gt 0) }
 
     # Titular: la rao social i el NIF.
-    if ((& $hi 'RAO') -and (& $v 'RAO') -eq '') { [void]$out.Add((_ExErr 'rao_social' ('Ra' + [char]0x00F3 + ' social') '' 'buida')) }
-    $nifTit = _CtNifNet (& $v 'NIF')
+    if ($hi['RAO'] -and ([string]$v['RAO']) -eq '') { [void]$out.Add((_ExErr 'rao_social' ('Ra' + [char]0x00F3 + ' social') '' 'buida')) }
+    $nifTit = _CtNifNet ([string]$v['NIF'])
     $tipusTit = _CtTipusNif $nifTit
-    if (& $hi 'NIF') {
+    if ($hi['NIF']) {
         if ($nifTit -eq '') { [void]$out.Add((_ExErr 'nif_titular' ('Ra' + [char]0x00F3 + ' soc. NIF') '' 'buit')) }
         else {
-            $e = _CtErrada 'nif' (& $v 'NIF') '' ''
-            if ($e -ne '') { [void]$out.Add((_ExErr 'nif_titular' ('Ra' + [char]0x00F3 + ' soc. NIF') (& $v 'NIF') $e)) }
+            $e = _CtErrada 'nif' ([string]$v['NIF']) '' ''
+            if ($e -ne '') { [void]$out.Add((_ExErr 'nif_titular' ('Ra' + [char]0x00F3 + ' soc. NIF') ([string]$v['NIF']) $e)) }
         }
     }
 
     # Representant legal. Una entitat (NIF juridic) n'ha de tenir; d'una persona
     # fisica pot no tenir-ne, pero si n'hi ha, que sigui sencer.
-    $repNom = & $v 'REP_NOM'; $repNifTxt = & $v 'REP_NIF'; $repNif = _CtNifNet $repNifTxt
-    if (& $hi 'REP_NOM') {
+    $repNom = [string]$v['REP_NOM']; $repNifTxt = [string]$v['REP_NIF']; $repNif = _CtNifNet $repNifTxt
+    if ($hi['REP_NOM']) {
         if ($repNom -eq '' -and $tipusTit -eq 'juridica') {
             [void]$out.Add((_ExErr 'rep_legal' 'Representant legal' '' ("buit, i el titular " + [char]0x00E9 + "s una entitat (" + $nifTit + ")")))
         } elseif ($repNom -eq '' -and $repNif -ne '') {
             [void]$out.Add((_ExErr 'rep_legal' 'Representant legal' '' ("buit, per" + [char]0x00F2 + " hi ha el NIF del representant (" + $repNifTxt + ")")))
         }
     }
-    if (& $hi 'REP_NIF') {
+    if ($hi['REP_NIF']) {
         if ($repNom -ne '' -and $repNif -eq '' -and $tipusTit -eq 'juridica') {
             [void]$out.Add((_ExErr 'rep_legal' 'Rep. Leg. NIF' '' ("buit (representant: " + $repNom + ")")))
         } elseif ($repNif -ne '') {
@@ -226,21 +231,21 @@ function Get-ExcelErrorsFila($f, $col) {
 
     # L'emplacament.
     $falten = @()
-    foreach ($k in @('VIA', 'CARRER', 'NUMERO')) { if ((& $hi $k) -and (& $v $k) -eq '') { $falten += $Script:ExColumnesNoms[$k] } }
+    foreach ($k in @('VIA', 'CARRER', 'NUMERO')) { if ($hi[$k] -and ([string]$v[$k]) -eq '') { $falten += $Script:ExColumnesNoms[$k] } }
     if ($falten.Count -gt 0) {
-        $adr = (@((& $v 'VIA'), (& $v 'CARRER'), (& $v 'NUMERO')) | Where-Object { $_ -ne '' }) -join ' '
+        $adr = (@(([string]$v['VIA']), ([string]$v['CARRER']), ([string]$v['NUMERO'])) | Where-Object { $_ -ne '' }) -join ' '
         [void]$out.Add((_ExErr 'adreca' ($falten -join ', ') $adr ('buit: ' + ($falten -join ', '))))
     }
-    if (& $hi 'RC') {
-        $e = _ExErradaCadastre (& $v 'RC')
-        if ($e -ne '') { [void]$out.Add((_ExErr 'cadastre' 'Ref. cadastral' (& $v 'RC') $e)) }
+    if ($hi['RC']) {
+        $e = _ExErradaCadastre ([string]$v['RC'])
+        if ($e -ne '') { [void]$out.Add((_ExErr 'cadastre' 'Ref. cadastral' ([string]$v['RC']) $e)) }
     }
-    if ((& $hi 'UTMX') -and (& $hi 'UTMY')) {
+    if ($hi['UTMX'] -and $hi['UTMY']) {
         $x = _ExNumero $f['UTMX']; $y = _ExNumero $f['UTMY']
-        $txt = (& $v 'UTMX') + ' / ' + (& $v 'UTMY')
+        $txt = ([string]$v['UTMX']) + ' / ' + ([string]$v['UTMY'])
         $z = $Script:ExUtmZona
         if ($null -eq $x -or $null -eq $y -or ($x -eq 0 -and $y -eq 0)) {
-            $d = if ((& $v 'UTMX') -eq '' -and (& $v 'UTMY') -eq '') { 'falten' } else { "no s'entenen com a n" + [char]0x00FA + "meros" }
+            $d = if (([string]$v['UTMX']) -eq '' -and ([string]$v['UTMY']) -eq '') { 'falten' } else { "no s'entenen com a n" + [char]0x00FA + "meros" }
             [void]$out.Add((_ExErr 'utm' 'UTM X / UTM Y' $(if ($txt -eq ' / ') { '' } else { $txt }) $d))
         } elseif ($x -ge $z.YMin -and $x -le $z.YMax -and $y -ge $z.XMin -and $y -le $z.XMax) {
             [void]$out.Add((_ExErr 'utm' 'UTM X / UTM Y' $txt 'la X i la Y estan girades'))
@@ -250,23 +255,28 @@ function Get-ExcelErrorsFila($f, $col) {
     }
 
     # La classificacio i l'activitat.
-    $annex = & $v 'ANNEX'; $apart = & $v 'APARTAT'
-    if (& $hi 'ANNEX') {
+    $annex = [string]$v['ANNEX']; $apart = [string]$v['APARTAT']
+    if ($hi['ANNEX']) {
         if ($annex -eq '') { [void]$out.Add((_ExErr 'classificacio' ('Classificaci' + [char]0x00F3 + ' general annex') '' 'buida')) }
-        elseif ((& $hi 'APARTAT') -and $apart -eq '' -and $annex.ToUpperInvariant() -match '\bII\b|\bIII\b|\bI\b') {
+        elseif ($hi['APARTAT'] -and $apart -eq '' -and $annex.ToUpperInvariant() -match '\bII\b|\bIII\b|\bI\b') {
             [void]$out.Add((_ExErr 'classificacio' ('Classificaci' + [char]0x00F3 + ' general Apartat') '' ("buit (annex " + $annex + ")")))
         }
     }
-    if ((& $hi 'ACT') -and (& $v 'ACT') -eq '') { [void]$out.Add((_ExErr 'activitat' 'Activitat principal' '' 'buida')) }
-    if ((& $hi 'EXP') -and (& $v 'EXP') -eq '') { [void]$out.Add((_ExErr 'expedient' ('N' + [char]0x00FA + 'm. expedient') '' 'buit')) }
-    if ((& $hi 'LLIC') -and (& $v 'LLIC') -eq '') { [void]$out.Add((_ExErr 'data_llicencia' ('Data llic' + [char]0x00E8 + 'ncia/comunicaci' + [char]0x00F3) '' 'buida')) }
-    if ((& $hi 'REGISTRE') -and (& $v 'REGISTRE') -eq '') { [void]$out.Add((_ExErr 'data_registre' 'Data registre entrada' '' 'buida')) }
+    if ($hi['ACT'] -and ([string]$v['ACT']) -eq '') { [void]$out.Add((_ExErr 'activitat' 'Activitat principal' '' 'buida')) }
+    # EL CCAE ha de tenir els 4 digits (l'usuari, desembre 2026): 561 es un grup,
+    # 5610 la classe. Un CCAE buit no es d'aquest tipus.
+    $ccae = [string]$v['CCAE']
+    $nx = ($ccae -replace '\D', '').Length
+    if ($hi['CCAE'] -and $nx -gt 0 -and $nx -lt 4) { [void]$out.Add((_ExErr 'ccae' 'CCAE Codi' $ccae ("t" + [char]0x00E9 + " " + $nx + " d" + [char]0x00ED + "git" + $(if ($nx -gt 1) { 's' }) + ", n'ha de tenir 4"))) }
+    if ($hi['EXP'] -and ([string]$v['EXP']) -eq '') { [void]$out.Add((_ExErr 'expedient' ('N' + [char]0x00FA + 'm. expedient') '' 'buit')) }
+    if ($hi['LLIC'] -and ([string]$v['LLIC']) -eq '') { [void]$out.Add((_ExErr 'data_llicencia' ('Data llic' + [char]0x00E8 + 'ncia/comunicaci' + [char]0x00F3) '' 'buida')) }
+    if ($hi['REGISTRE'] -and ([string]$v['REGISTRE']) -eq '') { [void]$out.Add((_ExErr 'data_registre' 'Data registre entrada' '' 'buida')) }
     # LA SUPERFICIE: n'hi ha d'haver almenys una (l'edificada o l'util) que
     # sigui un numero mes gran que 0. Un 0 tambe es no tenir-la.
-    if ((& $hi 'SUP_EDIF') -or (& $hi 'SUP_UTIL')) {
+    if ($hi['SUP_EDIF'] -or $hi['SUP_UTIL']) {
         $se = _ExNumero $f['SUP_EDIF']; $su = _ExNumero $f['SUP_UTIL']
         if (-not (($null -ne $se -and $se -gt 0) -or ($null -ne $su -and $su -gt 0))) {
-            $txt = (@((& $v 'SUP_EDIF'), (& $v 'SUP_UTIL')) | Where-Object { $_ -ne '' }) -join ' / '
+            $txt = (@(([string]$v['SUP_EDIF']), ([string]$v['SUP_UTIL'])) | Where-Object { $_ -ne '' }) -join ' / '
             $d = if ($txt -eq '') { 'buides les dues' } else { "cap no " + [char]0x00E9 + "s un n" + [char]0x00FA + "mero m" + [char]0x00E9 + "s gran que 0" }
             [void]$out.Add((_ExErr 'superficie' ('Superf' + [char]0x00ED + 'cie edificada / ' + [char]0x00FA + 'til') $txt $d))
         }
@@ -275,8 +285,8 @@ function Get-ExcelErrorsFila($f, $col) {
     # El control periodic (el criteri de l'eina Controls periodics).
     # AFORAMENT ve de la fulla Recreatives (_ReadExcelErrors): un 561 amb
     # aforament 0 no passa control periodic i no en dona cap error.
-    $cl = _ControlPeriodicClassify $annex $apart (& $v 'AFORAMENT')
-    $esD112 = _ExEsD112 $annex $apart (& $v 'AFORAMENT')
+    $cl = _ControlPeriodicClassify $annex $apart ([string]$v['AFORAMENT'])
+    $esD112 = _ExEsD112 $annex $apart ([string]$v['AFORAMENT'])
     # ELS APARCAMENTS (apartat 12.46) NO TENEN CONTROL PERIODIC (l'usuari,
     # desembre 2026: "no consideris cap error respecte els controls periodics
     # dels aparcaments"). Cap dels tres errors: ni el Proper CP previst o la
@@ -286,38 +296,38 @@ function Get-ExcelErrorsFila($f, $col) {
     $aparc = [bool]$cl.Aparcament
     if ($cl.Qualifies) {
         $quin = (@($(if ($cl.IsII) { 'annex II' }), $(if ($cl.IsIII) { 'annex III' }), $(if ($cl.Is561) { 'apartat 561' })) | Where-Object { $_ }) -join ', '
-        if ((& $hi 'PROPER') -and (& $v 'PROPER') -eq '') { [void]$out.Add((_ExErr 'control_periodic' 'Proper CP previst' '' ("buit, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
+        if ($hi['PROPER'] -and ([string]$v['PROPER']) -eq '') { [void]$out.Add((_ExErr 'control_periodic' 'Proper CP previst' '' ("buit, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
         # L'annex III i el Decret 112 tenen la seva regla (a sota): no es diu
         # dues vegades.
-        if ((& $hi 'PERIOD') -and (& $v 'PERIOD') -eq '' -and -not $cl.IsIII -and -not $esD112) { [void]$out.Add((_ExErr 'control_periodic' 'Periodicitat CP' '' ("buida, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
+        if ($hi['PERIOD'] -and ([string]$v['PERIOD']) -eq '' -and -not $cl.IsIII -and -not $esD112) { [void]$out.Add((_ExErr 'control_periodic' 'Periodicitat CP' '' ("buida, i en t" + [char]0x00E9 + " (" + $quin + ")"))) }
     }
     # L'ANNEX III: la periodicitat del control periodic ha de ser 8 anys, i no
     # buida (l'usuari, octubre 2026). El 'Proper CP previst' no es mira: el posa
     # sol el GIA a partir de la periodicitat.
     # Els aparcaments en queden fora (a dalt).
-    if ($cl.IsIII -and (& $hi 'PERIOD') -and -not $aparc) {
-        $e = _ExErrPeriodicitat 'cp_annex3' (& $v 'PERIOD') 8 "l'annex III"
+    if ($cl.IsIII -and $hi['PERIOD'] -and -not $aparc) {
+        $e = _ExErrPeriodicitat 'cp_annex3' ([string]$v['PERIOD']) 8 "l'annex III"
         if ($null -ne $e) { [void]$out.Add($e) }
     }
     # EL DECRET 112/2010 (l'apartat 561 i les Recreatives de cataleg): cada 4
     # anys (l'usuari, novembre 2026: "s'han de passar cada 4 anys"). Com l'annex
     # III, el 'Proper CP previst' el segueix mirant control_periodic.
-    elseif ($esD112 -and (& $hi 'PERIOD')) {
-        $e = _ExErrPeriodicitat 'cp_D112' (& $v 'PERIOD') 4 'el Decret 112/2010'
+    elseif ($esD112 -and $hi['PERIOD']) {
+        $e = _ExErrPeriodicitat 'cp_D112' ([string]$v['PERIOD']) 4 'el Decret 112/2010'
         if ($null -ne $e) { [void]$out.Add($e) }
     }
 
     # L'AFORAMENT son persones: un numero enter i sense separadors (l'usuari,
     # desembre 2026: "no hauria d'haver aforament amb comes"). '1.200,5' es pot
     # llegir de dues maneres. '35.0' es com exporta el GIA un enter: be.
-    $af = & $v 'AFORAMENT'
+    $af = [string]$v['AFORAMENT']
     if ($af -match '\d' -and ($af -replace '\.0+$', '') -match '\d\s*[.,]|[.,]\s*\d') {
         [void]$out.Add((_ExErr 'aforament' 'Aforament (Recreatives)' $af ("ha de ser un n" + [char]0x00FA + "mero enter, sense comes ni punts")))
     }
 
     # Els correus i els telefons (les regles del repas de contactes).
-    if ((& $hi 'EMAIL') -or (& $hi 'REP_EMAIL')) {
-        if ((& $v 'EMAIL') -eq '' -and (& $v 'REP_EMAIL') -eq '') {
+    if ($hi['EMAIL'] -or $hi['REP_EMAIL']) {
+        if (([string]$v['EMAIL']) -eq '' -and ([string]$v['REP_EMAIL']) -eq '') {
             [void]$out.Add((_ExErr 'correu' 'E-mail' '' ("no n'hi ha cap, ni del titular ni del representant: no se li pot escriure")))
         }
     }
@@ -327,8 +337,8 @@ function Get-ExcelErrorsFila($f, $col) {
                      @{ K = 'MOBIL'; D = 'mobil'; C = ('Ra' + [char]0x00F3 + ' soc. M' + [char]0x00F2 + 'bil'); T = 'telefon' },
                      @{ K = 'REP_TELEFON'; D = 'telefon'; C = ('Rep. Leg. Tel' + [char]0x00E8 + 'fon'); T = 'telefon' },
                      @{ K = 'REP_MOBIL'; D = 'mobil'; C = ('Rep. Leg. M' + [char]0x00F2 + 'bil'); T = 'telefon' })) {
-        if (-not (& $hi $p.K)) { continue }
-        $val = & $v $p.K
+        if (-not $hi[$p.K]) { continue }
+        $val = [string]$v[$p.K]
         if ($val -eq '') { continue }
         # Diversos correus o telefons a la mateixa cel.la: un per un.
         foreach ($tros in @($val -split '\s*[;,/]\s*|\s+-\s+' | Where-Object { $_ -ne '' })) {

@@ -901,6 +901,33 @@ function _CtDistancia([string]$a, [string]$b) {
     return $ant[$m]
 }
 
+# Es diferencien en UNA sola lletra (canviada, de mes o de menys)? El mateix que
+# (_CtDistancia $a $b) -eq 1, sense omplir la taula: trets el principi i el final
+# iguals, nomes en pot quedar una. PURA.
+function _CtUnaLletra([string]$a, [string]$b) {
+    $max = [Math]::Max($a.Length, $b.Length); $min = [Math]::Min($a.Length, $b.Length)
+    if ($max - $min -gt 1) { return $false }
+    $p = 0; while ($p -lt $min -and $a[$p] -eq $b[$p]) { $p++ }
+    $s = 0; while ($s -lt $min - $p -and $a[$a.Length - 1 - $s] -eq $b[$b.Length - 1 - $s]) { $s++ }
+    return (($max - $p - $s) -eq 1)
+}
+
+# El domini comu que es a UNA lletra d'aquest ('' si cap, o si ja es un de
+# comu). Es recorda per domini: la meitat dels correus son de gmail i Excel
+# Errors en mira milers; sense aixo era el que mes el feia trigar (mesurat).
+$Script:CtDominisSemblants = @{}
+function _CtDominiSemblant([string]$d) {
+    if ($Script:CtDominisSemblants.ContainsKey($d)) { return [string]$Script:CtDominisSemblants[$d] }
+    $r = ''
+    if ($Script:CtDominisComuns -notcontains $d) {
+        foreach ($c in $Script:CtDominisComuns) {
+            if (_CtUnaLletra $d $c) { $r = [string]$c; break }
+        }
+    }
+    $Script:CtDominisSemblants[$d] = $r
+    return $r
+}
+
 # La lletra del DNI/NIE quadra? PURA.
 function _CtLletraDniBona([string]$nif) {
     $t = _CtNifNet $nif
@@ -924,7 +951,8 @@ function _CtErrada([string]$dada, [string]$valor, [string]$doc, [string]$nifTitu
             $dd = _CtDomini $doc
             $local = $e.Substring(0, $e.IndexOf('@'))
             if ($dd -ne '' -and $dd -ne $d -and $local -eq (_CtEmailNet $doc).Split('@')[0] -and (_CtDistancia $d $dd) -le 2) { return "domini mal escrit ($d en lloc de $dd)" }
-            foreach ($c in $Script:CtDominisComuns) { if ($d -ne $c -and (_CtDistancia $d $c) -eq 1 -and $Script:CtDominisComuns -notcontains $d) { return "domini mal escrit ($d en lloc de $c)" } }
+            $c = _CtDominiSemblant $d
+            if ($c -ne '') { return "domini mal escrit ($d en lloc de $c)" }
             return ''
         }
         { $_ -eq 'telefon' -or $_ -eq 'mobil' } {

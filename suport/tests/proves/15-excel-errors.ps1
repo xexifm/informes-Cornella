@@ -356,6 +356,27 @@ Assert ((_SenseComentaris (Join-Path $exSup 'ExcelErrorsPantalla.ps1')).Contains
     Assert $false ("15-excel-errors (llistats): excepcio no controlada: " + $_.Exception.Message + ' @ ' + $_.InvocationInfo.ScriptLineNumber)
 }
 
+Write-Host "`n--- Excel Errors: el CCAE ha de tenir 4 digits ---"
+$exCc = _ExColumnes @('ID Activitat', 'CCAE Descripcio', 'CCAE Codi')
+AssertEq $exCc.CCAE 3 'CCAE: la columna del codi, pel nom (no la descripcio)'
+$exCcT = { param($val, $c) (@(Get-ExcelErrorsFila @{ CCAE = $val } $c | Where-Object { $_.Tipus -eq 'ccae' } | ForEach-Object { $_.Detall }) -join '|') }
+foreach ($cas in @('5610', '0111', '56.10', '', '-')) { AssertEq (& $exCcT $cas $exCc) '' ("CCAE '" + $cas + "': cap error") }
+Assert ((& $exCcT '561' $exCc) -like '*3 d*gits*4') 'CCAE 561: error, i diu quants digits te'
+Assert ((& $exCcT '24' $exCc) -like '*2 d*gits*4') 'CCAE 24: error'
+AssertEq (& $exCcT '561' (_ExColumnes @('ID Activitat'))) '' 'CCAE: sense la columna no es mira'
+Assert ($Script:ExTipus.Contains('ccae')) 'CCAE: el tipus es pot triar'
+
+Write-Host "`n--- Excel Errors: la drecera dels dominis diu el mateix que la distancia ---"
+$exDif = @()
+foreach ($d in @('gmail.com', 'gmaill.com', 'gmil.com', 'gmeil.com', 'mgail.com', 'xgmail.com', 'gmail.comm', 'hotmail.ess', 'hotmaill.es', 'aa.com', 'msm.com', 'live.co', 'exemple.cat', 'x', '')) {
+    foreach ($c in $Script:CtDominisComuns) { if ((_CtUnaLletra $d $c) -ne ((_CtDistancia $d $c) -eq 1)) { $exDif += ($d + '~' + $c) } }
+}
+AssertEq ($exDif -join ',') '' '_CtUnaLletra = distancia 1, amb tots els dominis comuns'
+AssertEq (_CtDominiSemblant 'gmaill.com') 'gmail.com' 'un domini a una lletra del bo'
+AssertEq (_CtDominiSemblant 'gmail.com') '' 'un domini comu no s''assembla a cap altre'
+Assert ((_CtErrada 'email' 'a@gmaill.com' '' '') -like '*gmaill.com en lloc de gmail.com*') '_CtErrada continua dient el domini bo'
+Assert ((_SenseComentaris (Join-Path $rootRepo 'suport/BaseInformesAuto.ps1')) -match 'Get-ExcelErrorsResultat') 'la passada automatica de la base deixa calculat l''Excel Errors (canvia els contactes)'
+
 Write-Host "`n--- Get-AforamentsLlibre: l'aforament de la fulla Recreatives (del llibre) ---"
 # El Value2 d'un rang de COM es un array 2D que comenca per 1, com aquest. Des
 # del desembre de 2026 arriba amb el LLIBRE (Get-LlibreExcel: totes les fulles,

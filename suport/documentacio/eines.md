@@ -2771,6 +2771,12 @@ sense coma, decimals ni punt de milers («1.200,5», «1.200»). «35.0» és co
 exporta un enter i és bo. A les pantalles d'Activitats extraordinàries tampoc no es
 pot escriure amb coma o punt (abans «1.200,5» es llegia 12005).
 
+## Excel Errors: el CCAE de menys de 4 dígits (desembre 2026)
+
+L'usuari: *«el CCAE ha de tenir 4 dígits per aquelles activitats que posen un CCAE
+més genèric»*. Tipus `ccae`, columna «CCAE Codi»: 561 és un grup i 5610 la classe.
+Només es compten les xifres. Un CCAE buit no hi surt (no és el que es va demanar).
+
 ## Excel Errors: exportar un Excel o els tres (novembre 2026)
 
 L'usuari: «a "Exportar a Excel" vull que em deixi triar entre un sol Excel i els

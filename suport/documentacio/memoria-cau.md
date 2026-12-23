@@ -79,10 +79,15 @@ obliga a tornar a calcular res. Són els tipus marcats, les tretes dels llistats
 
 **Qui ho deixa fet abans que ningú ho obri:**
 - la **baixada diària del GIA** (`ExportaDades -Activitats`, en un procés a part): la còpia de l'Excel, les activitats, l'Excel Errors, l'Inf → GIA Comprovar, Controls periòdics i el Pla;
-- l'**Actualitzar base automàtic** (`BaseInformesAuto.ps1`): l'Inf → GIA Comprovar i el Pla (la base d'informes nova els canvia).
+- l'**Actualitzar base automàtic** (`BaseInformesAuto.ps1`): l'Inf → GIA Comprovar i el Pla (la base d'informes nova els canvia) i l'Excel Errors (la mateixa passada refà la base de contactes).
 
 **Si alguna cosa falla** (no es pot compilar el C#, la còpia està malmesa, no hi ha `%LOCALAPPDATA%`), tot va
 com abans: s'obre l'Excel i es calcula. Ho comproven les proves (`22-memoria-cau.ps1`).
+
+**Quan s'ha de tornar a calcular igualment** (la primera obertura després d'un `Actualitzar.bat`, o d'un
+*Actualitzar base* a mà), l'Excel Errors triga menys des del desembre de 2026. Amb 1.470 activitats (pwsh 7),
+les comprovacions han passat d'uns 6-10 s a 2-4 s. El que més costava era comparar el domini de cada correu amb els
+comuns (`_CtDominiSemblant` ara se'n recorda) i dos blocs cridats una seixantena de vegades per fila.
 
 ## 3. El que queda (per si encara n'hi ha alguna de lenta)
 

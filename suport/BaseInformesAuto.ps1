@@ -32,6 +32,9 @@ try {
     # (MemoriaCau.ps1), en aquest proces sense finestra.
     try { [void](Get-CxResultat) } catch { }
     try { [void](Get-PvResultat) } catch { }
+    # I la base de CONTACTES, que tambe es fa en aquesta passada, els de l'Excel
+    # Errors: sense aixo, l'endema trigava en obrir-se (desembre 2026).
+    try { [void](Get-ExcelErrorsResultat) } catch { }
     exit 0
 } catch {
     _BaseAutoLog ("ERROR no controlat: " + $_.Exception.Message + ' @ ' +
