@@ -260,8 +260,8 @@ Al bloc de **després** de la resolució surten marcats només els punts que tu
 hagis triat: de sortida, el **certificat final** i el **control inicial Annex
 II**. Per canviar-ho, **clic dret** sobre el punt en aquella pantalla i *Que
 surti marcat per defecte*. També hi ha **«Marcar-ho tot»** i **«Desmarcar-ho
-tot»**. Al bloc d'**abans** surten desmarcades, perquè
-allà cada punt demana a més dir si ja es disposa de la documentació.
+tot»**. Al bloc d'**abans** només hi surt marcat l'**Annex II
+Compatibilitat**, i es canvia igual.
 
 Alguns punts van **lligats**: si a *abans* demanes una autorització (AMB,
 Sanitat, Educació, Comerç, informe d'Incendis o Atmosfera), el document que li

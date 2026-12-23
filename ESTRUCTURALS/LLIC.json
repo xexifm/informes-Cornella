@@ -1122,6 +1122,7 @@
                                         "titol":  "Annex II Compatibilitat. Informe o certificat de compatibili",
                                         "condicio":  "annexii",
                                         "favorit":  true,
+                                        "perdefecte":  true,
                                         "cos":  [
                                                     {
                                                         "runs":  [

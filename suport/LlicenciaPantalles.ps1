@@ -532,8 +532,8 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         $pA = & $ajudaDeNode $sender.SelectedNode
         if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioFavorit $sender.SelectedNode) }
     }.GetNewClosure())
-    # Clic dret: favorit / no usat, com al Pas 3 (CatalegFavorits.ps1), i al
-    # bloc DESPRES, a mes, si surt marcat per defecte.
+    # Clic dret: favorit / no usat, com al Pas 3 (CatalegFavorits.ps1), i, a mes,
+    # si surt marcat per defecte.
     Add-MenuFavorit $arbre -PerDefecte:$ambPerDefecte
     $sobreLaI = @{ Valor = $false }
     $arbre.add_MouseMove({

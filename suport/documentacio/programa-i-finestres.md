@@ -249,6 +249,15 @@ totes tres tenen guard a `06-guards.ps1` (validat injectant-les):
    (no hi ha Windows a les proves): el registre és per saber-ho. Guard validat
    traient-ne la crida.
 
+   **Dues pantalles** (desembre 2026: «em salta un avís a l'altra o la següent
+   secció em canvia de pantalla»). `CenterScreen` centra on hi ha el **ratolí**, i
+   un `MessageBox` sense finestra activa surt a la principal. `_SegueixPantalla`
+   (`UiFinestra.ps1`; la crida `_NewForm` i cada finestra feta a mà, amb guard)
+   recorda la pantalla de l'última finestra i hi posa la següent al `Load`; els
+   avisos i diàlegs d'arxiu els hi porta un ganxo `WH_CBT` d'aquell fil. Es desa a
+   `%LOCALAPPDATA%\InformesCornella\pantalla.txt`. El Word i l'Excel s'obren on
+   ells volen.
+
 6. **El CORRECTOR del Word del programa** (desembre 2026, generant la vista de
    REQ1 a `Actualitzar.bat`): «Hay demasiados errores ortográficos o
    gramaticales en Documento3…» és un diàleg **modal** que el `DisplayAlerts`

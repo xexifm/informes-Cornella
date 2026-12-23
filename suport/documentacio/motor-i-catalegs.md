@@ -75,8 +75,8 @@ llocs on es llegeix (`CatalegJson.ps1`) i es conserva (`EditorCatalegs.ps1`).
   l'altra. **El gris d'una secció s'estén a tot el que hi ha a dins** (el vermell
   no), menys als favorits. Ho decideix `_ColorMarca`, pura, i per això es
   repinta l'arbre sencer (`_PintaArbre`) i no només el node.
-- **`"perdefecte"`**: el punt surt ja marcat a la documentació DESPRÉS de
-  Llicència. L'opció només és al menú d'aquella pantalla (vegeu `llicencia.md`).
+- **`"perdefecte"`**: el punt surt ja marcat a la documentació (ABANS i
+  DESPRÉS) de Llicència. L'opció només és al menú d'aquelles pantalles (vegeu `llicencia.md`).
 - Els punts **propis** de `LLIC.json` també es marquen (`_LlicElementPropi`), al
   seu fitxer. I `_LlicSeccionsSenseSubseccions` copia la secció **sencera**: quan
   només en copiava el títol i els punts, al pas Projecte les seccions perdien el

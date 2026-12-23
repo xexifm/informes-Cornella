@@ -794,6 +794,7 @@ function Invoke-OsrmTrip($points) {
 # $null si l'usuari cancel·la.
 function Show-IdInputForm([string]$dbLabel, [string]$baseLabel, [bool]$startFromBaseDefault, [string]$initialText = '') {
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = "Planificador de rutes d'inspeccio"
     $form.Size = New-Object System.Drawing.Size(520, 470)
     $form.StartPosition = 'CenterScreen'
@@ -868,6 +869,7 @@ function Show-Info([string]$msg, [string]$title = 'Rutes', [string]$icon = 'Info
 # Retorna 'continue', 'edit' o 'cancel'.
 function Show-WarningsDialog($warnings, [int]$resolvedCount, [int]$totalIds) {
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = "Avisos abans de generar la ruta"
     $form.Size = New-Object System.Drawing.Size(560, 380)
     $form.StartPosition = 'CenterScreen'

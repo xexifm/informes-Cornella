@@ -491,8 +491,9 @@
   cursor de mà a sobre i, al detall, un enllaç «Quan s'ha de demanar, normativa
   i criteri». Prova sobre els catàlegs reals (validada traient-la d'ABANS: 38
   punts sense fitxa).
-- **Al bloc DESPRÉS surten marcats només els punts «per defecte»**
-  (`Select-LlicDocumentacio -ambPerDefecte`), i al bloc ABANS cap. Primer hi
+- **Als blocs ABANS i DESPRÉS surten marcats només els punts «per defecte»**
+  (`Select-LlicDocumentacio -ambPerDefecte`). A ABANS, l'«Annex II
+  Compatibilitat» (desembre 2026: «sempre marcat per defecte»). A DESPRÉS: Primer hi
   sortien TOTS (el Word de l'usuari els portava tots), fins que ho va fer canviar
   (desembre 2026): «l'únic que hauria de sortir per defecte (vull tenir l'opció
   de triar-ho des del programa) és el certificat final i control inicial

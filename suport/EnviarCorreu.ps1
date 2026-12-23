@@ -454,6 +454,7 @@ function Select-InformeDocx([string]$titol, [switch]$SenseUltim) {
 # $cfgE: la configuracio del correu d'aquesta eina (Get-CorreuEina 'mobil').
 function _DialegEnviar($build, $destinatariDefault, $docxPath, $cfgE = $null) {
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = 'Informe generat - Enviar correu'
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'

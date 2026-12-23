@@ -425,7 +425,7 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                 }
                 4 {
                     $r = Select-LlicDocumentacio $st.AbansTots ('Documentaci' + [char]0x00F3 + ' ABANS de la resoluci' + [char]0x00F3) `
-                            ('Marca la que aplica, si ja es t' + [char]0x00E9 + ' i les seves dades') $true $false $true $st.MemAbans
+                            ('Marca la que aplica, si ja es t' + [char]0x00E9 + ' i les seves dades') $true $true $true $st.MemAbans
                     if ($null -ne $r.Memoria) { $st.MemAbans = $r.Memoria }
                     if ($r.Nav -ne 'fwd') { $step = 2; break }
                     $st.Abans = $r.Punts

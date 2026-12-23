@@ -2039,6 +2039,30 @@ $wFin = _SenseComentaris (Join-Path $wDir 'UiFinestra.ps1')
 $wAjusta = [regex]::Match($wFin, '(?s)function _AjustaFinestraAPantalla\(\$f\) \{.*?\n\}').Value
 Assert ($wAjusta -match '(?s)^function _AjustaFinestraAPantalla\(\$f\) \{\s*if \(\$null -eq \$f\) \{ return \}\s*_DesenganxaPropietariAlie \$f') 'en obrir-se, cada finestra es despenja d''un propietari d''un altre programa (_DesenganxaPropietariAlie, el primer)'
 Assert ($wFin.Contains('[CornellaApp.Propietari]::Despenja($h)') -and $wFin.Contains('finestres-log.txt')) '_DesenganxaPropietariAlie despenja i ho apunta (finestres-log.txt)'
+# DUES PANTALLES (desembre 2026): tota finestra segueix la del programa. Validat
+# traient-ne la crida d'una.
+$dpC = _CentreDArea 940 738 1920 -100 1920 1040
+AssertEq "$($dpC.X),$($dpC.Y)" '2410,51' 'dues pantalles: al mig de la segona'
+$dpC = _CentreDArea 1160 1200 -1366 0 1366 728
+AssertEq "$($dpC.X),$($dpC.Y)" '-1263,0' 'dues pantalles: si es mes alta, la barra de titol no queda fora'
+AssertEq (_FinestresWin32) $true 'dues pantalles: el C# del ganxo compila'
+$dpM = { param($l, $t, $r, $b) $m = New-Object 'CornellaApp.Propietari+Marc'; $m.L = $l; $m.T = $t; $m.R = $r; $m.B = $b; $m }
+$dpX = 0; $dpY = 0
+AssertEq ([CornellaApp.Propietari]::Recol((& $dpM 800 400 1200 600), (& $dpM 1920 0 3840 1040), [ref]$dpX, [ref]$dpY)) $true 'un avis a la principal, amb el programa a l''altra: es mou'
+AssertEq "$dpX,$dpY" '2680,420' '...al mig de la del programa'
+AssertEq ([CornellaApp.Propietari]::Recol((& $dpM 2000 400 2400 600), (& $dpM 1920 0 3840 1040), [ref]$dpX, [ref]$dpY)) $false 'un avis que ja surt on toca no es mou'
+$dpSup = Split-Path -Parent $TestsDir
+$dpMals = @(foreach ($f in @(Get-ChildItem -LiteralPath $dpSup, (Join-Path $dpSup 'rutes') -Filter '*.ps1' -File)) {
+    $t = _SenseComentaris $f.FullName
+    if ([regex]::Matches($t, 'New-Object System\.Windows\.Forms\.Form\b').Count -ne [regex]::Matches($t, '(?m)^\s*_SegueixPantalla \$').Count) { $f.Name }
+})
+AssertEq ($dpMals -join ', ') '' 'dues pantalles: cap finestra feta a ma sense _SegueixPantalla'
+$dpLa = $env:LOCALAPPDATA; $dpT = Join-Path ([System.IO.Path]::GetTempPath()) ('pant-' + [guid]::NewGuid().ToString('N'))
+try {
+    $env:LOCALAPPDATA = $dpT; $Script:PantallaPrograma = $null
+    $dp0 = Get-PantallaPrograma; Set-PantallaPrograma '\\.\DISPLAY2'; $Script:PantallaPrograma = $null
+    AssertEq "$dp0|$(Get-PantallaPrograma)" '|\\.\DISPLAY2' 'dues pantalles: es recorda d''un dia per l''altre'
+} finally { $env:LOCALAPPDATA = $dpLa; $Script:PantallaPrograma = $null; Remove-Item -LiteralPath $dpT -Recurse -Force -ErrorAction SilentlyContinue }
 AssertEq (_CalDespenjar 0 0 100) $false 'sense propietari: res a fer'
 AssertEq (_CalDespenjar 12345 100 100) $false 'propietari del mateix programa: es queda'
 AssertEq (_CalDespenjar 12345 4321 100) $true 'propietari d''un altre programa (l''explorador): es despenja'
@@ -2193,7 +2217,7 @@ Assert ($srcSelI -match '(?m)^\s*Add-MenuFavorit \$tv\s*$') 'Pas 3: clic dret pe
 Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node)')) 'Pas 3: la finestra de la (i) porta la casella Favorit'
 $srcLlP = _SenseComentaris (Join-Path $dirImp 'LlicenciaPantalles.ps1')
 Assert ($srcLlP -match '_PintaArbre \$arbre\s*\} finally') 'Documentacio de Llicencia: en acabar de muntar l''arbre, el pinta'
-Assert ($srcLlP.Contains('Add-MenuFavorit $arbre -PerDefecte:$ambPerDefecte')) 'Documentacio de Llicencia: clic dret, i "per defecte" nomes al bloc DESPRES'
+Assert ($srcLlP.Contains('Add-MenuFavorit $arbre -PerDefecte:$ambPerDefecte')) 'Documentacio de Llicencia: clic dret, i "per defecte"'
 Assert ($srcLlP.Contains('Marcat = ($ambPerDefecte -and (Test-ElementMarca $p.Req1El ''PerDefecte''))')) 'Documentacio de Llicencia: de sortida nomes hi ha marcat el que ho te al cataleg'
 AssertEq ([regex]::Matches($srcLlP, 'Show-Ajuda \(\[string\]\$pA\.Titol\) \$pA\.Ajuda \$form \(Get-OpcioFavorit ').Count) 2 'Documentacio de Llicencia: la (i) (clic i F1) porta la casella Favorit'
 # Cada punt de Llicencia que ve de REQ1 porta el seu element: sense ell, ni

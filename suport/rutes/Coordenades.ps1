@@ -565,6 +565,7 @@ function _CoordAmbProgres($refcats, [string]$que, [scriptblock]$feina) {
 function Show-CoordenadesForm([string]$dbLabel, $zonesApilades, $zonesNoApilades, $zonesTotes,
                               [int]$nSenseCoord, [int]$nImpossibles) {
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = 'Coordenades dels establiments'
     $form.Size = New-Object System.Drawing.Size(600, 610)
     $form.StartPosition = 'CenterScreen'

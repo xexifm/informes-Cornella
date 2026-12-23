@@ -34,6 +34,7 @@ function Show-EinaInfo([string]$msg, [string]$title = '', [string]$icon = 'Infor
 function Show-EinaTria([string]$msg, $esquerra, $dreta, [string]$title = '') {
     if ($title -eq '') { $title = $Script:EinaTitol }
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = $title
     $form.ClientSize = New-Object System.Drawing.Size(520, 190)
     $form.StartPosition = 'CenterScreen'
@@ -71,6 +72,7 @@ function Show-EinaTria([string]$msg, $esquerra, $dreta, [string]$title = '') {
 function New-EinaProgres([int]$total, [string]$titol = 'Consultant el Cadastre', [string]$text = '') {
     $estat = @{ Cancelat = $false }
     $form = New-Object System.Windows.Forms.Form
+    _SegueixPantalla $form
     $form.Text = $titol
     $form.Size = New-Object System.Drawing.Size(560, 190)
     $form.StartPosition = 'CenterScreen'

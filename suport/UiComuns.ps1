@@ -212,6 +212,7 @@ public static bool FocusProcessWindow(int pid) {
 function _NewForm {
     $f = New-Object System.Windows.Forms.Form
     $f.StartPosition = 'CenterScreen'
+    _SegueixPantalla $f   # sempre a la mateixa pantalla (UiFinestra.ps1)
     $f.MinimizeBox = $true
     $f.MaximizeBox = $true
     if ($null -ne $Script:AppIcon) { $f.Icon = $Script:AppIcon }

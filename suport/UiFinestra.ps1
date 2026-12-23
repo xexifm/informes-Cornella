@@ -109,6 +109,40 @@ function _FinestresWin32 {
 [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern int GetClassName(System.IntPtr hWnd, System.Text.StringBuilder s, int n);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool IsWindowEnabled(System.IntPtr hWnd);
 [System.Runtime.InteropServices.DllImport("user32.dll")] public static extern bool EnableWindow(System.IntPtr hWnd, bool enable);
+[System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowsHookExW")] static extern System.IntPtr SetWindowsHookEx(int id, GanxoProc p, System.IntPtr modul, uint fil);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern System.IntPtr CallNextHookEx(System.IntPtr h, int n, System.IntPtr w, System.IntPtr l);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(System.IntPtr h, out Marc r);
+[System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetWindowPos(System.IntPtr h, System.IntPtr despres, int x, int y, int w, int a, uint flags);
+[System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+public delegate System.IntPtr GanxoProc(int n, System.IntPtr w, System.IntPtr l);
+public struct Marc { public int L, T, R, B; }
+static GanxoProc _ganxo;
+static Marc _area;
+// Un avis de l'aplicacio (classe #32770) que s'activa fora de l'area: al mig d'ella.
+static System.IntPtr Ganxo(int n, System.IntPtr w, System.IntPtr l) {
+    try {
+        if (n == 5) {   // HCBT_ACTIVATE: just abans de veure's
+            System.Text.StringBuilder c = new System.Text.StringBuilder(64);
+            GetClassName(w, c, 64);
+            Marc r;
+            if (c.ToString() == "#32770" && GetWindowRect(w, out r)) {
+                int x, y;
+                if (Recol(r, _area, out x, out y)) { SetWindowPos(w, System.IntPtr.Zero, x, y, 0, 0, 0x0015); }
+            }
+        }
+    } catch { }
+    return CallNextHookEx(System.IntPtr.Zero, n, w, l);
+}
+public static bool Recol(Marc r, Marc a, out int x, out int y) {
+    int mx = r.L + (r.R - r.L) / 2, my = r.T + (r.B - r.T) / 2;
+    x = System.Math.Max(a.L, a.L + ((a.R - a.L) - (r.R - r.L)) / 2);
+    y = System.Math.Max(a.T, a.T + ((a.B - a.T) - (r.B - r.T)) / 2);
+    return !(mx >= a.L && mx < a.R && my >= a.T && my < a.B);
+}
+public static void AreaAvisos(int x, int y, int w, int h) {
+    Marc a; a.L = x; a.T = y; a.R = x + w; a.B = y + h; _area = a;
+    if (_ganxo == null) { _ganxo = Ganxo; SetWindowsHookEx(5, _ganxo, System.IntPtr.Zero, GetCurrentThreadId()); }
+}
 public static void Despenja(System.IntPtr h) {
     if (System.IntPtr.Size == 8) { SetWindowLongPtr64(h, -8, System.IntPtr.Zero); } else { SetWindowLong32(h, -8, 0); }
 }
@@ -149,6 +183,87 @@ function _DesenganxaPropietariAlie($f) {
             }
         } catch { }
     } catch { }
+}
+
+# ----------------------------------------------------------------------------
+# DUES PANTALLES: TOT A LA MATEIXA (l'usuari, desembre 2026)
+# ----------------------------------------------------------------------------
+# "Estic treballant en una pantalla i de sobre em salta un avis a l'altra, o la
+# seguent seccio em canvia de pantalla". El 'CenterScreen' del WinForms centra a
+# la pantalla ON HI HA EL RATOLI en aquell moment, i un MessageBox sense finestra
+# activa (entre dues pantalles de l'assistent, o amb l'usuari en un altre
+# programa) surt a la PRINCIPAL.
+#
+# El remei: es recorda la pantalla de l'ultima finestra del programa (tambe si
+# l'usuari l'arrossega), i la seguent s'hi obre. Els avisos i els dialegs
+# d'arxiu els hi porta un ganxo WH_CBT NOMES D'AQUEST FIL (_FinestresWin32), que
+# aixi val per als mes de 200 MessageBox sense tocar-ne cap. Es desa per
+# ordinador (LOCALAPPDATA), o sigui que l'endema s'obre alla mateix. Si aquella
+# pantalla ja no hi es (el portatil sol), tot com sempre.
+
+# On va una finestra de $w x $h centrada dins d'una area. PURA.
+function _CentreDArea([int]$w, [int]$h, [int]$ax, [int]$ay, [int]$aw, [int]$ah) {
+    return @{ X = [int][math]::Max($ax, $ax + [math]::Floor(($aw - $w) / 2)); Y = [int][math]::Max($ay, $ay + [math]::Floor(($ah - $h) / 2)) }
+}
+
+function _PantallaFitxer {
+    if ([string]::IsNullOrWhiteSpace([string]$env:LOCALAPPDATA)) { return '' }
+    return [string](Join-Path (Join-Path $env:LOCALAPPDATA 'InformesCornella') 'pantalla.txt')
+}
+
+# El nom de la pantalla recordada ('' = cap).
+function Get-PantallaPrograma {
+    if ($null -eq $Script:PantallaPrograma) {
+        $Script:PantallaPrograma = ''
+        try { $p = _PantallaFitxer; if ($p -ne '' -and (Test-Path -LiteralPath $p)) { $Script:PantallaPrograma = ([System.IO.File]::ReadAllText($p)).Trim() } } catch { }
+    }
+    return [string]$Script:PantallaPrograma
+}
+
+function Set-PantallaPrograma([string]$nom) {
+    if ($nom -eq (Get-PantallaPrograma)) { return }
+    $Script:PantallaPrograma = $nom
+    try {
+        $p = _PantallaFitxer
+        if ($p -eq '') { return }
+        [void][System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($p))
+        [System.IO.File]::WriteAllText($p, $nom)
+    } catch { }
+}
+
+function _PosaAPantalla($f) {
+    try {
+        $nom = Get-PantallaPrograma
+        $scr = @([System.Windows.Forms.Screen]::AllScreens | Where-Object { [string]$_.DeviceName -eq $nom })
+        if ($scr.Count -eq 0) { return }
+        $a = $scr[0].WorkingArea
+        $c = _CentreDArea ([int]$f.Width) ([int]$f.Height) ([int]$a.X) ([int]$a.Y) ([int]$a.Width) ([int]$a.Height)
+        $f.Location = New-Object System.Drawing.Point([int]$c.X, [int]$c.Y)
+    } catch { }
+}
+
+function _RecordaPantalla($f) {
+    try {
+        # Minimitzada, el Windows la te a (-32000, -32000): no diu res.
+        if (-not $f.Visible -or [string]$f.WindowState -eq 'Minimized') { return }
+        $scr = [System.Windows.Forms.Screen]::FromControl($f)
+        Set-PantallaPrograma ([string]$scr.DeviceName)
+        $a = $scr.WorkingArea
+        if (_FinestresWin32) { [CornellaApp.Propietari]::AreaAvisos([int]$a.X, [int]$a.Y, [int]$a.Width, [int]$a.Height) }
+    } catch { }
+}
+
+# TOTA finestra del programa hi passa en crear-se (_NewForm i les fetes a ma).
+# Al Load i no al Shown: el WinForms ja l'ha centrat i encara no es veu, o sigui
+# que no fa cap salt. El Deactivate salta just abans que surti un avis o la
+# finestra seguent.
+function _SegueixPantalla($f) {
+    $f.add_Load({ param($s, $e) _PosaAPantalla $s }.GetNewClosure())
+    $recorda = { param($s, $e) _RecordaPantalla $s }.GetNewClosure()
+    $f.add_Shown($recorda)
+    $f.add_ResizeEnd($recorda)
+    $f.add_Deactivate($recorda)
+    $f.add_FormClosing($recorda)
 }
 
 function _AjustaFinestraAPantalla($f) {

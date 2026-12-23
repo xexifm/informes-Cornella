@@ -61,16 +61,16 @@ Write-Host "`n--- Navegacio: anar Enrere fins al menu i tornar no canvia l'infor
         return @{ Nav = (_NvFwd (_NvNav 'fase' $true)); Fase = $f; Prov = [bool]$preProv }
     }
     function Select-LlicDocumentacio($punts, $titol, $sub, $ambEstat, $perDef, $ambDades, $preSel, $ambSubs, $estat) {
-        $ple = $null -ne $preSel; $mem = @{}; $sel = @()
+        $ple = $null -ne $preSel; $mem = @{}; $sel = @(); $esDespres = [string]$titol -like '*DESPR*'
         foreach ($p in @($punts)) {
             $c = _LlicClauPunt $p
-            $m = if ($perDef) { Test-ElementMarca $p.Req1El 'PerDefecte' } elseif (-not $ple) { $nv.Abans -contains $c } else { $false }
+            $m = ($perDef -and (Test-ElementMarca $p.Req1El 'PerDefecte')) -or (-not $esDespres -and -not $ple -and $nv.Abans -contains $c)
             if ($ple -and $preSel.Contains($c)) { $m = [bool]$preSel[$c].Marcat }
-            if ($perDef -and $nv.Desmarca -and $c -like $nv.Desmarca) { $m = $false; $nv.Desmarca = $null }
+            if ($esDespres -and $nv.Desmarca -and $c -like $nv.Desmarca) { $m = $false; $nv.Desmarca = $null }
             $mem[$c] = @{ Marcat = $m; Estat = ''; Valors = @{}; Subs = @{} }
             if ($m) { $sel += $p }
         }
-        return @{ Nav = (_NvFwd (_NvNav $(if ($perDef) { 'despres' } else { 'abans' }) $ple)); Punts = $sel; Memoria = $mem }
+        return @{ Nav = (_NvFwd (_NvNav $(if ($esDespres) { 'despres' } else { 'abans' }) $ple)); Punts = $sel; Memoria = $mem }
     }
     function Select-LlicTecnic($pre, $preDocs) {
         $ple = $null -ne $pre -and $pre.Count -gt 0

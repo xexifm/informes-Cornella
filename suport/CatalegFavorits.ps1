@@ -40,8 +40,8 @@
       s'estén a tot el que hi ha a dins (si no la fa servir mai, no la vol veure;
       el vermell no, perque una seccio sencera en vermell no destaca res), menys
       el que hi hagi marcat com a favorit.
-    - PER DEFECTE ("perdefecte"): surt ja marcat a la documentacio DESPRES de la
-      resolucio de Llicencia. Nomes hi es al menu d'aquella pantalla.
+    - PER DEFECTE ("perdefecte"): surt ja marcat a la documentacio (ABANS i DESPRES)
+      de Llicencia. Nomes hi es al menu d'aquelles pantalles.
 
   Funcions pures (es proven a Linux): Test-ElementMarca, Test-ElementFavorit,
   _ColorMarca, _TitolElement, _CatalegNodeDeCami, _ContenidorDeCataleg i
@@ -252,7 +252,7 @@ function Get-OpcioFavorit($node) {
 # l'arbre), si que es el seleccionat.
 #
 # -PerDefecte: a mes, «Que surti marcat per defecte» (nomes la documentacio
-# DESPRES de Llicencia, i nomes als PUNTS: una seccio no es marca sola).
+# de Llicencia, i nomes als PUNTS: una seccio no es marca sola).
 function Add-MenuFavorit($tv, [switch]$PerDefecte) {
     $menu = New-Object System.Windows.Forms.ContextMenuStrip
     $estat = @{ Node = $null }
