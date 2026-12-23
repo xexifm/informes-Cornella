@@ -90,10 +90,6 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
             $secNode.Tag = @{ Kind = 'Section'; Ref = $sec; Key = $sec.Title }
             $secNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
             $secNode.ImageIndex = $Script:AjudaImgBuida; $secNode.SelectedImageIndex = $Script:AjudaImgBuida
-            # FAVORITS (CatalegFavorits.ps1): una seccio marcada pinta NOMES el
-            # seu titol; els punts de dins es queden com estan (ho va demanar
-            # aixi l'usuari: si no, una seccio sencera en vermell no destaca res).
-            _PintaFavorit $secNode (Test-ElementFavorit $sec)
             $stKey = "SECT::$($sec.Title)"
             if ($checkStates.ContainsKey($stKey)) { $secNode.Checked = $checkStates[$stKey] }
             [void]$tv.Nodes.Add($secNode)
@@ -106,7 +102,6 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                     $subNode.Tag = @{ Kind = 'Subsection'; Ref = $n.El }
                     $subNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Underline)
                     $subNode.ImageIndex = $Script:AjudaImgBuida; $subNode.SelectedImageIndex = $Script:AjudaImgBuida
-                    _PintaFavorit $subNode (Test-ElementFavorit $n.El)
                     [void]$secNode.Nodes.Add($subNode)
                     $container = $subNode
                     continue
@@ -119,7 +114,6 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                 $itNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                 $idx = _AjudaImgIndex $n.El
                 $itNode.ImageIndex = $idx; $itNode.SelectedImageIndex = $idx
-                _PintaFavorit $itNode (Test-ElementFavorit $n.El)
                 $itKey = (_ItemKey $sec.Title $n.El.Short)
                 if ($checkStates.ContainsKey($itKey)) { $itNode.Checked = $checkStates[$itKey] }
                 [void]$container.Nodes.Add($itNode)
@@ -129,7 +123,6 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
                     $chNode.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                     $cidx = _AjudaImgIndex $ch
                     $chNode.ImageIndex = $cidx; $chNode.SelectedImageIndex = $cidx
-                    _PintaFavorit $chNode (Test-ElementFavorit $ch)
                     $chKey = (_ItemKey $sec.Title $n.El.Short $ch.Short)
                     if ($checkStates.ContainsKey($chKey)) { $chNode.Checked = $checkStates[$chKey] }
                     [void]$itNode.Nodes.Add($chNode)
@@ -137,6 +130,9 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
             }
             $secNode.ExpandAll()
         }
+        # Els favorits en vermell i els que no s'usen mai en gris
+        # (CatalegFavorits.ps1), amb l'arbre ja muntat.
+        _PintaArbre $tv
     } finally {
         $script:_propagating = $false
         $tv.EndUpdate()
@@ -377,7 +373,7 @@ function Select-Items {
         if ($null -eq $el -or $null -eq $el.Ajuda) { return }
         # Amb la casella «Favorit» a dins: es el lloc discret que va proposar
         # l'usuari per marcar-lo.
-        Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node $form)
+        Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node)
     }
     $tv.add_NodeMouseClick({
         param($sender, $e)
@@ -393,9 +389,9 @@ function Select-Items {
     }.GetNewClosure())
 
     # CLIC DRET sobre qualsevol linia (seccio, subseccio, punt, sub-punt):
-    # afegir-la a favorits. Les seccions no tenen (i), per aixo cal tambe
+    # favorit (vermell) o no usat (gris). Les seccions no tenen (i), per aixo cal tambe
     # aquest cami.
-    Add-MenuFavorit $tv $form
+    Add-MenuFavorit $tv
 
     # EL CURSOR DE MA sobre la (i): es l'unic que diu que allo es clicable. Una
     # icona de 16 px enmig d'un arbre de caselles no ho sembla, i sense cap
@@ -457,7 +453,7 @@ function Select-Items {
     # i sortia un quadrat (vegeu _PosaIcona, UiFinestra.ps1).
     # Dues coses en una linia que ha de cabre entre Enrere i Seguent: curta.
     $lblAjuda.Text = ('Icona d''informaci' + [char]0x00F3 + ' (o F1): quan s''ha de requerir.   ' +
-                      'Clic dret: afegir a favorits (en vermell).')
+                      'Clic dret: favorit (vermell) o no l''uso mai (gris).')
     $lblAjuda.Location = New-Object System.Drawing.Point(($peu.Enrere.Right + 15), 748)
     $lblAjuda.AutoSize = $true
     $lblAjuda.ForeColor = [System.Drawing.Color]::DimGray
@@ -468,8 +464,7 @@ function Select-Items {
     [void](_AddBrandHeader $form ("Defici" + [char]0x00E8 + "ncies de l'activitat") $null 44)
 
     $res = $form.ShowDialog()
-    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back' } }
-    if ($res -ne 'OK')    { Stop-FluxTancat }
+    if ($res -ne 'OK' -and $res -ne 'Retry') { Stop-FluxTancat }
 
     # Recollim l'estat final i el barregem amb el que tenim memoritzat per
     # items que ara mateix no es mostren (perque hi hagi filtre actiu).
@@ -481,6 +476,11 @@ function Select-Items {
     # "amb les seguents observacions" amb un "1." buit i la conclusio de
     # requeriment, sense haver-ne marcat cap (octubre 2026).
     $result = @(_SeccionsTriades $sections $checkStates)
+    # ENRERE TAMBE TORNA LA TRIA, i qui crida la recorda. Fins al desembre de
+    # 2026 es llencava: l'usuari marcava la Classificacio L20/2009, tornava
+    # enrere a corregir un altre pas, i en avancar de nou el punt ja no hi era i
+    # l'informe sortia sense, sense cap avis.
+    if ($res -eq 'Retry') { return [pscustomobject]@{ Nav='back'; Data=$result } }
     if ($result.Count -eq 0 -and -not $permetreBuit) {
         [System.Windows.Forms.MessageBox]::Show('No s''ha seleccionat cap deficiencia.','Avis','OK','Warning') | Out-Null
         return [pscustomobject]@{ Nav='stay' }   # es torna a mostrar el Pas 3

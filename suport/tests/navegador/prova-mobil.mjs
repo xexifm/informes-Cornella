@@ -67,11 +67,12 @@ try {
     const c = await resp.json();
     // Primer es treuen les marques que l'usuari ja hi te (en te moltes i
     // canvien): la prova ha de saber exactament quines n'hi ha.
-    const treu = (x) => { if (x && typeof x === 'object') { delete x.Favorit; Object.values(x).forEach(treu); } };
+    const treu = (x) => { if (x && typeof x === 'object') { delete x.Favorit; delete x.NoUsat; Object.values(x).forEach(treu); } };
     treu(c);
     c.Sections[0].Favorit = true;
     const it = c.Sections[0].Items.find((x) => x.Kind === 'item');
     it.Favorit = true;
+    c.Sections[1].NoUsat = true;   // i una que no s'usa mai, en gris
     await r.fulfill({ response: resp, body: JSON.stringify(c), contentType: 'application/json' });
   });
   const p = await ctx.newPage();
@@ -222,7 +223,8 @@ try {
   });
   eq(fav.secFav, 1, 'la secció marcada porta la marca (i només aquella)');
   eq(fav.colSec, 'rgb(192, 0, 0)', 'el títol de la secció favorita, en vermell');
-  check(fav.colAltra !== 'rgb(192, 0, 0)', 'les altres seccions, del color de sempre');
+  check(fav.colAltra !== 'rgb(192, 0, 0)', 'les altres seccions, no');
+  eq(fav.colAltra, 'rgb(170, 170, 170)', 'la secció que no s\'usa mai, en gris');
   eq(fav.items, 1, 'el punt marcat porta la marca, i els altres punts de la secció no (una secció favorita no els pinta)');
   eq(fav.colItem, 'rgb(192, 0, 0)', 'el punt favorit, en vermell');
   check(fav.colNoFav !== '' && fav.colNoFav !== 'rgb(192, 0, 0)', 'un punt que no ho és, del color de sempre');

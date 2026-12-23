@@ -32,20 +32,46 @@
   model de l'editor (_Ed_JsonToModel). Aixi el fitxer queda exactament com si
   s'hagues desat des de l'editor, i el git diff d'una marca es UNA linia.
 
-  Funcions pures (es proven a Linux): Test-ElementFavorit, _TitolElement,
-  _CatalegNodeDeCami, _ContenidorDeCataleg i Set-CatalegFavorit (sobre un
-  fitxer). La part de pantalla (_PintaFavorit, Add-MenuFavorit) nomes a
-  Windows.
+  LES ALTRES DUES MARQUES (desembre 2026), que van pel mateix cami:
+    - NO USAT ("nousat"), en GRIS CLAR. L'usuari: «hi ha requeriments que no
+      poso mai. Al igual que puc marcar en vermell els preferits vull poder
+      marcar en un gris claret aquells que no uso mai». Es contrari de favorit:
+      posar-ne una treu l'altra. Al reves que el vermell, el gris d'una SECCIO
+      s'estén a tot el que hi ha a dins (si no la fa servir mai, no la vol veure;
+      el vermell no, perque una seccio sencera en vermell no destaca res), menys
+      el que hi hagi marcat com a favorit.
+    - PER DEFECTE ("perdefecte"): surt ja marcat a la documentacio DESPRES de la
+      resolucio de Llicencia. Nomes hi es al menu d'aquella pantalla.
+
+  Funcions pures (es proven a Linux): Test-ElementMarca, Test-ElementFavorit,
+  _ColorMarca, _TitolElement, _CatalegNodeDeCami, _ContenidorDeCataleg i
+  Set-CatalegMarca (sobre un fitxer). La part de pantalla (_PintaArbre,
+  Add-MenuFavorit) nomes a Windows.
 #>
+
+# Propietat de l'element (Read-CatalegJson) -> clau del node al .json.
+$Script:CatalegMarques = @{ Favorit = 'favorit'; NoUsat = 'nousat'; PerDefecte = 'perdefecte' }
+# Marques que no poden conviure: posar-ne una treu l'altra.
+$Script:CatalegMarcaContraria = @{ Favorit = 'NoUsat'; NoUsat = 'Favorit' }
 
 # Es la marca d'aquest element? Admet qualsevol cosa (un element del cataleg,
 # un punt de Llicencia, $null) i no peta mai: a les pantalles s'hi pregunta per
 # cada node de l'arbre.
-function Test-ElementFavorit($el) {
+function Test-ElementMarca($el, [string]$marca) {
     if ($null -eq $el) { return $false }
-    $p = $el.PSObject.Properties['Favorit']
+    $p = $el.PSObject.Properties[$marca]
     if ($null -eq $p) { return $false }
     return [bool]$p.Value
+}
+function Test-ElementFavorit($el) { return (Test-ElementMarca $el 'Favorit') }
+
+# DE QUIN COLOR es un element: 'favorit' (vermell), 'nousat' (gris) o ''. PURA.
+# $grisPare: el contenidor (seccio, subseccio o punt) es veu gris. El gris
+# s'hereta i el vermell no. Un favorit dins d'una seccio grisa segueix vermell.
+function _ColorMarca($el, [bool]$grisPare = $false) {
+    if (Test-ElementMarca $el 'Favorit') { return 'favorit' }
+    if ($grisPare -or (Test-ElementMarca $el 'NoUsat')) { return 'nousat' }
+    return ''
 }
 
 # El titol amb que el cataleg coneix l'element: les seccions el porten a
@@ -80,7 +106,9 @@ function _CatalegNodeDeCami($nodes, [int[]]$cami) {
 # mes no marcar res que marcar el que no toca.
 #
 # Copia .bak al costat, com l'editor, i escriptura atomica (Write-JsonText).
-function Set-CatalegFavorit([string]$fitxer, [int[]]$cami, [string]$titol, [bool]$valor) {
+function Set-CatalegMarca([string]$fitxer, [int[]]$cami, [string]$titol, [bool]$valor, [string]$marca = 'Favorit') {
+    $clau = [string]$Script:CatalegMarques[$marca]
+    if ($clau -eq '') { return @{ Ok = $false; Error = "Marca desconeguda: $marca" } }
     if ([string]::IsNullOrWhiteSpace($fitxer) -or -not (Test-Path -LiteralPath $fitxer)) {
         return @{ Ok = $false; Error = "No trobo el fitxer del cataleg ($fitxer)." }
     }
@@ -93,8 +121,11 @@ function Set-CatalegFavorit([string]$fitxer, [int[]]$cami, [string]$titol, [bool
             return @{ Ok = $false; Error = ("El cataleg ha canviat des que s'ha obert aquesta pantalla " +
                 "i no s'ha marcat res. Torna a entrar al pas i torna-ho a provar.") }
         }
-        if ([bool]$node.favorit -eq $valor) { return @{ Ok = $true; Error = '' } }
-        $node.favorit = $valor
+        if ([bool]$node[$clau] -eq $valor) { return @{ Ok = $true; Error = '' } }
+        $node[$clau] = $valor
+        if ($valor -and $Script:CatalegMarcaContraria.ContainsKey($marca)) {
+            $node[[string]$Script:CatalegMarques[$Script:CatalegMarcaContraria[$marca]]] = $false
+        }
         $json = _Ed_JsonDeModel $model
         # El mateix control que fa l'editor abans de desar: el lector ho ha de
         # poder llegir. No pot fallar per una marca, pero si fallés, el cataleg
@@ -111,14 +142,20 @@ function Set-CatalegFavorit([string]$fitxer, [int[]]$cami, [string]$titol, [bool
 # Marca o desmarca un element del cataleg (el que torna Read-CatalegJson) i, si
 # s'ha pogut desar, actualitza l'element en memoria: la pantalla el repinta i
 # els altres passos de la mateixa sessio el veuen igual.
-function Set-ElementFavorit($el, [bool]$valor) {
+function Set-ElementMarca($el, [string]$marca, [bool]$valor) {
     if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) {
         return @{ Ok = $false; Error = 'Aquesta linia no es un requeriment del cataleg.' }
     }
-    $r = Set-CatalegFavorit ([string]$el.Fitxer) ([int[]]$el.Cami) (_TitolElement $el) $valor
-    if ($r.Ok) { $el.Favorit = $valor }
+    $r = Set-CatalegMarca ([string]$el.Fitxer) ([int[]]$el.Cami) (_TitolElement $el) $valor $marca
+    if ($r.Ok) {
+        $el | Add-Member -NotePropertyName $marca -NotePropertyValue $valor -Force
+        if ($valor -and $Script:CatalegMarcaContraria.ContainsKey($marca)) {
+            $el | Add-Member -NotePropertyName ([string]$Script:CatalegMarcaContraria[$marca]) -NotePropertyValue $false -Force
+        }
+    }
     return $r
 }
+function Set-ElementFavorit($el, [bool]$valor) { return (Set-ElementMarca $el 'Favorit' $valor) }
 
 # La SECCIO (o la subseccio) del cataleg amb aquest titol. Per a les pantalles
 # que agrupen per titol i no guarden l'objecte (la documentacio de Llicencia).
@@ -144,44 +181,64 @@ function _ContenidorDeCataleg($parsed, [string]$seccio, [string]$subseccio = '')
 # llegeix malament, i el que es vol es que salti a la vista, no que enlluerni.
 function _ColorFavorit { return [System.Drawing.Color]::FromArgb(192, 0, 0) }
 
-function _PintaFavorit($node, [bool]$favorit) {
-    if ($null -eq $node) { return }
-    $node.ForeColor = if ($favorit) { _ColorFavorit } else { [System.Drawing.Color]::Empty }
+# El gris clar dels que no s'usen mai: s'ha de poder llegir, pero de reull.
+function _ColorNoUsat { return [System.Drawing.Color]::FromArgb(170, 170, 170) }
+
+# Pinta un node i tot el que hi penja. L'element es a .Tag.Ref.
+function _PintaNode($node, [bool]$grisPare) {
+    $el = if ($null -ne $node.Tag) { $node.Tag.Ref } else { $null }
+    $c = _ColorMarca $el $grisPare
+    $node.ForeColor = switch ($c) {
+        'favorit' { _ColorFavorit }
+        'nousat'  { _ColorNoUsat }
+        default   { [System.Drawing.Color]::Empty }
+    }
+    foreach ($f in $node.Nodes) { _PintaNode $f ($c -eq 'nousat') }
 }
 
-# El text del menu i de la casella. Un sol lloc.
-function _TextMenuFavorit([bool]$jaHoEs) {
-    if ($jaHoEs) { return 'Treure de favorits' }
-    return 'Afegir a favorits (en vermell)'
+# TOT L'ARBRE, en acabar de muntar-lo i cada cop que canvia una marca: el gris
+# d'una seccio arriba als seus punts, o sigui que repintar nomes el node no val.
+function _PintaArbre($tv) {
+    if ($null -eq $tv) { return }
+    $tv.BeginUpdate()
+    try { foreach ($n in $tv.Nodes) { _PintaNode $n $false } } finally { $tv.EndUpdate() }
 }
 
-# Canvia la marca i repinta el node. Si no s'ha pogut desar, ho diu: una marca
+# El text de cada opcio del menu. Un sol lloc.
+function _TextMenuMarca([string]$marca, [bool]$jaHoEs) {
+    switch ($marca) {
+        'Favorit'    { if ($jaHoEs) { return 'Treure de favorits' }; return 'Afegir a favorits (en vermell)' }
+        'NoUsat'     { if ($jaHoEs) { return 'Treure de "no l''uso mai"' }; return 'No l''uso mai (en gris)' }
+        'PerDefecte' { if ($jaHoEs) { return 'Que NO surti marcat per defecte' }; return 'Que surti marcat per defecte' }
+    }
+    return ''
+}
+
+# Canvia la marca i repinta l'arbre. Si no s'ha pogut desar, ho diu: una marca
 # que no es desa i que l'usuari creu feta es pitjor que cap.
-function Switch-NodeFavorit($node, [bool]$valor, $owner = $null) {
+function Switch-NodeMarca($node, [string]$marca, [bool]$valor) {
     if ($null -eq $node -or $null -eq $node.Tag) { return $false }
-    $el = $node.Tag.Ref
-    $r = Set-ElementFavorit $el $valor
+    $r = Set-ElementMarca $node.Tag.Ref $marca $valor
     if (-not $r.Ok) {
         [System.Windows.Forms.MessageBox]::Show(("No s'ha pogut desar la marca.`n`n" + [string]$r.Error),
-            'Favorits', 'OK', 'Warning') | Out-Null
+            'Marques dels requeriments', 'OK', 'Warning') | Out-Null
         return $false
     }
-    _PintaFavorit $node $valor
+    _PintaArbre $node.TreeView
     return $true
 }
 
 # L'opcio de la finestra de la (i) per a un node: el que necessita Show-Ajuda
 # per pintar la casella «Favorit» i desar-la. $null si el node no es d'un
 # cataleg (punts propis de Llicencia): llavors la finestra no la posa.
-function Get-OpcioFavorit($node, $owner = $null) {
+function Get-OpcioFavorit($node) {
     if ($null -eq $node -or $null -eq $node.Tag) { return $null }
     $el = $node.Tag.Ref
     if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) { return $null }
     $nodeAquest = $node
-    $ownerAquest = $owner
     return @{
         Valor  = (Test-ElementFavorit $el)
-        Canvia = { param([bool]$v) return (Switch-NodeFavorit $nodeAquest $v $ownerAquest) }.GetNewClosure()
+        Canvia = { param([bool]$v) return (Switch-NodeMarca $nodeAquest 'Favorit' $v) }.GetNewClosure()
     }
 }
 
@@ -193,11 +250,28 @@ function Get-OpcioFavorit($node, $owner = $null) {
 # TreeView no selecciona el node amb el boto dret, i el menu sortiria sobre el
 # que hi hagues seleccionat abans. Amb la tecla de menu (el punter fora de
 # l'arbre), si que es el seleccionat.
-function Add-MenuFavorit($tv, $owner = $null) {
+#
+# -PerDefecte: a mes, «Que surti marcat per defecte» (nomes la documentacio
+# DESPRES de Llicencia, i nomes als PUNTS: una seccio no es marca sola).
+function Add-MenuFavorit($tv, [switch]$PerDefecte) {
     $menu = New-Object System.Windows.Forms.ContextMenuStrip
-    $item = New-Object System.Windows.Forms.ToolStripMenuItem
-    [void]$menu.Items.Add($item)
     $estat = @{ Node = $null }
+    $marques = @('Favorit', 'NoUsat')
+    if ($PerDefecte) { $marques += 'PerDefecte' }
+    $opcions = @{}
+    foreach ($m in $marques) {
+        $item = New-Object System.Windows.Forms.ToolStripMenuItem
+        $item.Tag = $m
+        $item.add_Click({
+            param($sender, $e)
+            $n = $estat.Node
+            if ($null -eq $n) { return }
+            $m = [string]$sender.Tag
+            [void](Switch-NodeMarca $n $m (-not (Test-ElementMarca $n.Tag.Ref $m)))
+        }.GetNewClosure())
+        [void]$menu.Items.Add($item)
+        $opcions[$m] = $item
+    }
     $menu.add_Opening({
         param($sender, $e)
         $pt = $tv.PointToClient([System.Windows.Forms.Cursor]::Position)
@@ -212,12 +286,8 @@ function Add-MenuFavorit($tv, $owner = $null) {
         $el = if ($null -ne $n -and $null -ne $n.Tag) { $n.Tag.Ref } else { $null }
         if ($null -eq $el -or $null -eq $el.PSObject.Properties['Cami']) { $e.Cancel = $true; return }
         $estat.Node = $n
-        $item.Text = _TextMenuFavorit (Test-ElementFavorit $el)
-    }.GetNewClosure())
-    $item.add_Click({
-        $n = $estat.Node
-        if ($null -eq $n) { return }
-        [void](Switch-NodeFavorit $n (-not (Test-ElementFavorit $n.Tag.Ref)) $owner)
+        foreach ($m in @($opcions.Keys)) { $opcions[$m].Text = _TextMenuMarca $m (Test-ElementMarca $el $m) }
+        if ($opcions.ContainsKey('PerDefecte')) { $opcions['PerDefecte'].Visible = ([string]$n.Tag.Kind -eq 'Item') }
     }.GetNewClosure())
     $tv.ContextMenuStrip = $menu
 }

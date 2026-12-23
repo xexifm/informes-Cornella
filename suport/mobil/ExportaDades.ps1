@@ -70,15 +70,16 @@ $WebDadesDir = Join-Path $RepoRoot (Join-Path 'docs' 'dades')
 # Kind/Short/BodyLines/Children. Les BodyLines es deixen TAL QUAL (amb els
 # marcadors [[URL]] i els placeholders [CAMP:]/[OPCIO:]): el formulari web les
 # interpreta igual que el motor del PC.
-function _ItemToJson($el) {
+function _ItemToJson($el, [bool]$grisPare = $false) {
     $children = @()
+    $gris = ((_ColorMarca $el $grisPare) -eq 'nousat')
     if ($el.Children) {
         foreach ($ch in $el.Children) {
             $children += (_AmbFavorit ([pscustomobject]@{
                 Kind      = $ch.Kind
                 Short     = $ch.Short
                 BodyLines = @($ch.BodyLines)
-            }) $ch)
+            }) $ch $gris)
         }
     }
     return (_AmbFavorit ([pscustomobject]@{
@@ -86,15 +87,21 @@ function _ItemToJson($el) {
         Short     = $el.Short
         BodyLines = @($el.BodyLines)
         Children  = $children
-    }) $el)
+    }) $el $grisPare)
 }
 
 # ELS FAVORITS (CatalegFavorits.ps1) tambe al mobil, que els pinta en vermell
 # com el PC. Abans no hi arribaven perque aquesta exportacio tria els camps UN A
 # UN i la marca no hi era. Nomes s'escriu quan es certa: un "Favorit": false a
 # cada punt engreixaria el fitxer i el diff de cada Actualitzar.bat.
-function _AmbFavorit($o, $el) {
-    if (Test-ElementFavorit $el) { $o | Add-Member -NotePropertyName Favorit -NotePropertyValue $true }
+# Els que no s'usen mai (en gris) hi van com "NoUsat", ja amb l'HERENCIA de la
+# seccio resolta (_ColorMarca, la mateixa regla que l'arbre del PC): el mobil
+# nomes ha de pintar.
+function _AmbFavorit($o, $el, [bool]$grisPare = $false) {
+    switch (_ColorMarca $el $grisPare) {
+        'favorit' { $o | Add-Member -NotePropertyName Favorit -NotePropertyValue $true }
+        'nousat'  { $o | Add-Member -NotePropertyName NoUsat -NotePropertyValue $true }
+    }
     return $o
 }
 
@@ -151,7 +158,16 @@ function Export-Plantilles {
             $sectionsJson = @()
             foreach ($sec in $parsed.Sections) {
                 $itemsJson = @()
-                foreach ($el in $sec.Items) { $itemsJson += (_ItemToJson $el) }
+                # El gris de la seccio arriba a tot; el d'una subseccio, als
+                # punts que la segueixen (la llista es plana).
+                $grisSec = ((_ColorMarca $sec) -eq 'nousat')
+                $gris = $grisSec
+                foreach ($el in $sec.Items) {
+                    if ([string]$el.Kind -eq 'subsection') {
+                        $itemsJson += (_ItemToJson $el $grisSec)
+                        $gris = ((_ColorMarca $el $grisSec) -eq 'nousat')
+                    } else { $itemsJson += (_ItemToJson $el $gris) }
+                }
                 $sectionsJson += (_AmbFavorit ([pscustomobject]@{ Title = $sec.Title; Items = $itemsJson }) $sec)
             }
             $obj = [pscustomobject]@{

@@ -491,12 +491,21 @@
   cursor de mà a sobre i, al detall, un enllaç «Quan s'ha de demanar, normativa
   i criteri». Prova sobre els catàlegs reals (validada traient-la d'ABANS: 38
   punts sense fitxa).
-- **Les caselles surten MARCADES al bloc DESPRÉS** (`Select-LlicDocumentacio
-  -marcatPerDefecte`), i al bloc ABANS no. El Word de l'usuari portava tots els
-  punts del DESPRÉS i ell hi anava esborrant el que no tocava; picar quinze
-  caselles cada vegada era el que feia que l'eina no compensés. A ABANS cada
-  punt demana a més decidir «No es disposa / Es disposa», que sí que és una
-  decisió per activitat. Hi ha **«Marcar-ho tot» / «Desmarcar-ho tot»**.
+- **Al bloc DESPRÉS surten marcats només els punts «per defecte»**
+  (`Select-LlicDocumentacio -ambPerDefecte`), i al bloc ABANS cap. Primer hi
+  sortien TOTS (el Word de l'usuari els portava tots), fins que ho va fer canviar
+  (desembre 2026): «l'únic que hauria de sortir per defecte (vull tenir l'opció
+  de triar-ho des del programa) és el certificat final i control inicial
+  Annex II». És la marca `"perdefecte"` del catàleg i es tria amb el **clic
+  dret** en aquella mateixa pantalla. **El que recorda la fitxa mana**: una
+  llicència ja feta conserva la seva tria. Hi ha **«Marcar-ho tot» /
+  «Desmarcar-ho tot»**.
+- **ENRERE NO PERD RES** (desembre 2026). L'usuari havia marcat la classificació
+  L20/2009 i no li sortia a l'informe. El motor l'escriu bé; l'únic camí que la
+  perdia en silenci era prémer **Enrere** al pas Projecte: la pantalla llençava
+  la tria. Ara totes les de tria (Projecte, ABANS, DESPRÉS, tècnic i el Pas 3 de
+  l'assistent) la tornen amb els dos botons, i cada pas la recorda **abans** de
+  mirar cap a on va. Guards validats injectant el defecte.
 
 ## ELS TRES INFORMES DE LLICÈNCIA SÓN EL MATEIX DOCUMENT
 Això va costar de veure i és el canvi més gros d'aquesta família. El favorable

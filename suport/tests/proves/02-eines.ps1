@@ -1072,7 +1072,7 @@ try {
     $impNet = Read-JsonFile $impSrc
     $impTreu = $null
     $impTreu = { param($n)
-        foreach ($k in @('favorit', 'important')) { if ($n.PSObject.Properties[$k]) { $n.PSObject.Properties.Remove($k) } }
+        foreach ($k in @('favorit', 'important', 'nousat', 'perdefecte')) { if ($n.PSObject.Properties[$k]) { $n.PSObject.Properties.Remove($k) } }
         foreach ($f in @($n.fills)) { if ($null -ne $f) { & $impTreu $f } }
     }
     foreach ($n0 in @($impNet.nodes)) { if ($null -ne $n0) { & $impTreu $n0 } }
@@ -1105,7 +1105,7 @@ try {
         AssertEq ([bool]$r.Ok) $true ("Set-ElementFavorit desa '" + (_TitolElement $e) + "'")
         AssertEq ([bool]$e.Favorit) $true 'Set-ElementFavorit: l''element en memoria tambe queda marcat'
     }
-    Assert (Test-Path -LiteralPath ($impTmp + '.bak')) 'Set-CatalegFavorit: deixa la copia .bak, com l''editor'
+    Assert (Test-Path -LiteralPath ($impTmp + '.bak')) 'Set-CatalegMarca: deixa la copia .bak, com l''editor'
     $impDesp = Read-CatalegJson $impTmp
     $imps = @(@($impDesp.Sections) | Where-Object { $_.Favorit }).Count
     foreach ($s2 in @($impDesp.Sections)) { foreach ($e2 in @($s2.Items)) { if ($e2.Favorit) { $imps++ }; foreach ($c2 in @($e2.Children)) { if ($c2.Favorit) { $imps++ } } } }
@@ -1137,6 +1137,30 @@ try {
     $impJson2 = Get-Content -LiteralPath $impTmp -Raw -Encoding UTF8
     AssertEq ([regex]::Matches($impJson2, '"favorit"').Count) 0 'Favorits: treure les marques no deixa cap "favorit" al fitxer'
 
+    # NO USAT (gris) i PER DEFECTE: el mateix cami, i les dues primeres marques
+    # no conviuen.
+    [void](Set-ElementMarca $impIt 'Favorit' $true)
+    [void](Set-ElementMarca $impIt 'NoUsat' $true)
+    [void](Set-ElementMarca $impIt 'PerDefecte' $true)
+    [void](Set-ElementMarca $impSub 'NoUsat' $true)
+    $mk = Get-Content -LiteralPath $impTmp -Raw -Encoding UTF8
+    AssertEq (@(foreach ($k in 'favorit', 'nousat', 'perdefecte') { [regex]::Matches($mk, '"' + $k + '"').Count }) -join '|') '0|2|1' 'Marques: "no l''uso mai" treu el favorit, i "per defecte" conviu amb totes'
+    AssertEq "$($impIt.Favorit)|$($impIt.NoUsat)|$($impIt.PerDefecte)" 'False|True|True' 'Marques: l''element en memoria diu el mateix que el fitxer'
+    $itL = @(@((Read-CatalegJson $impTmp).Sections) | ForEach-Object { @($_.Items) } | Where-Object { $_.Kind -eq 'item' -and $_.NoUsat })
+    AssertEq "$($itL.Count)|$($itL[0].Short -eq $impIt.Short)|$($itL[0].PerDefecte)" '1|True|True' 'Marques: el lector les torna a llegir al punt que toca'
+    AssertEq (_Ed_JsonDeModel (_Ed_JsonToModel (Read-JsonFile $impTmp))).Trim() $mk.Trim() 'Editor: desar conserva nousat i perdefecte'
+    [void](Set-ElementMarca $impIt 'Favorit' $true)
+    AssertEq "$($impIt.Favorit)|$($impIt.NoUsat)" 'True|False' 'Marques: fer-lo favorit treu "no l''uso mai"'
+    foreach ($k in 'Favorit', 'PerDefecte') { [void](Set-ElementMarca $impIt $k $false) }
+    [void](Set-ElementMarca $impSub 'NoUsat' $false)
+    AssertEq (Set-ElementMarca $impIt 'Inventada' $true).Ok $false 'Set-ElementMarca: una marca que no existeix no escriu res'
+
+    # El color: el gris s'hereta, el vermell no.
+    $cap = [pscustomobject]@{ Favorit = $false; NoUsat = $false }
+    $fav = [pscustomobject]@{ Favorit = $true; NoUsat = $false }
+    $gri = [pscustomobject]@{ Favorit = $false; NoUsat = $true }
+    AssertEq (@((_ColorMarca $cap), (_ColorMarca $fav), (_ColorMarca $gri), (_ColorMarca $cap $true), (_ColorMarca $fav $true), (_ColorMarca $null)) -join '|') '|favorit|nousat|nousat|favorit|' '_ColorMarca: gris heretat, i un favorit dins d''una seccio grisa segueix vermell'
+
     # SI EL CATALEG HA CANVIAT, no es marca res: el cami podria apuntar a un altre.
     $impMal = [pscustomobject]@{ Short = 'Un titol que no hi es'; Favorit = $false; Cami = $impIt.Cami; Fitxer = $impTmp }
     $rMal = Set-ElementFavorit $impMal $true
@@ -1155,6 +1179,21 @@ try {
     # Els punts de Llicencia que venen de REQ1 porten el seu element.
     $impIdx = _LlicIndexReq1 $impCat
     Assert ($null -ne $impIdx) 'Favorits: hi ha index de REQ1 per a Llicencia'
+
+    # Els punts PROPIS de LLIC.json tambe es marquen, al seu fitxer. (Sobre una
+    # copia, i sense dependre de quins ha triat l'usuari.)
+    $llTmp = Join-Path $impDir 'LLIC.json'
+    Copy-Item -LiteralPath (Join-Path $EstructuralsDir 'LLIC.json') -Destination $llTmp
+    $blocD = 'DESPRES'
+    foreach ($nD in @((Read-LlicCataleg $llTmp).nodes)) { if ([string]$nD.titol -match '^DESPR.S$') { $blocD = [string]$nD.titol } }
+    $certifD = { @((_LlicPuntsPerBloc (Read-LlicCataleg $llTmp) $impIdx $blocD $impCat).Punts | Where-Object { [string]$_.Titol -like 'Certificat Final*' })[0] }
+    $pCert = & $certifD
+    $abansM = [bool]$pCert.Req1El.PerDefecte
+    AssertEq (Set-ElementMarca $pCert.Req1El 'PerDefecte' (-not $abansM)).Ok $true 'Llicencia: un punt propi de LLIC es pot marcar'
+    AssertEq ([bool](& $certifD).Req1El.PerDefecte) (-not $abansM) 'Llicencia: i la marca es llegeix del LLIC.json'
+    # Al pas Projecte les seccions son copies filtrades: han de dur el cami.
+    $secsP = @(_LlicSeccionsSenseSubseccions @($impCat.Sections) @())
+    Assert ($secsP.Count -gt 0 -and @($secsP | Where-Object { $null -eq $_.PSObject.Properties['Cami'] }).Count -eq 0) 'Pas Projecte: les seccions conserven el cami (es pinten i es poden marcar)'
 } catch {
     Assert $false ('CatalegFavorits: el bloc de proves ha petat: ' + $_.Exception.Message)
 } finally {

@@ -2006,6 +2006,8 @@ lloc equivocat.
 
 ### L'editor ha de CONSERVAR la marca de «favorit» (desembre 2026)
 
+(I, igual, `nousat` i `perdefecte`.)
+
 Els nodes del catàleg poden portar `"favorit": true`, que posa el Pas 3 (clic
 dret o la casella de la ⓘ) i que pinta el requeriment en vermell a les pantalles
 de tria i al mòbil (vegeu «Els requeriments FAVORITS» a `CLAUDE.md`). La clau

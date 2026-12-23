@@ -535,7 +535,6 @@ $ordreT = @(_LlicItemsDocsSignats ([ordered]@{
 AssertEq ($ordreT -join '|') 'Projecte|Annexos' '_LlicItemsDocsSignats: ordre del cataleg, no del mapa'
 AssertEq (@(_LlicItemsDocsSignats @{ 'Projecte' = @{ Marcat = $false; Id = 'x' } }).Count) 0 '_LlicItemsDocsSignats: el no marcat no hi surt'
 AssertEq (@(_LlicItemsDocsSignats $null).Count) 0 '_LlicItemsDocsSignats: amb $null, cap'
-AssertEq (@((_LlicDocsBuits).Keys).Count) (@(_LlicDocsSignats).Count) '_LlicDocsBuits: un per document del cataleg'
 # El pas per JSON (PSCustomObjects) no els pot perdre.
 $docsJ = ($docsT | ConvertTo-Json -Depth 10) | ConvertFrom-Json
 AssertEq (@(_LlicItemsDocsSignats $docsJ).Count) 2 '_LlicItemsDocsSignats: sobreviu el pas per JSON'

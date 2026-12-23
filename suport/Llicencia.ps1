@@ -252,11 +252,12 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     }
                     $r = Select-Items -sections @($st.Req1.Sections) -preloadSelectedKeys $st.ProjKeys `
                             -fields $st.Fields -preloadValues $st.ProjVals -permetreBuit $true
-                    if ($r.Nav -eq 'back') { $step = 2; break }
                     if ($r.Nav -eq 'stay') { break }
+                    # Enrere tambe recorda la tria (vegeu el pas 5).
                     $st.ProjSel = $r.Data
                     $st.ProjKeys = Get-SelectedKeysFromResult $st.ProjSel
                     $st.ProjVals = Get-FieldValuesForSession $st.Fields
+                    if ($r.Nav -eq 'back') { $step = 2; break }
                     # Primer FAVORABLE O DESFAVORABLE (23) i despres, nomes si
                     # es favorable, les CONDICIONS (21).
                     $st.MnsAdjunts = @()
@@ -385,9 +386,9 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                 4 {
                     $r = Select-LlicDocumentacio $st.AbansTots ('Documentaci' + [char]0x00F3 + ' ABANS de la resoluci' + [char]0x00F3) `
                             ('Marca la que aplica, si ja es t' + [char]0x00E9 + ' i les seves dades') $true $false $true $st.MemAbans
+                    if ($null -ne $r.Memoria) { $st.MemAbans = $r.Memoria }
                     if ($r.Nav -ne 'fwd') { $step = 2; break }
                     $st.Abans = $r.Punts
-                    $st.MemAbans = $r.Memoria
                     $step = 5
                 }
                 5 {
@@ -406,19 +407,21 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # -permetreBuit: pot ser que l'activitat no tingui cap
                     # deficiencia de projecte, i llavors no s'ha d'aturar res.
                     $r = Select-Items -sections $st.SeccionsProjecte -preloadSelectedKeys $st.ProjKeys -fields $st.Fields -preloadValues $st.ProjVals -permetreBuit $true
-                    if ($r.Nav -eq 'back') { $step = 4; break }
                     if ($r.Nav -eq 'stay') { break }
+                    # ENRERE NO PERD RES: la tria es recorda ABANS de mirar cap a
+                    # on es va. Quan es llencava, tornar a ABANS a corregir una
+                    # cosa deixava l'informe sense els requeriments del projecte.
                     $st.ProjSel = $r.Data
                     $st.ProjKeys = Get-SelectedKeysFromResult $st.ProjSel
                     $st.ProjVals = Get-FieldValuesForSession $st.Fields
+                    if ($r.Nav -eq 'back') { $step = 4; break }
                     $step = 6
                 }
                 6 {
                     $r = Select-LlicTecnic $st.Tecnic $st.TecnicDocs
+                    if ($null -ne $r.Camps) { $st.Tecnic = $r.Camps; $st.TecnicDocs = $r.Docs }
                     if ($r.Nav -ne 'fwd') { $step = 5; break }
                     $st.Doc = @{ Text = [string]$r.Text; Items = @($r.Items) }
-                    $st.Tecnic = $r.Camps
-                    $st.TecnicDocs = $r.Docs
                     $step = 7
                 }
                 7 {
@@ -428,14 +431,17 @@ function Invoke-LlicenciaWizard($fases = $null, [string]$titol = '', $preHeader 
                     # pre encara no toca dir si es te o no; al post, si.
                     $ef = _LlicEstatDespres ([string]$st.Fase)
                     $titol = 'Documentaci' + [char]0x00F3 + ' DESPR' + [char]0x00C9 + 'S de la resoluci' + [char]0x00F3
-                    $sub = "Marca la que entra a l'informe"
-                    # Tot marcat de sortida: el Word de l'usuari els portava tots
-                    # i ell hi anava esborrant el que no tocava.
+                    $sub = "Marca la que entra a l'informe. Clic dret: triar quins surten marcats per defecte"
+                    # DE SORTIDA, nomes els que tenen la marca "per defecte" al
+                    # cataleg (l'usuari, desembre 2026: «em surt tot marcat per
+                    # defecte. L'unic que hauria de sortir es el certificat final
+                    # i control inicial Annex II»). Es trien alla mateix, amb el
+                    # clic dret.
                     $r = Select-LlicDocumentacio $st.DespresTots $titol $sub ([bool]$ef.AmbEstat) $true ([bool]$ef.AmbDades) `
                             $st.MemDespres $true ([string]$ef.Estat)
+                    if ($null -ne $r.Memoria) { $st.MemDespres = $r.Memoria }
                     if ($r.Nav -ne 'fwd') { $step = 6; break }
                     $st.Despres = $r.Punts
-                    $st.MemDespres = $r.Memoria
                     $step = 8
                 }
                 8 {

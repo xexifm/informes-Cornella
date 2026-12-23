@@ -214,7 +214,7 @@ el resum:
 | `DevTools.ps1` · `GiaBaixada*.ps1` | **Baixar base GIA** (desembre 2026): un Edge sense finestra governat pel protocol DevTools (clicar pel text, baixar fitxers) i el camí del GIA; la contrasenya xifrada amb DPAPI; els automatismes que llegeixen la base s'hi esperen (`$Script:AutoAbansDeLlancar`). Vegeu `documentacio/eines.md` |
 | `SalutDades.ps1` · `SalutExcel.ps1` · `Salut.ps1` · `SalutAuto.ps1` | el **correu al departament de Salut** (desembre 2026): la fulla Salut i les altes, canvis de titular i baixes des de l'últim correu / l'Excel, amb el format copiat de la base / el correu, la finestra i l'A/M / la passada automàtica. Vegeu `documentacio/eines.md` |
 | `Safata.ps1` | el programa **RESIDENT** (desembre 2026): la icona de la safata, el repòs amb els automatismes i què vol dir «tancar» (vegeu `documentacio/programa-i-finestres.md`) |
-| `CatalegFavorits.ps1` | els requeriments **FAVORITS** (desembre 2026): el vermell i el clic dret a les pantalles de tria, i escriure-ho al catàleg (vegeu `documentacio/motor-i-catalegs.md`) |
+| `CatalegFavorits.ps1` | les marques dels requeriments (desembre 2026): **FAVORIT** (vermell), **NO USAT** (gris) i **PER DEFECTE**; el clic dret a les pantalles de tria, i escriure-ho al catàleg (vegeu `documentacio/motor-i-catalegs.md`) |
 | `ComprovaActualitzacio.ps1` | en obrir el menú, mira a GitHub si hi ha una actualització i pregunta si es fa (vegeu `documentacio/actualitzar-i-catalegs.md`) |
 
 **Llançar un script d'aquest mateix `suport/` en segon pla** es fa en un sol

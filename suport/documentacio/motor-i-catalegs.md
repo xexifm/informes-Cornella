@@ -43,7 +43,7 @@ surt en vermell, no els punts de dins.
   (`Select-Items`, que fan servir l'assistent, MNS/Transmissió i el pas Projecte
   de Llicència) i la documentació de Llicència (`Select-LlicDocumentacio`). Guard.
 - **Com s'escriu**: el lector (`Read-CatalegJson`) apunta a cada element
-  `Cami` (els índex de `fills` des de l'arrel) i `Fitxer`; `Set-CatalegFavorit`
+  `Cami` (els índex de `fills` des de l'arrel) i `Fitxer`; `Set-CatalegMarca`
   carrega el model de l'editor, **comprova que el títol del node encara és el
   mateix** (si el catàleg ha canviat, no marca res) i escriu amb
   **`_Ed_JsonDeModel`**, el mateix serialitzador de l'editor: el fitxer queda
@@ -61,6 +61,27 @@ surt en vermell, no els punts de dins.
   classe `favorit` (`estil.css`, el mateix vermell). Arriba als mòbils quan
   `Actualitzar.bat` regenera `docs/dades`. Guards (els comptadors) i
   `prova-mobil.mjs` (validada traient el CSS).
+
+### Les altres dues marques: NO USAT (gris) i PER DEFECTE (desembre 2026)
+
+Van exactament pel mateix camí que el favorit (clic dret, node del catàleg,
+`Set-ElementMarca`, l'editor les conserva). La taula de marques és
+`$Script:CatalegMarques`: afegir-ne una és una línia allà, el text del menú i els
+llocs on es llegeix (`CatalegJson.ps1`) i es conserva (`EditorCatalegs.ps1`).
+
+- **`"nousat"`**, en gris clar. L'usuari: «hi ha requeriments que no poso mai
+  […] vull poder marcar en un gris claret aquells que no uso mai». Només és color:
+  el punt es pot marcar igual. És **contrària** a favorit: posar-ne una treu
+  l'altra. **El gris d'una secció s'estén a tot el que hi ha a dins** (el vermell
+  no), menys als favorits. Ho decideix `_ColorMarca`, pura, i per això es
+  repinta l'arbre sencer (`_PintaArbre`) i no només el node.
+- **`"perdefecte"`**: el punt surt ja marcat a la documentació DESPRÉS de
+  Llicència. L'opció només és al menú d'aquella pantalla (vegeu `llicencia.md`).
+- Els punts **propis** de `LLIC.json` també es marquen (`_LlicElementPropi`), al
+  seu fitxer. I `_LlicSeccionsSenseSubseccions` copia la secció **sencera**: quan
+  només en copiava el títol i els punts, al pas Projecte les seccions perdien el
+  camí i no es pintaven ni es podien marcar.
+- Al mòbil el gris hi arriba com a `NoUsat`, amb l'herència ja resolta.
 
 ## La FITXA D'AJUDA d'un requeriment: l'interruptor va al costat segur
 

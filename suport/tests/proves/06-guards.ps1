@@ -2152,13 +2152,13 @@ Write-Host "`n--- Els FAVORITS a TOTES les pantalles de tria de REQ (guard) ---"
 # la casella a la finestra de la (i).
 $dirImp = Split-Path -Parent $TestsDir
 $srcSelI = _SenseComentaris (Join-Path $dirImp 'SeleccioItems.ps1')
-AssertEq ([regex]::Matches($srcSelI, '_PintaFavorit \$').Count) 4 'Pas 3: pinta en vermell seccio, subseccio, punt i sub-punt'
-Assert ($srcSelI.Contains('_PintaFavorit $secNode (Test-ElementFavorit $sec)')) 'Pas 3: una seccio marcada pinta el SEU titol (i no els punts)'
-Assert ($srcSelI.Contains('Add-MenuFavorit $tv $form')) 'Pas 3: clic dret per afegir a favorits'
-Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node $form)')) 'Pas 3: la finestra de la (i) porta la casella Favorit'
+Assert ($srcSelI -match '_PintaArbre \$tv\s*\} finally') 'Pas 3: en acabar de muntar l''arbre, el pinta (vermell i gris)'
+Assert ($srcSelI -match '(?m)^\s*Add-MenuFavorit \$tv\s*$') 'Pas 3: clic dret per marcar favorit o no usat (i sense el "per defecte", que alli no fa res)'
+Assert ($srcSelI.Contains('Show-Ajuda ([string]$el.Short) $el.Ajuda $form (Get-OpcioFavorit $node)')) 'Pas 3: la finestra de la (i) porta la casella Favorit'
 $srcLlP = _SenseComentaris (Join-Path $dirImp 'LlicenciaPantalles.ps1')
-AssertEq ([regex]::Matches($srcLlP, '_PintaFavorit \$').Count) 3 'Documentacio de Llicencia: pinta seccio, subseccio i punt'
-Assert ($srcLlP.Contains('Add-MenuFavorit $arbre $form')) 'Documentacio de Llicencia: clic dret per afegir a favorits'
+Assert ($srcLlP -match '_PintaArbre \$arbre\s*\} finally') 'Documentacio de Llicencia: en acabar de muntar l''arbre, el pinta'
+Assert ($srcLlP.Contains('Add-MenuFavorit $arbre -PerDefecte:$ambPerDefecte')) 'Documentacio de Llicencia: clic dret, i "per defecte" nomes al bloc DESPRES'
+Assert ($srcLlP.Contains('Marcat = ($ambPerDefecte -and (Test-ElementMarca $p.Req1El ''PerDefecte''))')) 'Documentacio de Llicencia: de sortida nomes hi ha marcat el que ho te al cataleg'
 AssertEq ([regex]::Matches($srcLlP, 'Show-Ajuda \(\[string\]\$pA\.Titol\) \$pA\.Ajuda \$form \(Get-OpcioFavorit ').Count) 2 'Documentacio de Llicencia: la (i) (clic i F1) porta la casella Favorit'
 # Cada punt de Llicencia que ve de REQ1 porta el seu element: sense ell, ni
 # vermell ni clic dret. Son TRES llocs que munten el punt (vegeu IntroDeSeccio a
@@ -2174,7 +2174,7 @@ $modelToJson = @(Get-ChildItem -LiteralPath $dirImp -Filter *.ps1 | ForEach-Obje
 })
 AssertEq ($modelToJson -join ',') '' 'Cap fitxer serialitza el cataleg pel seu compte: tots per _Ed_JsonDeModel'
 $srcCI = _SenseComentaris (Join-Path $dirImp 'CatalegFavorits.ps1')
-Assert ($srcCI.Contains('$json = _Ed_JsonDeModel $model') -and $srcCI.Contains('Write-JsonText $fitxer $json')) 'Set-CatalegFavorit: escriu amb el serialitzador de l''editor'
+Assert ($srcCI.Contains('$json = _Ed_JsonDeModel $model') -and $srcCI.Contains('Write-JsonText $fitxer $json')) 'Set-CatalegMarca: escriu amb el serialitzador de l''editor'
 $srcEdI = _SenseComentaris (Join-Path $dirImp 'EditorCatalegs.ps1')
 Assert ($srcEdI.Contains('$json = _Ed_JsonDeModel $state.Model')) 'Editor: desa amb _Ed_JsonDeModel'
 # I AL MOBIL: l'exportacio tria els camps un a un, i abans la marca no hi
@@ -2182,7 +2182,21 @@ Assert ($srcEdI.Contains('$json = _Ed_JsonDeModel $state.Model')) 'Editor: desa 
 $srcExpF = _SenseComentaris (Join-Path $dirImp (Join-Path 'mobil' 'ExportaDades.ps1'))
 AssertEq ([regex]::Matches($srcExpF, '\(_AmbFavorit \(').Count) 3 'ExportaDades: la marca de favorit arriba al mobil (seccio, punt i sub-punt)'
 $appJsF = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $dirImp) (Join-Path 'docs' 'app.js')))
-AssertEq ([regex]::Matches($appJsF, '\.Favorit \?').Count) 3 'app.js: el mobil pinta en vermell la seccio, la subseccio i el punt favorits'
+AssertEq ([regex]::Matches($appJsF, '\+ classeMarca\(').Count) 3 'app.js: el mobil pinta la marca de la seccio, la subseccio i el punt'
+
+Write-Host "`n--- ENRERE NO PERD LA TRIA (guard) ---"
+# L'usuari: «He posat un requeriment (classificacio L20/09) i no em surt a
+# l'informe». L'unic cami que el perdia en silenci: marcar-lo, tornar enrere a
+# corregir un altre pas, i avancar. Cada pas ha de recordar la tria ABANS de
+# decidir cap a on va, i cada pantalla l'ha de tornar tambe amb Enrere.
+Assert ($srcSelI -match "if \(\`$res -eq 'Retry'\) \{ return \[pscustomobject\]@\{ Nav='back'; Data=\`$result \} \}") 'Select-Items: Enrere torna la tria'
+Assert ($srcLlP -match '\$btnBack\.add_Click\(\{ \$res\.Memoria = & \$fn\.Memoria; \$form\.Close\(\) \}') 'Select-LlicDocumentacio: Enrere torna la memoria'
+Assert ($srcLlP -match '\$btnBack\.add_Click\(\{ & \$recull; \$form\.Close\(\) \}') 'Select-LlicTecnic: Enrere torna el que hi ha escrit'
+$srcLlE = _SenseComentaris (Join-Path $dirImp 'Llicencia.ps1')
+$srcWiz3 = _SenseComentaris (Join-Path $dirImp 'Wizard.ps1')
+AssertEq ([regex]::Matches($srcLlE, "(?s)\`$st\.ProjSel = \`$r\.Data(?:(?!break).)*?if \(\`$r\.Nav -eq 'back'\)").Count) 2 'Llicencia: els dos passos Projecte recorden la tria abans de tornar enrere'
+AssertEq ([regex]::Matches($srcLlE, "\`$st\.(MemAbans|MemDespres) = \`$r\.Memoria \}\s*if \(\`$r\.Nav -ne 'fwd'\)").Count) 2 'Llicencia: ABANS i DESPRES recorden la memoria abans de tornar enrere'
+Assert ($srcWiz3 -match "(?s)if \(\`$r\.Nav -eq 'back'\) \{\s*\`$pre\.Keys\s*= @\(Get-SelectedKeysFromResult \`$r\.Data\)") 'Assistent, Pas 3: Enrere recorda la tria'
 
 Write-Host "`n--- L'avis d'actualitzacio: en obrir el programa i en tornar de la safata (guard) ---"
 # L'usuari: «cada vegada que s'obre el programa (si s'obre en segon pla, en

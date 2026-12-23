@@ -764,12 +764,15 @@
     });
   }
 
+  // Les marques del PC: favorit (vermell) i no usat mai (gris).
+  function classeMarca(el) { return !el ? "" : el.Favorit ? " favorit" : el.NoUsat ? " nousat" : ""; }
+
   function muntarDeficiencies(catalog) {
     var cont = $("arbre-def");
     cont.innerHTML = "";
     asArray(catalog.Sections).forEach(function (sec) {
       var hSec = document.createElement("div");
-      hSec.className = "seccio" + (sec.Favorit ? " favorit" : "");   // favorit: en vermell, com al PC
+      hSec.className = "seccio" + classeMarca(sec);
       hSec.textContent = sec.Title;
       cont.appendChild(hSec);
 
@@ -777,7 +780,7 @@
         if (el.Kind === "intro") return;
         if (el.Kind === "subsection") {
           var sub = document.createElement("div");
-          sub.className = "subseccio" + (el.Favorit ? " favorit" : "");
+          sub.className = "subseccio" + classeMarca(el);
           sub.textContent = el.Short;
           cont.appendChild(sub);
           return;
@@ -835,7 +838,7 @@
     // punt de la fila marca/desmarca de manera fiable, sense dependre de cap
     // id/for (les claus tenen espais i símbols que feien fallar l'associació).
     var wrap = document.createElement("label");
-    wrap.className = classe + (el && el.Favorit ? " favorit" : "");
+    wrap.className = classe + classeMarca(el);
     wrap.dataset.text = (etiqueta || "").toLowerCase();
     var cb = document.createElement("input");
     cb.type = "checkbox";

@@ -152,14 +152,14 @@ function Select-LlicFase($preFase, $preProv, $fases = $null, [string]$titol = ''
 # ELS CAMPS VAN PER PUNT, no al diccionari compartit: "Id Firmadoc" val una cosa
 # diferent a cada document.
 #
-# $marcatPerDefecte: si els punts surten ja marcats. Al bloc DESPRES si (el Word
-# de l'usuari els portava tots i ell hi anava esborrant el que no tocava; picar
-# quinze caselles cada vegada era feina de mes), i al bloc ABANS no, perque alli
-# cada punt demana a mes decidir si es te la documentacio o no.
+# $ambPerDefecte: els punts amb la marca "per defecte" del cataleg surten ja
+# marcats, i el clic dret permet triar quins son. Nomes al bloc DESPRES. (Fins al
+# desembre de 2026 hi sortien TOTS, i l'usuari n'havia de treure una cinquantena.)
+# El que es recorda d'aquesta llicencia ($preSel) mana sempre.
 #
 # Retorna @{ Nav; Punts; Memoria }.
 function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [bool]$ambEstat,
-                                 [bool]$marcatPerDefecte = $false, [bool]$ambDades = $false,
+                                 [bool]$ambPerDefecte = $false, [bool]$ambDades = $false,
                                  $preSel = $null, [bool]$ambSubs = $false,
                                  [string]$estatPerDefecte = 'no') {
     $punts = @($punts)
@@ -180,7 +180,7 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         # pregunta l'estat (requeriment, favorable pre) el torna a desar com
         # l'ha trobat: si hi desava el seu 'no' per defecte, el POST sortia amb
         # "No es disposa" marcat a tots els punts en lloc del seu 'si'.
-        $e = @{ Marcat = $marcatPerDefecte; Estat = $ini; EstatPrevi = ''; Camps = [ordered]@{}; Valors = @{}; Subs = @{} }
+        $e = @{ Marcat = ($ambPerDefecte -and (Test-ElementMarca $p.Req1El 'PerDefecte')); Estat = $ini; EstatPrevi = ''; Camps = [ordered]@{}; Valors = @{}; Subs = @{} }
         if ($null -ne $preSel -and $preSel.Contains($clau)) {
             $e.Marcat = [bool]$preSel[$clau].Marcat
             $e.EstatPrevi = [string]$preSel[$clau].Estat
@@ -291,7 +291,6 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                         $nodeSec = New-Object System.Windows.Forms.TreeNode($secTit)
                         $nodeSec.Tag = @{ Kind = 'Section'; Ref = (_ContenidorDeCataleg $req1Pant $secTit) }
                         $nodeSec.ImageIndex = (_AjudaImgIndex $null); $nodeSec.SelectedImageIndex = $nodeSec.ImageIndex
-                        _PintaFavorit $nodeSec (Test-ElementFavorit $nodeSec.Tag.Ref)
                         $nodeSec.NodeFont = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
                         [void]$arbre.Nodes.Add($nodeSec)
                     }
@@ -300,7 +299,6 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                         $nodeSub = New-Object System.Windows.Forms.TreeNode($subTit)
                         $nodeSub.Tag = @{ Kind = 'Section'; Ref = (_ContenidorDeCataleg $req1Pant $secTit $subTit) }
                         $nodeSub.ImageIndex = (_AjudaImgIndex $null); $nodeSub.SelectedImageIndex = $nodeSub.ImageIndex
-                        _PintaFavorit $nodeSub (Test-ElementFavorit $nodeSub.Tag.Ref)
                         $nodeSub.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Underline)
                         [void]$nodeSec.Nodes.Add($nodeSub)
                         $pare = $nodeSub
@@ -311,7 +309,6 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                     $nd = New-Object System.Windows.Forms.TreeNode((_LlicEtiquetaPunt $punts[$i]))
                     $nd.Tag = @{ Kind = 'Item'; Idx = $i; Ref = $punts[$i].Req1El }
                     $nd.ImageIndex = (_AjudaImgIndex $punts[$i]); $nd.SelectedImageIndex = $nd.ImageIndex
-                    _PintaFavorit $nd (Test-ElementFavorit $punts[$i].Req1El)
                     $nd.NodeFont = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Regular)
                     $nd.ToolTipText = (_LlicTextPlaDelCos $punts[$i].Cos)
                     if ($nd.ToolTipText.Length -gt 600) { $nd.ToolTipText = $nd.ToolTipText.Substring(0, 600) + '...' }
@@ -325,6 +322,7 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                     if ($null -ne $pare.Parent) { $pare.Parent.Expand() }
                 }
             }
+            _PintaArbre $arbre
         } finally {
             $arbre.EndUpdate()
             $estatUi.Busy = $false
@@ -521,17 +519,18 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         $hit = $sender.HitTest($ev.X, $ev.Y)
         if ($hit.Location -ne [System.Windows.Forms.TreeViewHitTestLocations]::Image) { return }
         $pA = & $ajudaDeNode $ev.Node
-        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioFavorit $ev.Node $form) }
+        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioFavorit $ev.Node) }
     }.GetNewClosure())
     $arbre.add_KeyDown({
         param($sender, $ev)
         if ($ev.KeyCode -ne [System.Windows.Forms.Keys]::F1) { return }
         $ev.Handled = $true
         $pA = & $ajudaDeNode $sender.SelectedNode
-        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioFavorit $sender.SelectedNode $form) }
+        if ($null -ne $pA -and $null -ne $pA.Ajuda) { Show-Ajuda ([string]$pA.Titol) $pA.Ajuda $form (Get-OpcioFavorit $sender.SelectedNode) }
     }.GetNewClosure())
-    # Clic dret: afegir a favorits, com al Pas 3 (CatalegFavorits.ps1).
-    Add-MenuFavorit $arbre $form
+    # Clic dret: favorit / no usat, com al Pas 3 (CatalegFavorits.ps1), i al
+    # bloc DESPRES, a mes, si surt marcat per defecte.
+    Add-MenuFavorit $arbre -PerDefecte:$ambPerDefecte
     $sobreLaI = @{ Valor = $false }
     $arbre.add_MouseMove({
         param($sender, $ev)
@@ -577,14 +576,12 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         @{ Nom = 'Cap'; Text = 'Desmarcar-ho tot' }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) 606 -Ancorat
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere; $btnTot = $peu.Tot; $btnCap = $peu.Cap
-    $btnOk.add_Click({
-        $sel = New-Object System.Collections.ArrayList
+    # EL QUE ES RECORDA de la pantalla. Una funcio per als DOS botons: Enrere
+    # tambe ho torna (abans perdia tot el que s'acabava de marcar i omplir).
+    $fn.Memoria = {
         $mem = @{}
-        # EN L'ORDRE DEL CATALEG, no el de l'arbre: agrupar es NOMES de pantalla.
         for ($i = 0; $i -lt $punts.Count; $i++) {
-            $p = $punts[$i]
             $e = $st[$i]
-            $clau = _LlicClauPunt $p
             # El registre de Camps.ps1 desa objectes amb .Value; aqui en volem un
             # mapa nom -> valor, que es el que es recorda i el que es desa.
             # S'HI CONSERVA el que ja hi havia: si un punt no s'ha arribat a
@@ -594,14 +591,27 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
             foreach ($k in @($e.Valors.Keys)) { $vals[[string]$k] = [string]$e.Valors[$k] }
             foreach ($k in @($e.Camps.Keys))  { $vals[[string]$k] = [string]$e.Camps[$k].Value }
             $e.Valors = $vals
-            # Si aquesta pantalla no pregunta l'estat, ni el recorda ni el diu:
-            # es desa el que hi havia i el punt surt SENSE estat (cap "No es
-            # disposa..." ni "Es disposa..." a l'informe, digui el que digui el
-            # cataleg).
+            # Si aquesta pantalla no pregunta l'estat, no el canvia: es torna a
+            # desar el que hi havia.
             $estatMem = if ($ambEstat) { [string]$e.Estat } else { [string]$e.EstatPrevi }
-            $estatPunt = if ($ambEstat) { [string]$e.Estat } else { '' }
-            $mem[$clau] = @{ Marcat = $e.Marcat; Estat = $estatMem; Valors = $vals; Subs = $e.Subs }
+            $mem[(_LlicClauPunt $punts[$i])] = @{ Marcat = $e.Marcat; Estat = $estatMem; Valors = $vals; Subs = $e.Subs }
+        }
+        return $mem
+    }.GetNewClosure()
+
+    $btnOk.add_Click({
+        $sel = New-Object System.Collections.ArrayList
+        $res.Memoria = & $fn.Memoria
+        # EN L'ORDRE DEL CATALEG, no el de l'arbre: agrupar es NOMES de pantalla.
+        for ($i = 0; $i -lt $punts.Count; $i++) {
+            $p = $punts[$i]
+            $e = $st[$i]
             if (-not $e.Marcat) { continue }
+            $vals = $e.Valors
+            # Una pantalla que no pregunta l'estat tampoc el DIU: el punt surt
+            # sense (cap "No es disposa..." ni "Es disposa..." a l'informe, digui
+            # el que digui el cataleg).
+            $estatPunt = if ($ambEstat) { [string]$e.Estat } else { '' }
             $si = @($p.SiDisposa); $no = @($p.NoDisposa)
             if ($estatPunt -eq 'si') { $si = @(_LlicAplicaCamps $p.SiDisposa $vals) }
             else                     { $no = @(_LlicAplicaCamps $p.NoDisposa $vals) }
@@ -622,12 +632,11 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
             [void]$sel.Add($c)
         }
         $res.Punts = $sel.ToArray()
-        $res.Memoria = $mem
         $res.Nav = 'fwd'
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())
 
-    $btnBack.add_Click({ $form.Close() }.GetNewClosure())
+    $btnBack.add_Click({ $res.Memoria = & $fn.Memoria; $form.Close() }.GetNewClosure())
 
     $fn.MarcaTot = {
         param($valor)
@@ -715,12 +724,12 @@ function Select-LlicTecnic($pre, $preDocs = $null) {
         $y += 30
     }
 
-    $res = @{ Nav = 'back'; Text = ''; Items = @(); Camps = @{}; Docs = (_LlicDocsBuits) }
+    $res = @{ Nav = 'back'; Text = ''; Items = @(); Camps = $null; Docs = $null }
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere) }) @(
         @{ Nom = 'Ok'; Text = 'Continuar'; Estil = 'primari' }) 380
     $btnOk = $peu.Ok; $btnBack = $peu.Enrere
-    $btnOk.add_Click({
-        $res.Text = _LlicTextDocumentacio $tb['Tecnic'].Text $tb['NumCol'].Text $tb['Collegi'].Text $tb['Data'].Text
+    # El que hi ha escrit, per als DOS botons: Enrere tampoc no ho perd.
+    $recull = {
         $tria = [ordered]@{}
         foreach ($d in $docs) {
             $tria[[string]$d] = @{
@@ -729,13 +738,18 @@ function Select-LlicTecnic($pre, $preDocs = $null) {
             }
         }
         $res.Docs = $tria
-        $res.Items = @(_LlicItemsDocsSignats $tria)
+        $res.Camps = @{}
         foreach ($k in $tb.Keys) { $res.Camps[$k] = [string]$tb[$k].Text }
+    }.GetNewClosure()
+    $btnOk.add_Click({
+        & $recull
+        $res.Text = _LlicTextDocumentacio $tb['Tecnic'].Text $tb['NumCol'].Text $tb['Collegi'].Text $tb['Data'].Text
+        $res.Items = @(_LlicItemsDocsSignats $res.Docs)
         $res.Nav = 'fwd'
         $form.DialogResult = 'OK'; $form.Close()
     }.GetNewClosure())
 
-    $btnBack.add_Click({ $form.Close() }.GetNewClosure())
+    $btnBack.add_Click({ & $recull; $form.Close() }.GetNewClosure())
 
     [void](_AddBrandHeader $form ('Documentaci' + [char]0x00F3) ('Qui ha signat el projecte i amb quin Id Firmadoc') 56)
     [void]$form.ShowDialog()

@@ -72,7 +72,21 @@ function _LlicCatalegPath {
 # fer com si res).
 function Read-LlicCataleg([string]$path = '') {
     if ([string]::IsNullOrWhiteSpace($path)) { $path = _LlicCatalegPath }
-    return (Read-JsonFile $path)
+    $o = Read-JsonFile $path
+    # D'on ve: els punts PROPIS tambe es poden marcar (favorit, no usat, per
+    # defecte) i la marca s'escriu en aquest fitxer.
+    if ($null -ne $o) { $o | Add-Member -NotePropertyName Fitxer -NotePropertyValue $path -Force }
+    return $o
+}
+
+# L'ELEMENT d'un punt propi de LLIC.json, amb la mateixa forma que els de REQ1
+# (Read-CatalegJson) pel que fa a les marques. PURA.
+function _LlicElementPropi($llic, [int]$iSec, [int]$iFill, $it) {
+    return [pscustomobject]@{
+        Kind = 'item'; Short = [string]$it.titol
+        Favorit = (_NodeEsFavorit $it); NoUsat = [bool]$it.nousat; PerDefecte = [bool]$it.perdefecte
+        Cami = [int[]]@($iSec, $iFill); Fitxer = [string]$llic.Fitxer
+    }
 }
 
 # Aplana el cos d'un node del JSON a les mateixes linies amb marques que fa
@@ -230,7 +244,11 @@ function _LlicSeccionsSenseSubseccions($sections, $claus) {
         $teItem = $false
         foreach ($el in $items) { if ([string]$el.Kind -eq 'item') { $teItem = $true; break } }
         if (-not $teItem) { continue }
-        [void]$out.Add([pscustomobject]@{ Title = [string]$sec.Title; Items = $items.ToArray() })
+        # Una COPIA sencera, no nomes Title i Items: sense Cami ni les marques, al
+        # pas Projecte una seccio no es pintava ni es podia marcar.
+        $c = $sec | Select-Object *
+        $c.Items = $items.ToArray()
+        [void]$out.Add($c)
     }
     return $out.ToArray()
 }
@@ -380,13 +398,16 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
         return @{ Punts = $punts.ToArray(); Orfes = $orfes.ToArray() }
     }
 
-    $sec = $null
+    $sec = $null; $iSec = -1
     foreach ($s in @($llic.nodes)) {
+        $iSec++
         if ([string]$s.titol -eq $bloc) { $sec = $s; break }
     }
     if ($null -eq $sec) { return @{ Punts = $punts.ToArray(); Orfes = $orfes.ToArray() } }
 
+    $iFill = -1
     foreach ($it in @($sec.fills)) {
+        $iFill++
         $clau = [string]$it.clau
         $nod = _LlicFill $it 'nodisposa'
         $sid = _LlicFill $it 'sidisposa'
@@ -456,7 +477,8 @@ function _LlicPuntsPerBloc($llic, $idxReq1, [string]$bloc, $req1 = $null) {
             Subs      = @(@(_LlicFills $it 'subitem') | ForEach-Object { @(_LlicCos $_) })
             # Els punts PROPIS de LLIC no son de REQ1 i no en tenen.
             Ajuda     = $(if ($esItem) { $idxReq1[$clau].Ajuda } else { $null })
-            Req1El    = $(if ($esItem) { $idxReq1[$clau] } else { $null })
+            # ...pero si el seu element, per a les marques.
+            Req1El    = $(if ($esItem) { $idxReq1[$clau] } else { _LlicElementPropi $llic $iSec $iFill $it })
         })
     }
     return @{ Punts = $punts.ToArray(); Orfes = $orfes.ToArray() }
@@ -907,16 +929,10 @@ function _LlicNomFitxer([datetime]$data, [string]$fase, [string]$idGia, [bool]$m
 
 # Pas de la DOCUMENTACIO del tecnic redactor.
 # Retorna @{ Nav; Text; Items }.
-# ELS DOCUMENTS SIGNATS, en la forma que es DESA: nom -> @{ Marcat; Id }.
-# Funcio PURA. Es la mateixa forma que torna la pantalla i que va a la base de
-# dades, o sigui que no hi ha cap conversio pel mig.
-function _LlicDocsBuits {
-    $out = [ordered]@{}
-    foreach ($d in @(_LlicDocsSignats)) { $out[[string]$d] = @{ Marcat = $false; Id = '' } }
-    return $out
-}
-
-# Les linies que van a l'informe a partir d'aquell mapa. Funcio PURA.
+# ELS DOCUMENTS SIGNATS, en la forma que es DESA: nom -> @{ Marcat; Id }. Es la
+# mateixa que torna la pantalla (Select-LlicTecnic) i que va a la base de dades,
+# o sigui que no hi ha cap conversio pel mig.
+# Aqui, les linies que van a l'informe a partir d'aquell mapa. Funcio PURA.
 function _LlicItemsDocsSignats($docs) {
     $out = New-Object System.Collections.ArrayList
     $m = ConvertTo-Mapa $docs

@@ -86,7 +86,7 @@ function _Ed_AjudaFromJson($a) {
 # 'condicio' de LLIC.json) s'ha de conservar tal com ve: fins al desembre de 2026
 # desar LLIC l'esborrava i els punts "nomes provisional" i "nomes Annex II"
 # haurien sortit a totes les llicencies.
-$Script:EdCampsNode = @('tipus', 'titol', 'clau', 'favorit', 'important', 'ajuda', 'cos', 'fills')
+$Script:EdCampsNode = @('tipus', 'titol', 'clau', 'favorit', 'important', 'nousat', 'perdefecte', 'ajuda', 'cos', 'fills')
 function _Ed_ExtraFromJson($n) {
     $h = [ordered]@{}
     if ($null -eq $n) { return $h }
@@ -107,6 +107,10 @@ function _Ed_NodesFromJson($nodes) {
             # Pas 3 (CatalegFavorits.ps1), no l'editor; aqui nomes s'ha de
             # CONSERVAR: si no, desar el cataleg les esborraria totes.
             favorit = (_NodeEsFavorit $n)
+            # Igual amb les altres dues marques: "no usat" (gris) i "surt marcat
+            # per defecte" (bloc DESPRES de Llicencia).
+            nousat = [bool]$n.nousat
+            perdefecte = [bool]$n.perdefecte
             extra = (_Ed_ExtraFromJson $n)
             ajuda = (_Ed_AjudaFromJson $n.ajuda)
             cos   = (_Ed_ParasFromJson $n.cos)
@@ -177,6 +181,8 @@ function _Ed_NodesToJson($nodes) {
         if (-not [string]::IsNullOrEmpty([string]$n.clau)) { $no.clau = [string]$n.clau }
         if ($null -ne $n.extra) { foreach ($k in @($n.extra.Keys)) { $no[$k] = $n.extra[$k] } }
         if ([bool]$n.favorit) { $no.favorit = $true }
+        if ([bool]$n.nousat) { $no.nousat = $true }
+        if ([bool]$n.perdefecte) { $no.perdefecte = $true }
         $aj = _Ed_AjudaToJson $n.ajuda
         if ($null -ne $aj) { $no.ajuda = $aj }
         $no.cos   = (_Ed_ParasToJson $n.cos)

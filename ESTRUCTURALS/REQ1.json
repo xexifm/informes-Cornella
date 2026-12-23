@@ -1120,6 +1120,7 @@
                                     {
                                         "tipus":  "item",
                                         "titol":  "Annex II Llei 20/2009 - control inicial",
+                                        "perdefecte":  true,
                                         "ajuda":  {
                                                       "norma":  "Llei 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats, art. 69",
                                                       "enllac":  "https://portaljuridic.gencat.cat/eli/es-ct/l/2009/12/04/20",

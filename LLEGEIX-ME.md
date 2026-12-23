@@ -256,10 +256,16 @@ al Pas 2, l'ID GIA posat i la capçalera omplerta de l'Excel. La resta surt de
 la fitxa, com sempre. Si havies canviat alguna dada de la fitxa sense desar-la,
 es desa abans d'obrir l'assistent.
 
-Al bloc de **després** de la resolució les caselles surten **totes marcades** (és
-com tenies el Word: hi eren totes i n'anaves esborrant); hi ha **«Marcar-ho
-tot»** i **«Desmarcar-ho tot»**. Al bloc d'**abans** surten desmarcades, perquè
+Al bloc de **després** de la resolució surten marcats només els punts que tu
+hagis triat: de sortida, el **certificat final** i el **control inicial Annex
+II**. Per canviar-ho, **clic dret** sobre el punt en aquella pantalla i *Que
+surti marcat per defecte*. També hi ha **«Marcar-ho tot»** i **«Desmarcar-ho
+tot»**. Al bloc d'**abans** surten desmarcades, perquè
 allà cada punt demana a més dir si ja es disposa de la documentació.
+
+A qualsevol llista de requeriments, amb el **clic dret** també pots marcar els
+que demanes més (**favorits, en vermell**) i els que **no uses mai (en gris
+clar)**. Si poses en gris una secció, s'hi posa tot el que té a dins.
 
 #### Els tres informes són el mateix document
 

@@ -153,6 +153,8 @@ button:disabled { opacity: .5; cursor: default; }
 /* Els requeriments FAVORITS (es marquen al PC): en vermell, com alla. Una
    seccio favorita pinta nomes el seu titol. */
 .seccio.favorit, .subseccio.favorit, label.favorit > .etq { color: #c00000; }
+/* Els que no s'usen mai, en gris clar, com al PC. */
+.seccio.nousat, .subseccio.nousat, label.nousat > .etq, label.nousat .preview { color: #aaaaaa; }
 
 /* Bloc d'una deficiència: la casella + el text (amb camps) que surt en marcar-la */
 .item-block { border-bottom: 1px solid var(--gris); }

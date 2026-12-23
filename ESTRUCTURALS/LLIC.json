@@ -630,6 +630,7 @@
         {
           "tipus": "item",
           "titol": "Certificat Final d’Activitat.",
+          "perdefecte": true,
           "cos": [
             {
               "runs": [

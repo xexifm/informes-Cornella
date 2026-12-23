@@ -54,7 +54,7 @@
 
     -- eines del menu --
     EditorCatalegs.ps1  editar els catalegs   VistaWord.ps1     vistes en Word
-    CatalegFavorits.ps1  els requeriments FAVORITS (en vermell al Pas 3)
+    CatalegFavorits.ps1  les marques: FAVORIT (vermell), NO USAT (gris), PER DEFECTE
     ComprovaActualitzacio.ps1  en obrir el menu: hi ha actualitzacio? la fa
     PdfSignar.ps1       Word a PDF + signar   ActExtr*.ps1      act. extraordinaries
     PdfCaixeti.ps1      el caixeti de la signatura (text, posicio, imatge)

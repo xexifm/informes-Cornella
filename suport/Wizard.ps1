@@ -188,7 +188,12 @@ function Invoke-NouWizard {
                         # Pas 3: triar deficiencies I omplir-ne les opcions/camps
                         # inline (al mateix panell de detall).
                         $r = Select-Items -sections $st.Parsed.Sections -preloadSelectedKeys $pre.Keys -fields $st.Fields -preloadValues $pre.Fields
-                        if     ($r.Nav -eq 'back') { $step = 2; $dir = 'back' }
+                        if ($r.Nav -eq 'back') {
+                            # Enrere no perd el que s'havia marcat i omplert.
+                            $pre.Keys   = @(Get-SelectedKeysFromResult $r.Data)
+                            $pre.Fields = Get-FieldValuesForSession $st.Fields
+                            $step = 2; $dir = 'back'
+                        }
                         elseif ($r.Nav -eq 'stay') { }   # cap seleccio: es torna a mostrar
                         else {
                             $st.Selected = $r.Data
