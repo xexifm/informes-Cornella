@@ -1982,6 +1982,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RISTIC Petrolífera - ITC MI-IP 02 (parc emmagatzematge)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 1562/1998, de 17 de julio, por el que se modifica la ITC MI-IP 02 «Parques de almacenamiento de líquidos petrolíferos». art. 4 de l’Ordenança municipal d’activitats",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/1998/07/17/1562/con",
@@ -2081,6 +2082,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RITSIC - radioactives",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 1217/2024, de 3 de diciembre, por el que se aprueba el Reglamento sobre instalaciones nucleares y radiactivas, y otras actividades relacionadas con la exposición a las radiaciones ionizantes",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2024/12/03/1217/con",
@@ -2114,6 +2116,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "RITSIC - Raigs X (medic/veterinari)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 1085/2009, de 3 de julio, Reglamento sobre instalación y utilización de aparatos de rayos X con fines de diagnóstico médico, art. 17 i 18",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2009/07/03/1085/con",
@@ -2428,6 +2431,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "Insp. periòdica - alta tensió (3 anys)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 337/2014, de 9 de mayo, Reglamento sobre condiciones técnicas y garantías de seguridad en instalaciones eléctricas de alta tensión, ITC-RAT 23, ap. 3",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2014/05/09/337/con",
@@ -2684,6 +2688,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "Insp. periòdica - petrolífera MI-IP 02 (10 anys)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 1562/1998, de 17 de julio, por el que se modifica la ITC MI-IP 02 «Parques de almacenamiento de líquidos petrolíferos», ITC MI-IP 02, art. 46.2",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/1998/07/17/1562/con",
@@ -2780,6 +2785,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "Insp. periòdica - raigs X",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Real Decreto 1085/2009, de 3 de julio, Reglamento sobre instalación y utilización de aparatos de rayos X con fines de diagnóstico médico, art. 17 i 18",
                                                                         "enllac":  "https://www.boe.es/eli/es/rd/2009/07/03/1085/con",
@@ -3202,6 +3208,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "Desfibriladors",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Decret 30/2015, del 3 de març, pel qual s’aprova el catàleg d’activitats i centres obligats a adoptar mesures d’autoprotecció",
                                                                         "enllac":  "https://portaljuridic.gencat.cat/eli/es-ct/d/2015/03/03/30",
@@ -3227,6 +3234,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DEA - inscripció",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Decret 30/2015, del 3 de març, pel qual s’aprova el catàleg d’activitats i centres obligats a adoptar mesures d’autoprotecció",
                                                                         "enllac":  "https://portaljuridic.gencat.cat/eli/es-ct/d/2015/03/03/30",
@@ -3684,6 +3692,7 @@
                                                                         {
                                                                             "tipus":  "subitem",
                                                                             "titol":  "SI 1.3 - Espacios ocultos",
+                                                                            "nousat":  true,
                                                                             "ajuda":  {
                                                                                           "norma":  "Real Decreto 314/2006, de 17 de marzo, por el que se aprueba el Código Técnico de la Edificación, de 17 de març, pel qual s’aprova el Codi tècnic de l’edificació, document bàsic DB SI 1, ap. 3",
                                                                                           "enllac":  "https://www.boe.es/eli/es/rd/2006/03/17/314/con",
@@ -4185,6 +4194,7 @@
                                                                         {
                                                                             "tipus":  "subitem",
                                                                             "titol":  "SI 4.2 - Señalizacion instalaciones manuales",
+                                                                            "nousat":  true,
                                                                             "ajuda":  {
                                                                                           "norma":  "Real Decreto 314/2006, de 17 de marzo, por el que se aprueba el Código Técnico de la Edificación, de 17 de març, pel qual s’aprova el Codi tècnic de l’edificació, document bàsic DB SI 4, ap. 2; UNE 23033-1",
                                                                                           "enllac":  "https://www.boe.es/eli/es/rd/2006/03/17/314/con",
@@ -5614,6 +5624,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 128 - Cellers de vins i caves soterrats",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 128:2014, Condicions de seguretat en cas d’incendi en cellers de vins i caves (Ordre ISP/19/2025, de 24 de febrer, DOGC núm. 9361, de 28.2.2025). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -5639,6 +5650,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 145 - Control de fums per disseny prestacional (industrial)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 145:2023, Disseny basat en prestacions per a sistemes de control de temperatura i evacuació de fums en sectors industrials que disposen de ruixadors automàtics d’aigua (Ordre ISP/19/2025, de 24 de febrer, DOGC núm. 9361, de 28.2.2025). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -5689,6 +5701,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 109 - Edificis de gran alçada (més de 50 m)",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 109:2012, Condicions de seguretat en edificis amb alçada d’evacuació superior a 50 metres (DOGC núm. 6240, de 25.10.2012; Ordres INT/322/2012, INT/323/2012 i INT/324/2012, d’11 d’octubre). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -5789,6 +5802,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 124 - Centres residencials per a menors tutelats",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 124:2023, Condicions de seguretat en cas d’incendi als centres residencials per a menors tutelats (Ordre ISP/20/2025, de 24 de febrer, DOGC núm. 9361, de 28.2.2025). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -5839,6 +5853,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 141 - Abastament d’aigua en activitats aïllades",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 141:2021, Abastament d’aigua contra incendis en activitats aïllades (Ordre ISP/20/2025, de 24 de febrer, DOGC núm. 9361, de 28.2.2025). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -6063,6 +6078,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 120 - Hidrants d’ús exclusiu de bombers",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 120:2010, Sistemes d’hidrants d’incendi per a ús exclusiu de bombers (DOGC núm. 6240, de 25.10.2012; Ordres INT/322/2012, INT/323/2012 i INT/324/2012, d’11 d’octubre). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -6188,6 +6204,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 142 - Càmpings i àrees d’acollida d’autocaravanes",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 142:2021, Condicions de seguretat en cas d’incendi en els establiments de càmping i àrees d’acollida d’autocaravanes (Ordre ISP/28/2025, de 3 de març, DOGC núm. 9367, de 10.3.2025). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -6336,6 +6353,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 136 Model B - reacció al foc",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Ordenança relativa a la intervenció administrativa municipal en les activitats de Cornellà de Llobregat, art. 3.1. Model SP 136 de la DGPEIS",
                                                                         "enllac":  "",
@@ -6456,6 +6474,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "ITC SP 126 - Llars de foc i calefacció en espectacles i recreatives",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Instrucció tècnica complementària SP 126:2013, Aparells de calefacció i llars de foc en establiments d’espectacles públics i d’activitats recreatives (DGPEIS). Desplega la Llei 3/2010, de 18 de febrer, de prevenció i seguretat en matèria d’incendis en establiments, activitats, infraestructures i edificis (art. 15). Article 17 del RGPEAR (Real Decreto 2816/1982)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/instruccions_tecniques_complementaries/",
@@ -6631,6 +6650,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-4 - Reducció d’amplada d’escala per instal·lar ascensor",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-4, Reducció de l’ample d’escala en edificis d’habitatges existents per instal·lar un ascensor (octubre 2006, modificat juliol 2015). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa l’article 2.3 de la part I del CTE, el DB SI 3, ap. 4.2, i el DB SUA 1, ap. 4.2",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6656,6 +6676,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-5 - Aparcaments amb places tancades",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-5, Aparcaments amb places tancades (juliol 2006, actualitzat febrer 2023). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI (ús Aparcament)",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6858,6 +6879,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-10 - Establiments de turisme rural",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-10, Seguretat contra incendis en establiments de turisme rural (març 2007, actualitzat novembre 2021). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6933,6 +6955,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-13 - Reparació estructural en edificis existents",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-13, Intervenció de reparació estructural en edificis existents (desembre 2015). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa l’article 2 i l’annex III de la part I del CTE i els criteris generals d’aplicació del DB SI",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -6958,6 +6981,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-14 - Remuntes en edificis d’habitatges",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-14, Intervenció en edificis existents. Remuntes en edificis d’habitatges amb la creació de nous habitatges (maig 2014, modificat maig 2018; incorpora l’acord AT-7). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI 3, ap. 5, i els criteris generals d’aplicació del DB SI",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -7008,6 +7032,7 @@
                                                       {
                                                           "tipus":  "item",
                                                           "titol":  "DT-16 - Unifamiliars entre mitgeres: evacuació per l’aparcament",
+                                                          "nousat":  true,
                                                           "ajuda":  {
                                                                         "norma":  "Document TINSCI DT-16, Habitatges unifamiliars entre mitgeres: evacuació a través de l’aparcament (desembre 2018). Taula d’Interpretació de la Normativa de Seguretat contra Incendis (DGPEIS). Complementa el CTE DB SI (annex A, recorregut d’evacuació) i el DB HS 3",
                                                                         "enllac":  "https://interior.gencat.cat/ca/arees_dactuacio/bombers/prevencio_d_incendis/instruccions_guies_i_recomanacions/interpretacio_normativa_tinsci/documents-tinsci/",
@@ -7413,6 +7438,7 @@
                   {
                       "tipus":  "seccio",
                       "titol":  "Vehicles de Mobilitat Personal (VMP)",
+                      "nousat":  true,
                       "cos":  [
 
                               ],
@@ -8185,6 +8211,7 @@
                                     {
                                         "tipus":  "subseccio",
                                         "titol":  "Accessibilitat",
+                                        "nousat":  true,
                                         "cos":  [
 
                                                 ],
@@ -8219,6 +8246,7 @@
                                     {
                                         "tipus":  "subseccio",
                                         "titol":  "Emmagatzematge material exterior",
+                                        "nousat":  true,
                                         "cos":  [
 
                                                 ],

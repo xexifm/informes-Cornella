@@ -655,7 +655,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -688,7 +689,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -699,7 +701,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -810,7 +813,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -890,7 +894,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -920,7 +925,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        }
                                    ],
                          "Favorit":  true
@@ -1086,7 +1092,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1097,7 +1104,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "subsection",
@@ -1252,7 +1260,8 @@
                                                                 "Short":  "SI 1.3 - Espacios ocultos",
                                                                 "BodyLines":  [
                                                                                   "//3 Espacios ocultos. Paso de instalaciones a través de elementos de compartimentación de incendios//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
@@ -1386,7 +1395,8 @@
                                                                 "Short":  "SI 4.2 - Señalizacion instalaciones manuales",
                                                                 "BodyLines":  [
                                                                                   "//2 Señalización de las instalaciones manuales de protección contra incendios//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             }
                                                         ]
                                        },
@@ -1941,7 +1951,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -1951,7 +1962,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "subsection",
@@ -1981,7 +1993,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2021,7 +2034,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2041,7 +2055,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2128,7 +2143,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2178,7 +2194,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2245,7 +2262,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2289,7 +2307,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2360,7 +2379,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2370,7 +2390,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2443,7 +2464,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2473,7 +2495,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2483,7 +2506,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2503,7 +2527,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2669,7 +2694,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2679,7 +2705,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2689,7 +2716,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2699,7 +2727,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2709,9 +2738,11 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        }
-                                   ]
+                                   ],
+                         "NoUsat":  true
                      },
                      {
                          "Title":  "Extracció de fums",
@@ -2983,7 +3014,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -2993,7 +3025,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "subsection",
@@ -3003,7 +3036,8 @@
                                                          ],
                                            "Children":  [
 
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -3017,44 +3051,51 @@
                                                                 "Short":  "Pila - superfície max 500 m2",
                                                                 "BodyLines":  [
                                                                                   "//1º Superficie máxima de cada pila: 500 m2.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Pila - volum max 3500 m3",
                                                                 "BodyLines":  [
                                                                                   "//2º Volumen máximo de cada pila: 3500 m3.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Pila - alçada max 15 m",
                                                                 "BodyLines":  [
                                                                                   "//3º Altura máxima de cada pila: 15 m.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Pila - longitud segons passadis",
                                                                 "BodyLines":  [
                                                                                   "//4º Longitud máxima de cada pila: 20 m. Si la anchura del pasillo entre pilas es mayor o igual a 2,5 m, la longitud máxima será de 45 m.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Pila - separació mínima entre piles",
                                                                 "BodyLines":  [
                                                                                   "//5º Separación mínima entre pilas: 1,5 m.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Pila - separació cada 65 m",
                                                                 "BodyLines":  [
                                                                                   "//6º Cada 65 m de almacenamiento se deberá disponer de una separación entre pilas de, al menos, 5 m de anchura. En el caso de que la altura de la pila sea mayor de 5 m, dicha separación deberá ampliarse a la misma distancia que dicha altura.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             }
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        },
                                        {
                                            "Kind":  "item",
@@ -3068,30 +3109,35 @@
                                                                 "Short":  "Separació perimetral",
                                                                 "BodyLines":  [
                                                                                   "//Separación mínima de 5 m entre el perímetro del área y los materiales combustibles almacenados en ella que puedan propagar un incendio. En el caso de que exista un almacenamiento de altura mayor de 5 m, la separación deberá ampliarse a la misma distancia que dicha altura.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Separació descoberta",
                                                                 "BodyLines":  [
                                                                                   "//La separación perimetral deberá estar descubierta para permitir la rápida disipación del calor y humo, salvo que se justifique documentalmente que la cubierta no perjudica este objetivo.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Alternativa - compartimentar",
                                                                 "BodyLines":  [
                                                                                   "//Cuando no exista dicha separación, deberán existir elementos compartimentadores que aseguren una resistencia al fuego mínima de EI 60, 90 o 120 en áreas de riesgo bajo, medio o alto respectivamente (o REI si tienen función portante).//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             },
                                                             {
                                                                 "Kind":  "child",
                                                                 "Short":  "Camins d’emergència",
                                                                 "BodyLines":  [
                                                                                   "//Las separaciones de 5 m de anchura citadas en los apartados 1.5 y 1.6 de la sección 1 deben poder servir de caminos de emergencia para la evacuación y para el acceso e intervención del personal de los Servicios de Extinción de Incendios y Salvamento.//"
-                                                                              ]
+                                                                              ],
+                                                                "NoUsat":  true
                                                             }
-                                                        ]
+                                                        ],
+                                           "NoUsat":  true
                                        }
                                    ]
                      },
