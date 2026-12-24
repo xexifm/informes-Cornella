@@ -276,6 +276,11 @@ A qualsevol llista de requeriments, amb el **clic dret** també pots marcar els
 que demanes més (**favorits, en vermell**) i els que **no uses mai (en gris
 clar)**. Si poses en gris una secció, s'hi posa tot el que té a dins.
 
+A sobre de la llista hi ha el filtre **Mostra: Favorits / Normals / No
+habituals**. Marca els que vulguis veure; es recorda per a totes les pantalles.
+El mòbil té el mateix filtre i recorda el seu. **El que ja tens marcat es veu
+sempre**, i amb *Favorits* també surt el que hi ha dins d'una secció en vermell.
+
 #### Els tres informes són el mateix document
 
 El **favorable pre** i el **post** no són informes a part: són **el mateix

@@ -775,6 +775,7 @@
       hSec.className = "seccio" + classeMarca(sec);
       hSec.textContent = sec.Title;
       cont.appendChild(hSec);
+      var favSec = Marques.favDins(sec, false), favAra = favSec;
 
       asArray(sec.Items).forEach(function (el) {
         if (el.Kind === "intro") return;
@@ -783,6 +784,7 @@
           sub.className = "subseccio" + classeMarca(el);
           sub.textContent = el.Short;
           cont.appendChild(sub);
+          favAra = Marques.favDins(el, favSec);
           return;
         }
         // item: bloc amb la casella + el text (i camps inline) que apareix en
@@ -794,6 +796,7 @@
         var key = itemKey(sec.Title, el.Short);
         var fila = filaCheckbox(key, el.Short, el, "item");
         block.appendChild(fila.wrap);
+        block._marques = { el: el, fav: favAra, cb: fila.cb, fills: [] };
 
         var det = document.createElement("div");
         det.className = "detall ocult";
@@ -808,6 +811,7 @@
           var ckey = itemKey(sec.Title, el.Short, ch.Short);
           var cf = filaCheckbox(ckey, ch.Short, ch, "fill");
           block.appendChild(cf.wrap);
+          block._marques.fills.push({ el: ch, cb: cf.cb, wrap: cf.wrap });
 
           var cdet = document.createElement("div");
           cdet.className = "detall detall-fill ocult";
@@ -818,8 +822,9 @@
           mostraCdet();
 
           // propagació (com el TreeView del PC): marcar/desmarcar l'item
-          // arrossega els fills.
+          // arrossega els fills (menys els que el filtre amaga).
           fila.cb.addEventListener("change", function () {
+            if (cf.wrap.classList.contains("ocult")) return;
             cf.cb.checked = fila.cb.checked;
             if (fila.cb.checked) estat.keys.add(ckey); else estat.keys.delete(ckey);
             mostraCdet();
@@ -830,7 +835,8 @@
       });
     });
     $("filtre-def").value = "";
-    $("filtre-def").oninput = function () { filtrarArbre(this.value); };
+    $("filtre-def").oninput = Marques.filtrar;
+    Marques.muntar();
   }
 
   function filaCheckbox(key, etiqueta, el, classe) {
@@ -896,15 +902,6 @@
       if (s.text) { return s.text.length > 90 ? s.text.substring(0, 90) + "…" : s.text; }
     }
     return "";
-  }
-
-  function filtrarArbre(needle) {
-    needle = (needle || "").toLowerCase();
-    var cont = $("arbre-def");
-    [].forEach.call(cont.querySelectorAll(".item-block"), function (w) {
-      var match = !needle || (w.dataset.text || "").indexOf(needle) >= 0;
-      mostrar(w, match);
-    });
   }
 
   // ------- Pas 4: conclusions -------------------------------------------------

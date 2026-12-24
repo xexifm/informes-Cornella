@@ -83,6 +83,20 @@ llocs on es llegeix (`CatalegJson.ps1`) i es conserva (`EditorCatalegs.ps1`).
   camí i no es pintaven ni es podien marcar.
 - Al mòbil el gris hi arriba com a `NoUsat`, amb l'herència ja resolta.
 
+**EL FILTRE PER MARQUES** (desembre 2026): tres caselles, *Favorits / Normals / No
+habituals*, a tot arreu on es trien requeriments (`Add-FiltreMarques`: Pas 3,
+documentació de Llicència i la base de llicències amb «Mostra TOTS»; al mòbil,
+`docs/marques.js`). Un sol filtre recordat per a totes les pantalles del PC
+(`filtre-requeriments.json`, LOCALAPPDATA) i un altre per al mòbil
+(`localStorage`). Les regles són a `_PassaFiltreMarques` i a `_ArbreVisible`,
+pures, i **repetides a `passaMarca` (`docs/marques.js`)**: si en canvies una, canvia
+l'altra.
+- **El que està marcat es veu sempre**: cap punt de l'informe pot quedar amagat.
+- El que hi ha dins d'una secció, subsecció o punt **favorit** entra amb els
+  favorits (menys els grisos), encara que es pinti en negre.
+- Els sub-punts segueixen el seu punt, menys els grisos. Cap casella = totes.
+- Marcar una secció, un punt o «Marcar-ho tot» **no marca el que està amagat**.
+
 ## La FITXA D'AJUDA d'un requeriment: l'interruptor va al costat segur
 
 Cada node d'un catàleg pot portar una clau `ajuda` amb set camps (`norma`,

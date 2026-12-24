@@ -70,9 +70,12 @@ try {
     const treu = (x) => { if (x && typeof x === 'object') { delete x.Favorit; delete x.NoUsat; Object.values(x).forEach(treu); } };
     treu(c);
     c.Sections[0].Favorit = true;
+    c.Sections[3].Favorit = true;  // dos punts sense marca a dins
     const it = c.Sections[0].Items.find((x) => x.Kind === 'item');
     it.Favorit = true;
-    c.Sections[1].NoUsat = true;   // i una que no s'usa mai, en gris
+    // i una que no s'usa mai, en gris, amb l'herencia resolta com fa ExportaDades.
+    c.Sections[1].NoUsat = true;
+    c.Sections[1].Items.forEach((x) => { x.NoUsat = true; (x.Children || []).forEach((y) => { y.NoUsat = true; }); });
     await r.fulfill({ response: resp, body: JSON.stringify(c), contentType: 'application/json' });
   });
   const p = await ctx.newPage();
@@ -221,13 +224,41 @@ try {
       items: items.length, colItem: color(items[0] && items[0].querySelector('.etq')),
       colNoFav: color(document.querySelector('#arbre-def label.item:not(.favorit) .etq')) };
   });
-  eq(fav.secFav, 1, 'la secció marcada porta la marca (i només aquella)');
+  eq(fav.secFav, 2, 'les seccions marcades porten la marca (i només aquelles)');
   eq(fav.colSec, 'rgb(192, 0, 0)', 'el títol de la secció favorita, en vermell');
   check(fav.colAltra !== 'rgb(192, 0, 0)', 'les altres seccions, no');
   eq(fav.colAltra, 'rgb(170, 170, 170)', 'la secció que no s\'usa mai, en gris');
   eq(fav.items, 1, 'el punt marcat porta la marca, i els altres punts de la secció no (una secció favorita no els pinta)');
   eq(fav.colItem, 'rgb(192, 0, 0)', 'el punt favorit, en vermell');
   check(fav.colNoFav !== '' && fav.colNoFav !== 'rgb(192, 0, 0)', 'un punt que no ho és, del color de sempre');
+
+  seccio('El filtre per marques: favorits / normals / no habituals');
+  const veu = () => p.evaluate(() => {
+    const v = (s) => Array.from(document.querySelectorAll('#arbre-def ' + s)).filter((x) => x.offsetParent !== null);
+    return { secs: v('.seccio').map((x) => x.textContent), items: v('.item').length, grisos: v('.item.nousat').length, favs: v('.item.favorit').length };
+  });
+  const marca = (k, si) => p.setChecked('#filtre-marques input[value=' + k + ']', si);
+  const tot = await veu();
+  check(tot.items > 50 && tot.grisos > 0, 'de sortida es veu tot');
+  await marca('Normal', false); await marca('NoUsat', false);
+  const nomesFav = await veu();
+  eq([nomesFav.secs.length, nomesFav.items, nomesFav.favs, nomesFav.grisos], [2, 3, 1, 0], 'només favorits: les seccions favorites (amb tot el que tenen a dins) i prou');
+  await marca('Favorit', false); await marca('NoUsat', true);
+  const gris = await veu();
+  eq([gris.secs.length, gris.items], [1, tot.grisos], 'només els no habituals: la secció grisa');
+  await p.locator('#arbre-def .item.nousat:visible input').first().check();
+  await marca('NoUsat', false); await marca('Normal', true);
+  const nor = await veu();
+  eq([nor.grisos, nor.favs], [1, 0], 'només normals: el gris que ja estava marcat es continua veient');
+  await p.locator('#arbre-def .item.nousat:visible input').first().uncheck();
+  await p.click('#btn-enrere'); await p.click('#btn-seguent');
+  await p.waitForSelector('#pas-deficiencies:not(.ocult)');
+  const p2 = await ctx.newPage(); await p2.goto(BASE + 'index.html');
+  eq(await p2.evaluate(() => JSON.parse(localStorage.getItem('informes-filtre-requeriments'))), { Favorit: false, Normal: true, NoUsat: false }, 'i es recorda');
+  await p2.close();
+  eq((await veu()).grisos, 0, 'en tornar al pas, el mateix filtre');
+  await marca('Favorit', true); await marca('NoUsat', true);
+  eq(await veu(), tot, 'amb tot marcat, tot');
 
   seccio('Al PC (fora de l\'app) no hi ha «Fer informe»');
   const pc = await ctx.newPage();

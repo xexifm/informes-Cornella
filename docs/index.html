@@ -86,6 +86,11 @@
       <h2>3 · Deficiències</h2>
       <p class="ajuda">En marcar una deficiència apareix el seu text; si té opcions o camps, omple'ls allà mateix.</p>
       <input id="filtre-def" type="search" placeholder="Filtra…" class="filtre">
+      <div id="filtre-marques" class="filtre-marques">
+        <label class="favorit"><input type="checkbox" value="Favorit"><span>Favorits</span></label>
+        <label><input type="checkbox" value="Normal"><span>Normals</span></label>
+        <label class="nousat"><input type="checkbox" value="NoUsat"><span>No habituals</span></label>
+      </div>
       <div id="arbre-def" class="arbre"></div>
     </section>
 
@@ -130,6 +135,7 @@
   <script src="email.js"></script>
   <script src="cco.js"></script>
   <script src="correu.js"></script>
+  <script src="marques.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

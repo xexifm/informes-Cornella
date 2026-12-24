@@ -44,11 +44,53 @@ function _AjudaImgIndex($el) {
     return $Script:AjudaImgInfo
 }
 
+# QUE SE'N VEU D'UNA SECCIO amb el text del filtre ($needle) i el filtre per
+# marques ($marques, CatalegFavorits.ps1). PURA. Torna les linies en ordre:
+# @{ Kind = 'Subsection'|'Item'; El; ChildShows; ShowMe }.
+#
+# El que ja esta marcat passa sempre el filtre per marques, i els fills segueixen
+# el seu punt (menys els grisos): un punt a mitges enganyaria.
+function _ArbreVisible($sec, [string]$needle, $checkStates, $marques) {
+    $secMatches = _TextMatches $sec.Title $needle
+    $filtra = _FiltreMarquesActiu $marques
+    $out = New-Object System.Collections.ArrayList
+    $sub = $null; $liniaSub = $null
+    foreach ($el in $sec.Items) {
+        if ($el.Kind -eq 'subsection') {
+            $sub = $el
+            $liniaSub = @{ Kind = 'Subsection'; El = $el; ChildShows = @(); ShowMe = ($secMatches -or (_TextMatches $el.Short $needle)) }
+            # Amb el filtre per marques, una subseccio sense res a dins no surt.
+            if ($filtra) { $liniaSub.ShowMe = $false }
+            [void]$out.Add($liniaSub)
+            continue
+        }
+        if ($el.Kind -eq 'intro') { continue }  # mai al TreeView
+
+        $itemMatches = _TextMatches $el.Short $needle
+        $itPassa = (-not $filtra) -or [bool]$checkStates[(_ItemKey $sec.Title $el.Short)] -or (_PassaFiltreMarques $el @($sec, $sub) $marques)
+        $fills = New-Object System.Collections.ArrayList
+        foreach ($ch in $el.Children) {
+            if (-not ($secMatches -or $itemMatches -or (_TextMatches $ch.Short $needle))) { continue }
+            if ($filtra -and -not [bool]$checkStates[(_ItemKey $sec.Title $el.Short $ch.Short)] -and
+                -not (_PassaFiltreMarques $ch @($sec, $sub, $el) $marques) -and
+                -not ($itPassa -and (_ClasseMarca $ch @($sec, $sub, $el)).Classe -ne 'nousat')) { continue }
+            [void]$fills.Add($ch)
+        }
+        if (($itPassa -and ($secMatches -or $itemMatches)) -or $fills.Count -gt 0) {
+            [void]$out.Add(@{ Kind = 'Item'; El = $el; ChildShows = $fills; ShowMe = $true })
+            if ($filtra -and $null -ne $liniaSub) { $liniaSub.ShowMe = $true }
+        }
+    }
+    return ,$out
+}
+
 # Reconstrueix el TreeView segons el text de filtre. Preserva check states
 # (passats en una hashtable [key] -> bool) i els actualitza durant la construccio.
 # Bloquegem la propagacio automatica de check durant el rebuild perque
 # marcar nodes programmaticament dispara l'event AfterCheck.
 function _RebuildTree($tv, $sections, $needle, $checkStates) {
+    $marques = Get-FiltreMarques
+    $filtraMarques = _FiltreMarquesActiu $marques
     $tv.BeginUpdate()
     $script:_propagating = $true
     try {
@@ -56,35 +98,13 @@ function _RebuildTree($tv, $sections, $needle, $checkStates) {
         foreach ($sec in $sections) {
             $secMatches = _TextMatches $sec.Title $needle
 
-            # Recollim items/children que cal mostrar
-            $itemNodesToAdd = New-Object System.Collections.ArrayList
-            $currentContainer = $null
-            foreach ($el in $sec.Items) {
-                if ($el.Kind -eq 'subsection') {
-                    $subShow = $secMatches -or (_TextMatches $el.Short $needle)
-                    $itemNodesToAdd.Add(@{ Kind='Subsection'; El=$el; ChildShows=@(); ShowMe=$subShow }) | Out-Null
-                    continue
-                }
-                if ($el.Kind -eq 'intro') { continue }  # mai al TreeView
-
-                $itemMatches = _TextMatches $el.Short $needle
-                $matchedChildren = New-Object System.Collections.ArrayList
-                foreach ($ch in $el.Children) {
-                    if ($secMatches -or $itemMatches -or (_TextMatches $ch.Short $needle)) {
-                        [void]$matchedChildren.Add($ch)
-                    }
-                }
-                $showItem = $secMatches -or $itemMatches -or ($matchedChildren.Count -gt 0)
-                if ($showItem) {
-                    $itemNodesToAdd.Add(@{ Kind='Item'; El=$el; ChildShows=$matchedChildren; ShowMe=$true }) | Out-Null
-                }
-            }
+            $itemNodesToAdd = _ArbreVisible $sec $needle $checkStates $marques
 
             # Si el filtre no es buit i no hi ha cap item/subsection visible,
             # ometem la seccio del tot (tret que el titol de la seccio matchi).
             $anyChild = $false
             foreach ($n in $itemNodesToAdd) { if ($n.ShowMe) { $anyChild = $true; break } }
-            if (-not $secMatches -and -not $anyChild) { continue }
+            if (-not $anyChild -and (-not $secMatches -or $filtraMarques)) { continue }
 
             $secNode = New-Object System.Windows.Forms.TreeNode($sec.Title)
             $secNode.Tag = @{ Kind = 'Section'; Ref = $sec; Key = $sec.Title }
@@ -201,10 +221,9 @@ function Select-Items {
     $btnClear.add_Click({ $tbFilter.Text = '' })
     $form.Controls.Add($btnClear)
 
-
     $tv = New-Object System.Windows.Forms.TreeView
-    $tv.Location = New-Object System.Drawing.Point(10, (40 + $topOffset))
-    $tv.Size = New-Object System.Drawing.Size(560, 610)
+    $tv.Location = New-Object System.Drawing.Point(10, (66 + $topOffset))
+    $tv.Size = New-Object System.Drawing.Size(560, 584)
     $tv.CheckBoxes = $true
     $tv.HideSelection = $false
     $tv.Anchor = 'Top, Bottom, Left'
@@ -432,6 +451,12 @@ function Select-Items {
         _CollectCheckStates $tv $checkStates
         _RebuildTree $tv $sections $tbFilter.Text $checkStates
     })
+
+    # Favorits / normals / no habituals: es recorda per a totes les pantalles.
+    [void](Add-FiltreMarques $form 10 (38 + $topOffset) {
+        _CollectCheckStates $tv $checkStates
+        _RebuildTree $tv $sections $tbFilter.Text $checkStates
+    }.GetNewClosure())
 
     # Quan la finestra canvia de mida, reajustem l'amplada dels blocs perque el
     # text es reembolcalli a l'ample nou (sense reconstruir, per no perdre focus).

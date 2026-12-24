@@ -1161,6 +1161,30 @@ try {
     $gri = [pscustomobject]@{ Favorit = $false; NoUsat = $true }
     AssertEq (@((_ColorMarca $cap), (_ColorMarca $fav), (_ColorMarca $gri), (_ColorMarca $cap $true), (_ColorMarca $fav $true), (_ColorMarca $null)) -join '|') '|favorit|nousat|nousat|favorit|' '_ColorMarca: gris heretat, i un favorit dins d''una seccio grisa segueix vermell'
 
+    # EL FILTRE PER MARQUES (desembre 2026).
+    $fm = { param($s) @{ Favorit = $s -match 'F'; Normal = $s -match 'N'; NoUsat = $s -match 'G' } }
+    AssertEq (@('FNG', '', 'F', 'NG' | ForEach-Object { _FiltreMarquesActiu (& $fm $_) }) -join ',') 'False,False,True,True' 'Filtre: totes o cap casella es no filtrar'
+    $fi = { param($n, $c = '', $fills = @(), $k = 'item') [pscustomobject]@{ Kind = $k; Short = $n; Favorit = ($c -eq 'F'); NoUsat = ($c -eq 'G'); Children = @($fills) } }
+    $fs1 = [pscustomobject]@{ Title = 'S'; Favorit = $false; NoUsat = $false; Items = @((& $fi 'a'), (& $fi 'b' 'F' @((& $fi 'b1'), (& $fi 'b2' 'G'))), (& $fi 'U' '' @() 'subsection'), (& $fi 'c' 'G'), (& $fi 'V' 'F' @() 'subsection'), (& $fi 'd'), (& $fi 'e' 'G'), (& $fi 'f' '' @((& $fi 'f1' 'F')))) }
+    $fv = { param($sel, $marcats = @(), $needle = '') $cs = @{}; foreach ($m in $marcats) { $cs["S::$m"] = $true }
+        (@((_ArbreVisible $fs1 $needle $cs (& $fm $sel)) | Where-Object { $_.ShowMe } | ForEach-Object { $_.El.Short; @($_.ChildShows) | ForEach-Object { $_.Short } }) -join ' ') }
+    AssertEq (& $fv 'FNG') 'a b b1 b2 U c V d e f f1' 'Filtre: sense filtrar, tot'
+    AssertEq (& $fv 'F') 'b b1 V d f f1' 'Filtre favorits: els vermells i el que hi ha dins d''un vermell, menys els grisos'
+    AssertEq (& $fv 'N') 'a b b1 V d f f1' 'Filtre normals: un favorit amb un sub-punt normal surt per no deixar-lo penjat'
+    AssertEq (& $fv 'G') 'b b2 U c V e' 'Filtre no habituals'
+    AssertEq (& $fv 'F' @('a', 'c')) 'a b b1 U c V d f f1' 'Filtre: el que esta marcat es veu sempre'
+    AssertEq (& $fv 'F' @() 'd') 'V d' 'Filtre: s''ajunta amb el text'
+    $dirV = $Script:SettingsDir
+    try {
+        $Script:SettingsDir = Join-Path ([System.IO.Path]::GetTempPath()) ('fm-' + [guid]::NewGuid().ToString('N')); $Script:FiltreMarques = $null
+        $f0 = Get-FiltreMarques; Set-FiltreMarques $true $true $false; $Script:FiltreMarques = $null; $f1 = Get-FiltreMarques
+        AssertEq "$($f0.NoUsat)|$($f1.Favorit)|$($f1.Normal)|$($f1.NoUsat)" 'True|True|True|False' 'Filtre: de sortida tot, i es recorda en tornar a obrir'
+    } finally { Remove-Item -LiteralPath $Script:SettingsDir -Recurse -Force -ErrorAction SilentlyContinue; $Script:SettingsDir = $dirV; $Script:FiltreMarques = $null }
+    # A tot arreu on es trien requeriments.
+    foreach ($nf in 'SeleccioItems.ps1', 'LlicenciaPantalles.ps1', 'LlicenciaDb.ps1') {
+        AssertEq ([regex]::Matches([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) $nf)), 'Add-FiltreMarques \$').Count) 1 "Filtre: hi es a $nf"
+    }
+
     # SI EL CATALEG HA CANVIAT, no es marca res: el cami podria apuntar a un altre.
     $impMal = [pscustomobject]@{ Short = 'Un titol que no hi es'; Favorit = $false; Cami = $impIt.Cami; Fitxer = $impTmp }
     $rMal = Set-ElementFavorit $impMal $true

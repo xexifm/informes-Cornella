@@ -432,6 +432,9 @@ function Get-LlicenciaPuntsEditables($llic, $req1) {
                 Clau  = [string]$clau
                 Titol = [string]$p.Titol
                 Camps = @(_LlicCampsDelText $p.SiDisposa)
+                # Per al filtre per marques i el color.
+                El    = $p.Req1El
+                Anc   = @((_ContenidorDeCataleg $req1 ([string]$p.Seccio)), $(if (-not [string]::IsNullOrWhiteSpace([string]$p.Subseccio)) { _ContenidorDeCataleg $req1 ([string]$p.Seccio) ([string]$p.Subseccio) }))
             })
         }
         $out[[string]$b.P] = $llista.ToArray()
@@ -531,8 +534,8 @@ function Show-LlicenciaDb {
 
     # ---- Dreta: el detall --------------------------------------------------
     $panDret = New-Object System.Windows.Forms.Panel
-    $panDret.Location = New-Object System.Drawing.Point(526, 66)
-    $panDret.Size = New-Object System.Drawing.Size(610, 520)
+    $panDret.Location = New-Object System.Drawing.Point(526, 94)
+    $panDret.Size = New-Object System.Drawing.Size(610, 492)
     $panDret.Anchor = 'Top,Bottom,Left,Right'
     $panDret.AutoScroll = $true
     $panDret.BorderStyle = 'FixedSingle'
@@ -675,6 +678,7 @@ function Show-LlicenciaDb {
         $y += 10
 
         $tots = [bool]$chkTots.Checked
+        $marques = Get-FiltreMarques
         foreach ($bloc in @(
             @{ Prop = 'Abans';   Titol = 'Documentaci' + [char]0x00F3 + ' ABANS de la resoluci' + [char]0x00F3 },
             @{ Prop = 'Despres'; Titol = 'Documentaci' + [char]0x00F3 + ' DESPR' + [char]0x00C9 + 'S de la resoluci' + [char]0x00F3 })) {
@@ -688,7 +692,7 @@ function Show-LlicenciaDb {
             $delCat = if ($null -ne $cat) { @($cat[[string]$bloc.Prop]) } else { @() }
             foreach ($c in $delCat) {
                 $vistes[[string]$c.Clau] = $true
-                [void]$fila.Add(@{ Clau = [string]$c.Clau; Titol = [string]$c.Titol; Camps = @($c.Camps) })
+                [void]$fila.Add(@{ Clau = [string]$c.Clau; Titol = [string]$c.Titol; Camps = @($c.Camps); El = $c.El; Anc = $c.Anc })
             }
             foreach ($k in @($mem.Keys | Sort-Object)) {
                 if ($vistes.ContainsKey([string]$k)) { continue }
@@ -701,6 +705,7 @@ function Show-LlicenciaDb {
                 $e = if ($mem.ContainsKey($clau)) { $mem[$clau] } else { @{ Marcat = $false; Estat = ''; Valors = @{} } }
                 $marcat = [bool]$e['Marcat']
                 if (-not $tots -and -not $marcat) { continue }
+                if (-not $marcat -and -not (_PassaFiltreMarques $f.El $f.Anc $marques)) { continue }
 
                 if (-not $capcalera) {
                     $capcalera = $true
@@ -719,6 +724,7 @@ function Show-LlicenciaDb {
                 $cb.MaximumSize = New-Object System.Drawing.Size(400, 0)
                 $cb.AutoSize = $true
                 $cb.Checked = $marcat
+                switch ((_ClasseMarca $f.El $f.Anc).Classe) { 'favorit' { $cb.ForeColor = _ColorFavorit } 'nousat' { $cb.ForeColor = _ColorNoUsat } }
                 $cb.Text = if ([string]::IsNullOrWhiteSpace([string]$f.Titol)) { $clau } else { [string]$f.Titol }
                 [void]$panDret.Controls.Add($cb)
                 [void]$edicions.Add(@{ Ctrl = $cb; Prop = [string]$bloc.Prop; Clau = $clau; Tipus = 'marcat' })
@@ -944,10 +950,26 @@ function Show-LlicenciaDb {
     # La PRIMERA fila: cal moure-hi el CurrentCell (no nomes .Selected), si no
     # CurrentRow es queda a $null i el detall surt buit.
     # Canviar el filtre ha de repintar el detall.
-    $chkTots.add_CheckedChanged({
+    # ABANS ES DESA el que s'hi hagi escrit (com fa "Generar"): repintar ho
+    # llegeix de la fitxa, i canviar de vista no ha de fer perdre res.
+    $fn.Repinta = {
         if ($ui.Busy) { return }
-        & $fn.Pinta (& $fn.IdTriat)
-    }.GetNewClosure())
+        $id = & $fn.IdTriat
+        if (-not [string]::IsNullOrWhiteSpace($id) -and $id -eq [string]$ui.Pintat) {
+            try { [void](& $fn.Desa $id) } catch {
+                [System.Windows.Forms.MessageBox]::Show(
+                    ("No s'han pogut desar els canvis de la fitxa:`n`n" + $_.Exception.Message),
+                    'Base de dades', 'OK', 'Error') | Out-Null
+                return
+            }
+        }
+        & $fn.Pinta $id
+    }.GetNewClosure()
+    # El filtre per marques nomes te sentit amb TOTS els punts: sense, nomes hi
+    # ha els marcats, que es veuen sempre.
+    $panMarques = Add-FiltreMarques $form 526 66 { & $fn.Repinta }.GetNewClosure()
+    $panMarques.Enabled = [bool]$chkTots.Checked
+    $chkTots.add_CheckedChanged({ $panMarques.Enabled = [bool]$chkTots.Checked; & $fn.Repinta }.GetNewClosure())
 
     $fn.TriaPrimera = {
         if ($graella.Rows.Count -le 0) { $panDret.Controls.Clear(); return }

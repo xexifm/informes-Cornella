@@ -236,8 +236,8 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
     # dins. El font BASE es la negreta mes ampla, si no WinForms retalla els
     # nodes que tenen un NodeFont mes ample que el del control.
     $arbre = New-Object System.Windows.Forms.TreeView
-    $arbre.Location = New-Object System.Drawing.Point(0, 28)
-    $arbre.Size = New-Object System.Drawing.Size(500, 492)
+    $arbre.Location = New-Object System.Drawing.Point(0, 54)
+    $arbre.Size = New-Object System.Drawing.Size(500, 466)
     $arbre.Anchor = 'Top,Bottom,Left,Right'
     $arbre.CheckBoxes = $true
     $arbre.HideSelection = $false
@@ -261,6 +261,14 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
     $panDret.BackColor = [System.Drawing.Color]::White
     [void]$form.Controls.Add($panDret)
 
+    # Passa el filtre per marques? $g: el grup (seccio i subseccio) del punt.
+    $fn.Passa = {
+        param($i, $g)
+        $anc = @((_ContenidorDeCataleg $req1Pant ([string]$g.Titol)))
+        if (-not [string]::IsNullOrWhiteSpace([string]$g.Sub)) { $anc += (_ContenidorDeCataleg $req1Pant ([string]$g.Titol) ([string]$g.Sub)) }
+        return (_PassaFiltreMarques $punts[$i].Req1El $anc (Get-FiltreMarques))
+    }.GetNewClosure()
+
     # Reconstrueix l'arbre segons el filtre. L'estat de les caselles NO viu a
     # l'arbre sino a $st: aixi el filtre no en pot perdre cap.
     $fn.Omple = {
@@ -283,7 +291,9 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
                 $visibles = New-Object System.Collections.ArrayList
                 foreach ($i in @($g.Idx)) {
                     $et = _LlicEtiquetaPunt $punts[$i]
-                    if ($secMatch -or (_TextMatches $et $f)) { [void]$visibles.Add($i) }
+                    if (-not ($secMatch -or (_TextMatches $et $f))) { continue }
+                    # El que ja esta marcat es veu sempre (vegeu CatalegFavorits.ps1).
+                    if ([bool]$st[$i].Marcat -or (& $fn.Passa $i $g)) { [void]$visibles.Add($i) }
                 }
                 if ($visibles.Count -eq 0) { continue }
 
@@ -337,6 +347,7 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
         param($sender, $ev)
         & $fn.Omple $sender.Text
     }.GetNewClosure()
+    [void](Add-FiltreMarques $panEsq 0 27 { & $fn.Omple $cerca.Text }.GetNewClosure())
 
     $fn.Pinta = {
         param($idx)
@@ -645,7 +656,8 @@ function Select-LlicDocumentacio($punts, [string]$titol, [string]$subtitol, [boo
 
     $fn.MarcaTot = {
         param($valor)
-        for ($i = 0; $i -lt $punts.Count; $i++) { $st[$i].Marcat = $valor }
+        # "Marcar-ho tot" no marca el que el filtre per marques amaga.
+        foreach ($g in $grups) { foreach ($i in @($g.Idx)) { if (-not $valor -or (& $fn.Passa $i $g)) { $st[$i].Marcat = $valor } } }
         & $fn.Omple $cerca.Text
     }.GetNewClosure()
     $btnTot.add_Click({ & $fn.MarcaTot $true }.GetNewClosure())

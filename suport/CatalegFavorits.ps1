@@ -74,6 +74,72 @@ function _ColorMarca($el, [bool]$grisPare = $false) {
     return ''
 }
 
+# ----------------------------------------------------------------------------
+# EL FILTRE PER MARQUES: favorits / normals / no habituals (desembre 2026)
+# ----------------------------------------------------------------------------
+# L'usuari vol triar quins veu a TOT ARREU on es marquen requeriments, i que es
+# recordi. Un sol filtre per a totes les pantalles d'aquest ordinador
+# (filtre-requeriments.json, a LOCALAPPDATA); el mobil te el seu (localStorage,
+# docs/marques.js, que repeteix aquestes regles: passaMarca). Les regles:
+#   - EL QUE ESTA MARCAT ES VEU SEMPRE (ho fa cada pantalla): si no, hi hauria
+#     punts a l'informe que no es veuen enlloc.
+#   - El que hi ha dins d'una seccio FAVORITA entra amb els favorits, encara que
+#     es pinti en negre: l'usuari marca seccions senceres, i filtrar per favorits
+#     i trobar-les buides no serviria de res. Els grisos de dins, no.
+#   - Cap casella marcada es com totes: una llista buida no la vol ningu.
+
+# La classe d'un element ('favorit', 'normal', 'nousat') i si penja d'un
+# favorit. $ancestres: seccio, subseccio, punt... de fora cap a dins. PURA.
+function _ClasseMarca($el, $ancestres = @()) {
+    $gris = $false; $fav = $false
+    foreach ($a in @($ancestres)) {
+        if ($null -eq $a) { continue }
+        $c = _ColorMarca $a $gris
+        $gris = ($c -eq 'nousat')
+        if ($c -eq 'favorit') { $fav = $true } elseif ($gris) { $fav = $false }
+    }
+    $c = _ColorMarca $el $gris
+    if ($c -eq '') { $c = 'normal' }
+    return @{ Classe = $c; Fav = $fav }
+}
+
+# Filtra alguna cosa? (Ni totes ni cap.) PURA.
+function _FiltreMarquesActiu($f) {
+    if ($null -eq $f) { return $false }
+    $n = @(@('Favorit', 'Normal', 'NoUsat') | Where-Object { [bool]$f[$_] }).Count
+    return ($n -gt 0 -and $n -lt 3)
+}
+
+# PURA.
+function _PassaFiltreMarques($el, $ancestres, $f) {
+    if (-not (_FiltreMarquesActiu $f)) { return $true }
+    $m = _ClasseMarca $el $ancestres
+    switch ($m.Classe) {
+        'favorit' { return [bool]$f['Favorit'] }
+        'nousat'  { return [bool]$f['NoUsat'] }
+    }
+    return ([bool]$f['Normal'] -or ($m.Fav -and [bool]$f['Favorit']))
+}
+
+function _FiltreMarquesPath { return [string](Join-Path $Script:SettingsDir 'filtre-requeriments.json') }
+
+# El filtre recordat (tot marcat si encara no n'hi ha cap).
+function Get-FiltreMarques {
+    if ($null -eq $Script:FiltreMarques) {
+        $f = @{ Favorit = $true; Normal = $true; NoUsat = $true }
+        $o = Read-JsonFile (_FiltreMarquesPath)
+        if ($null -ne $o) { foreach ($k in @('Favorit', 'Normal', 'NoUsat')) { if ($null -ne $o.$k) { $f[$k] = [bool]$o.$k } } }
+        $Script:FiltreMarques = $f
+    }
+    return $Script:FiltreMarques
+}
+
+function Set-FiltreMarques([bool]$favorit, [bool]$normal, [bool]$noUsat) {
+    $Script:FiltreMarques = @{ Favorit = $favorit; Normal = $normal; NoUsat = $noUsat }
+    # Si no es pot desar, el filtre val igual fins que es tanqui el programa.
+    try { Write-JsonFile (_FiltreMarquesPath) $Script:FiltreMarques } catch { }
+}
+
 # El titol amb que el cataleg coneix l'element: les seccions el porten a
 # .Title i la resta a .Short. Serveix per comprovar que el cami encara apunta al
 # node bo abans d'escriure-hi.
@@ -240,6 +306,38 @@ function Get-OpcioFavorit($node) {
         Valor  = (Test-ElementFavorit $el)
         Canvia = { param([bool]$v) return (Switch-NodeMarca $nodeAquest 'Favorit' $v) }.GetNewClosure()
     }
+}
+
+# LES TRES CASELLES DEL FILTRE, per a qualsevol pantalla on es triin requeriments.
+# $onChange: el que torna a muntar la llista (que ja llegeix Get-FiltreMarques).
+function Add-FiltreMarques($parent, [int]$x, [int]$y, [scriptblock]$onChange) {
+    $f = Get-FiltreMarques
+    $pan = New-Object System.Windows.Forms.FlowLayoutPanel
+    $pan.Location = New-Object System.Drawing.Point($x, $y)
+    $pan.AutoSize = $true; $pan.AutoSizeMode = 'GrowAndShrink'; $pan.WrapContents = $false
+    $lb = New-Object System.Windows.Forms.Label
+    $lb.Text = 'Mostra:'; $lb.AutoSize = $true
+    $lb.Margin = New-Object System.Windows.Forms.Padding(0, 4, 6, 0)
+    [void]$pan.Controls.Add($lb)
+    $cbs = @{}
+    foreach ($d in @(@{ K = 'Favorit'; T = 'Favorits' }, @{ K = 'Normal'; T = 'Normals' }, @{ K = 'NoUsat'; T = 'No habituals' })) {
+        $cb = New-Object System.Windows.Forms.CheckBox
+        $cb.Text = [string]$d.T; $cb.AutoSize = $true
+        $cb.Checked = [bool]$f[[string]$d.K]
+        $cb.Margin = New-Object System.Windows.Forms.Padding(0, 2, 10, 0)
+        if ($d.K -eq 'Favorit') { $cb.ForeColor = _ColorFavorit }
+        # Una mica mes fosc que el gris de l'arbre: aqui s'ha de llegir.
+        if ($d.K -eq 'NoUsat') { $cb.ForeColor = [System.Drawing.Color]::FromArgb(130, 130, 130) }
+        [void]$pan.Controls.Add($cb)
+        $cbs[[string]$d.K] = $cb
+    }
+    $canvia = {
+        Set-FiltreMarques ([bool]$cbs.Favorit.Checked) ([bool]$cbs.Normal.Checked) ([bool]$cbs.NoUsat.Checked)
+        & $onChange
+    }.GetNewClosure()
+    foreach ($cb in @($cbs.Values)) { $cb.add_CheckedChanged($canvia) }
+    [void]$parent.Controls.Add($pan)
+    return $pan
 }
 
 # EL MENU DEL CLIC DRET, per a qualsevol arbre de requeriments. L'element de

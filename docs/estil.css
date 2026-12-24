@@ -103,6 +103,11 @@ textarea { resize: vertical; }
 .fila button { flex: 0 0 auto; width: auto; white-space: nowrap; }
 
 .filtre { margin-bottom: 10px; }
+.filtre-marques { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 6px; }
+.filtre-marques label { display: flex; align-items: center; gap: 6px; min-height: 40px; margin: 0; font-weight: 400; cursor: pointer; }
+.filtre-marques input { width: 22px; height: 22px; margin: 0; accent-color: var(--brand); }
+.filtre-marques .favorit { color: #c00000; }
+.filtre-marques .nousat { color: #808080; }
 
 /* Bloc "Dades del titular" (Pas 2) */
 .subbloc {
