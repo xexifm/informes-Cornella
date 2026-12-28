@@ -472,7 +472,7 @@ AIRE|item
 SECT|PROJECTE (la resta de REQ1)
 AIRE|seccio
 BODY|//Requeriment pendent (1 punts)//
-BODY|//Classificació (2 punts)//
+BODY|//Classificació (3 punts)//
 BODY|//Desistiment comunicació (1 punts)//
 BODY|//Estat de l’establiment (2 punts)//
 BODY|//Incendis (91 punts)//

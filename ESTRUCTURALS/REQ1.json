@@ -129,6 +129,38 @@
                                         "fills":  [
 
                                                   ]
+                                    },
+                                    {
+                                        "tipus":  "item",
+                                        "titol":  "Classificació D112/2010",
+                                        "ajuda":  {
+                                                      "norma":  "Decret 112/2010, del 31 d’agost, pel qual s’aprova el Reglament d’espectacles públics i activitats recreatives, art. 2 i 92 i annex I",
+                                                      "enllac":  "https://portaljuridic.gencat.cat/eli/es-ct/d/2010/08/31/112",
+                                                      "criteri":  "No és una deficiència en si: fixa el tipus d’espectacle o d’activitat i, amb ell, els requisits que es poden exigir. Si a l’establiment se n’hi fan diverses, a la llicència hi ha de constar la principal o la que exigeixi MÉS requisits, i també les altres (art. 92.2). Restauració, joc i apostes, esport i espectacles amb animals (apartat IV) es regeixen per la seva normativa: el Decret només s’hi aplica de manera supletòria (art. 2.2). Requeriment només si l’apartat declarat no es correspon amb l’activitat real.",
+                                                      "vigencia":  "Una sola vegada. La classificació es revisa quan canvia l’activitat, no per calendari.",
+                                                      "aplica":  "Espectacles públics, activitats recreatives i establiments oberts al públic de l’annex I.",
+                                                      "competencia":  "Ajuntament. Els establiments de règim especial (III.2.a.11) necessiten, a més, l’informe vinculant previ de la Generalitat (art. 118.2).",
+                                                      "revisat":  "2026-12"
+                                                  },
+                                        "cos":  [
+                                                    {
+                                                        "runs":  [
+                                                                     {
+                                                                         "t":  "L’activitat està classificada segons l’Annex I, apartat [OPCIO: Apartat D112 | | II.2.a (Espectacles cinematogràfics) | II.2.b (Espectacles teatrals) | II.2.c (Espectacles d’audició) | II.2.d (Espectacles musicals) | II.2.e (Manifestacions festives de caràcter cultural i tradicional) | II.2.f (Espectacles de circ) | II.2.g (Altres espectacles) | III.1 (Activitats recreatives) | III.2.a.1 (Bar musical) | III.2.a.2 (Restaurant musical) | III.2.a.3 (Discoteca) | III.2.a.4 (Sala de ball) | III.2.a.5 (Sala de festes amb espectacle) | III.2.a.6 (Sala de concert) | III.2.a.7 (Discoteques de joventut) | III.2.a.8 (Karaoke) | III.2.a.9 (Sales de festes amb espectacle i concerts d’infància i joventut) | III.2.a.10 (Cafè teatre i cafè concert) | III.2.a.11 (Establiments de règim especial) | III.2.b.1 (Local amb reservats annexos) | III.2.b.2 (Local amb reservats annexos amb actuacions i espectacles eròtics) | IV.a.1 (Restaurant) | IV.a.2 (Bar) | IV.a.3 (Restaurant bar) | IV.a.4 (Saló de banquets) | IV.b (Activitats de joc i apostes) | IV.c (Activitats esportives) | IV.d (Espectacles amb ús d’animals)] del DECRET 112/2010, de 31 d’agost, pel qual s’aprova el Reglament d’espectacles públics i activitats recreatives."
+                                                                     }
+                                                                 ]
+                                                    },
+                                                    {
+                                                        "runs":  [
+                                                                     {
+                                                                         "t":  "[OPCIO: Aforament D112 | | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment de baix aforament (fins a 150 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament mitjà (de 151 a 500 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament alt (de 501 a 1.000 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament molt alt (més de 1.000 persones).]"
+                                                                     }
+                                                                 ]
+                                                    }
+                                                ],
+                                        "fills":  [
+
+                                                  ]
                                     }
                                 ]
                   },
