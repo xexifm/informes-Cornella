@@ -27,6 +27,13 @@ $MotorSenseGui = $true
 try {
     _RecLog '--- Execució automàtica ---'
 
+    # Marcat que vol la base del GIA del dia (Configuració -> Automatismes): si
+    # no hi és, no s'envia res. El programa avisa i ho torna a engegar.
+    if (Test-RecordatorisEsperaBase) {
+        _RecLog "ESPERA: la base del GIA no és la d'avui. No s'envia res fins que ho sigui."
+        exit 0
+    }
+
     # "Actualitzar base" en automàtic va a la MATEIXA hora (ModeAutomatic.ps1).
     # Si ara mateix s'està escrivint, s'espera que acabi (fins a mitja hora):
     # millor la base d'avui que la d'ahir per decidir a qui s'escriu.

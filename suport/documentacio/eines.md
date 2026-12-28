@@ -2898,19 +2898,25 @@ inclosos; i un camp d'informació nou s'havia de crear a la llista del GIA).
   buits, entre ells la ROSTISSERIA 1557 i la PIZZERIA PER EMPORTAR 874): fins
   que no s'hi posi el 0, el programa les tracta com sempre.
 
-## Avís ABANS D'ENVIAR: la base del GIA està al dia? (desembre 2026) — `AvisAbansAuto.ps1`
-L'usuari baixa l'Excel del GIA a mà i de vegades fa dies que no ho ha fet: el
-Seguiment i l'Excel Errors automàtics enviaven errors que ja estaven arreglats.
-Ara, quan toca un automatisme amb avís, **no s'envia res fins que l'usuari
-confirma** que la base està al dia; si respon «Encara no», torna a preguntar al
-cap de N minuts (per defecte 5).
+## La BASE DEL DIA: els automatismes que l'esperen (desembre 2026) — `AvisAbansAuto.ps1`
+L'usuari: «deixa'm marcar els automatismes per si necessiten la base de dades
+actualitzada del dia en què s'executen i que em surti un avís […]. Fins que la
+base no estigui actualitzada que no s'executin.» La primera versió preguntava si
+la base estava al dia i deixava respondre «Sí, envia-ho» amb una de vella: **ja
+no**. L'única porta és la **data de l'Excel d'activitats** (`Test-AutoFaltaBase`).
 
-- **On es decideix**: el `SiToca` de cada automatisme (menys Recordatoris, que
-  és una tasca del Windows) llança per `Invoke-AutoConfirmat '<clau>' { Start-X }`.
-  Sense avís, llança com sempre. Amb avís, apunta el pendent i torna `$false`.
-  Una vegada confirmat, el venciment queda apuntat (`Confirmats`) i el mateix
-  venciment no torna a preguntar. Guard: els sis `SiToca` hi passen.
-- **Una sola pregunta per volta del rellotge**: si en una volta en toquen dos
+- **On es decideix**: el `SiToca` de cada automatisme llança per
+  `Invoke-AutoConfirmat '<clau>' { Start-X }`. Sense marcar, o amb la base d'avui,
+  llança. Si no, apunta el pendent i torna `$false`; quan arriba la base, la volta
+  següent del rellotge el llança sol. Guard: tots els `SiToca` hi passen.
+- **Recordatoris** (una tasca del Windows): si falta la base, `RecordatorisAuto.ps1`
+  no envia res i apunta `espera_base` a `recordatoris-auto.json`; el rellotge
+  (`Invoke-RecordatorisSiEsperen`) avisa i els torna a engegar quan hi és. Abans
+  la casella hi era i no feia res.
+- **«Baixar-la jo»** a l'avís: el ganxo `$Script:AvisAbansBaixar`, que hi posa
+  `GiaBaixada.ps1` (cridar-la d'aquí faria un cicle). Mentre s'esperen els Excels
+  no es torna a avisar (`Test-GiaBaixadaFaEsperar`).
+- **Un sol avís per volta del rellotge**: si en una volta en toquen dos
   (avui, Seguiment i Excel Errors a la mateixa hora), surt **un** diàleg que els
   diu tots dos; si algun dia es programen diferent, cadascun surt el seu dia.
 - **El rellotge NO coneix l'avís**: `Invoke-RellotgeAutomatismes` (`Safata.ps1`)
@@ -2922,17 +2928,16 @@ cap de N minuts (per defecte 5).
   voltes del rellotge no toquen res.
 - **El text** (`_AvisAbansText`, pur): els automatismes pendents, **la data de
   l'última base** (`Find-LatestActivitatsExcel`, amb «avui / ahir / fa N dies»
-  i el nom del fitxer) i la pregunta. L'usuari: «que em digui la data de
+  i el nom del fitxer) i què ha de passar. L'usuari: «que em digui la data de
   l'última base de dades».
-- **Configuració → Automatismes**: columna **Avís** (una casella per fila) i
-  la fila «torna a preguntar al cap de N min» (comuna). Es desa a
+- **Configuració → Automatismes**: columna **Base** (una casella per fila) i
+  la fila «Torna a avisar cada N min» (comuna). Es desa a
   `AvisAbansAuto` (clau → bool) i `AvisAbansMinuts` dels settings. Per defecte,
   amb avís **només** `seguimentgia` i `excelerrors`.
-- Si es tanca el programa sense confirmar, no s'envia: en tornar-lo a obrir, el
-  `SiToca` torna a veure el venciment pendent i torna a preguntar.
-- Proves a `02-eines.ps1` (la porta, «després», el venciment confirmat, el dia
-  següent, sense avís) i guards a `06-guards.ps1` (els ganxos del rellotge, els
-  sis `SiToca`, el desat de Configuració), validats injectant el defecte.
+- Si es tanca el programa, no es perd: en tornar-lo a obrir, el `SiToca` torna a
+  veure el venciment pendent.
+- Proves a `02-eines.ps1` (la porta, l'avís, l'endemà, sense marcar, els
+  recordatoris) i guards a `06-guards.ps1`.
 
 ## Baixar base GIA: la base del GIA sense baixar-la a mà (desembre 2026)
 
@@ -2997,9 +3002,12 @@ l'usuari hi entra. **No es disfressa el navegador** (ni el `User-Agent` ni res):
 és un control de seguretat de la Diputació i l'han d'obrir ells. El que es fa:
 - `_GiaTextBloqueig` ho reconeix a qualsevol pas: tipus **`bloquejat`**, avís a la
   primera i un sol intent a cada venciment (no cada hora).
+- **«Baixar-la jo»**: obre la web al navegador de l'usuari i `Invoke-GiaRecull`
+  (en segon pla, `GiaBaixadaAuto.ps1 -Recull`, 45 minuts) espera els dos Excels
+  d'avui a Baixades i els **copia** a la carpeta local. Després, el mateix que una
+  baixada bona (Drive, mapa públic). L'usuari el va descartar el 23/12 i el va
+  demanar el 28/12, **sense treure l'automàtic**, per si el desbloquegen.
 - **«Què veu el programa»** obre la foto de l'última fallada.
-- **L'usuari no vol cap botó de baixada a mitges** (entrar ell i que el programa
-  reculli els Excels): es va fer i el va descartar.
 
 **On va el fitxer i quin es fa servir.** A `$LocalActivitatsDir`, amb el nom del
 GIA si el programa ja el reconeix i, si no, `Exportacio<Tipus>_AAAAMMDD.xls`
@@ -3037,7 +3045,7 @@ fallada seguida per la resta, un sol cop per error.
 **Els altres automatismes s'esperen.** `$Script:AutoAbansDeLlancar`
 (`AvisAbansAuto.ps1`) és un registre de ganxos: mentre la baixada corre o toca,
 `seguimentgia`, `excelerrors`, `controlsperiodics` i `planol` no es llancen ni
-pregunten. I a `Invoke-AutoConfirmat`, **si la base és d'avui no es pregunta**.
+pregunten. I a `Invoke-AutoConfirmat`, **si la base és d'avui es llança sense avisar**.
 L'avís abans no s'aplica a la mateixa baixada (`$Script:AvisAbansNoAplica`).
 
 **El que NO s'ha pogut provar fora del PC de la feina:** la web real de la

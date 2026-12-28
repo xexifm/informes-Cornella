@@ -876,7 +876,8 @@ Register-ProgramacioAuto 'recordatoris' 'Recordatoris'
 # l'automatic es una TASCA DEL WINDOWS. Per aixo el seu SiToca no envia res
 # -nomes manté la tasca al dia si la programacio ha canviat- i encendre
 # l'interruptor vol dir CREAR la tasca.
-$Script:RecAutoPlantilla = [ordered]@{ generat_el = ''; mode = ''; enviat_el = '' }
+# espera_base: la tasca volia enviar i faltava la base del dia (AvisAbansAuto.ps1).
+$Script:RecAutoPlantilla = [ordered]@{ generat_el = ''; mode = ''; enviat_el = ''; espera_base = '' }
 
 function _RecAutoStatePath {
     $base = [string]$env:LOCALAPPDATA
@@ -934,15 +935,32 @@ function _RecTascaDesaActiu([bool]$on) {
     return $true
 }
 
+# LA TASCA pregunta aqui abans d'enviar: si falta la base del dia ho deixa
+# apuntat ($true: no s'ha d'enviar res); si no, treu l'apunt.
+function Test-RecordatorisEsperaBase {
+    if (Test-AutoFaltaBase 'recordatoris') { [void](_RecAutoDesaEstat @{ espera_base = (Get-Date).ToString('o') }); return $true }
+    if ([string](_RecAutoEstat)['espera_base'] -ne '') { [void](_RecAutoDesaEstat @{ espera_base = '' }) }
+    return $false
+}
+
+function Start-RecordatorisAuto { return (Start-ProcesAutoUnic 'recordatoris' 'RecordatorisAuto.ps1') }
+
+# El rellotge: el que la tasca ha deixat a mitges per falta de la base.
+function Invoke-RecordatorisSiEsperen {
+    if ([string](_RecAutoEstat)['espera_base'] -eq '') { return $false }
+    if (-not (_RecTascaActiva)) { [void](_RecAutoDesaEstat @{ espera_base = '' }); return $false }
+    return (Invoke-AutoConfirmat 'recordatoris' { Start-RecordatorisAuto })
+}
+
 $Script:ModesAuto['recordatoris'] = @{
     Titol     = 'Recordatoris'
     Actiu     = { _RecTascaActiva }
     DesaActiu = { param($on) _RecTascaDesaActiu $on }
     UltimMode = { _RecUltimMode }
-    # NO ENVIA RES: els recordatoris els envia la tasca del Windows, tambe amb
-    # el programa tancat. Aqui nomes es manté la tasca al dia si la programacio
-    # ha canviat a Configuracio.
-    SiToca    = { Update-RecordatorisTascaSiCal }
+    # Els recordatoris els envia la tasca del Windows, tambe amb el programa
+    # tancat. Aqui es manté la tasca al dia si la programacio ha canviat a
+    # Configuracio, i s'acaba el que esperava la base del dia.
+    SiToca    = { Update-RecordatorisTascaSiCal; Invoke-RecordatorisSiEsperen }
     # Sense les claus d'EmailJS no es pot enviar cap correu, i deixar-ho ences
     # seria un automatic que no fa res i no ho diu (mateix criteri que la
     # carpeta de Copiar informes).

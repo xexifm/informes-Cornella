@@ -2017,28 +2017,48 @@ AssertEq "$(Get-AvisAbansAuto 'seguimentgia' $avS0)|$(Get-AvisAbansAuto 'exceler
 $avS1 = [pscustomobject]@{ AvisAbansAuto = [pscustomobject]@{ seguimentgia = $false; planol = $true }; AvisAbansMinuts = 12 }
 AssertEq "$(Get-AvisAbansAuto 'seguimentgia' $avS1)|$(Get-AvisAbansAuto 'planol' $avS1)|$(Get-AvisAbansAuto 'excelerrors' $avS1)" 'False|True|True' 'avis: el de Configuracio mana; el que no hi es, el per defecte'
 AssertEq "$(Get-AvisAbansMinuts $avS0)|$(Get-AvisAbansMinuts $avS1)|$(Get-AvisAbansMinuts ([pscustomobject]@{ AvisAbansMinuts = 9999 }))" '5|12|240' 'avis: 5 minuts per defecte, el de Configuracio, i amb sostre'
-# LA PORTA: amb avis, es queda pendent i no es llanca fins que es diu que si.
-$avAra = [datetime]'2026-12-14T13:05:00'
-$avSet = [pscustomobject]@{ Automatismes = [pscustomobject]@{ excelerrors = [pscustomobject]@{ Cada = 1; Unitat = 'dies'; Dia = 1; Hora = '13:00' } } }
+# LA PORTA: marcat, no es llanca fins que la base es la del dia.
+$avAra = [datetime]'2026-12-14T13:05:00'; $avVella = [datetime]'2026-12-13'
 $avLl = @{ N = 0 }
 $avLlanca = { $avLl.N++; $true }
-$Script:AvisAbans.Confirmats = @{}; Clear-AvisAbansPendents
-AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra)|$($avLl.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" 'False|0|excelerrors' 'amb avis: no es llanca, queda pendent'
-[void](Resolve-AvisAbans 'despres' $avAra 5)
-AssertEq "$($avLl.N)|$($Script:AvisAbans.Propera.ToString('HH:mm'))" '0|13:10' '"encara no": no es llanca i es torna a preguntar al cap dels minuts'
+Clear-AvisAbansPendents; $Script:AvisAbans.Propera = [datetime]::MinValue
+AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avS0 $avAra $avVella)|$($avLl.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" 'False|0|excelerrors' 'base d''ahir: no es llanca, queda pendent'
+$avBaix = $Script:AvisAbansBaixar; $avB = @{ N = 0 }; $Script:AvisAbansBaixar = { $avB.N++ }
+Resolve-AvisAbans 'si' $avAra 5
+AssertEq "$($avLl.N)|$($avB.N)|$($Script:AvisAbans.Propera.ToString('HH:mm'))" '0|0|13:10' 'cap resposta no el llanca amb la base vella; es torna a avisar al cap dels minuts'
+Resolve-AvisAbans 'baixar' $avAra 5
+AssertEq "$($avLl.N)|$($avB.N)" '0|1' '"Baixar-la jo": obre la baixada, i encara no llanca res'
+$Script:AvisAbansBaixar = $avBaix
 $avPropera = $Script:AvisAbans.Propera
 Show-AvisAbansSiCal $avAra.AddMinutes(2)
-AssertEq $Script:AvisAbans.Propera $avPropera '...i abans d''hora no pregunta (ni obre res)'
+AssertEq $Script:AvisAbans.Propera $avPropera '...i abans d''hora no avisa (ni obre res)'
 Clear-AvisAbansPendents
-[void](Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddMinutes(6))
-AssertEq (@(Resolve-AvisAbans 'si' $avAra.AddMinutes(6) 5) -join ',') 'excelerrors' '"si": es llancen els pendents'
-AssertEq "$($avLl.N)|$($Script:AvisAbans.Pendents.Count)" '1|0' '...una vegada, i ja no n''hi ha cap de pendent'
-AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddMinutes(7))|$($avLl.N)" 'True|2' 'el mateix venciment ja confirmat: el SiToca la torna a llancar sense preguntar (Start-ProcesAutoUnic no en fa dues)'
-Clear-AvisAbansPendents
-[void](Invoke-AutoConfirmat 'excelerrors' $avLlanca $avSet $avAra.AddDays(1))
-AssertEq "$($avLl.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" '2|excelerrors' 'l''endema (un venciment nou) torna a preguntar'
-AssertEq "$(Invoke-AutoConfirmat 'copiarinformes' $avLlanca $avSet $avAra)|$($avLl.N)" 'True|3' 'sense avis: es llanca com sempre'
-$Script:AvisAbans.Confirmats = @{}; Clear-AvisAbansPendents; $Script:AvisAbans.Propera = [datetime]::MinValue
+AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avS0 $avAra.AddMinutes(1) $avAra.Date)|$($avLl.N)|$($Script:AvisAbans.Pendents.Count)" 'True|1|0' 'arriba la base d''avui: es llanca sol, sense esperar l''avis seguent'
+AssertEq "$(Invoke-AutoConfirmat 'excelerrors' $avLlanca $avS0 $avAra.AddDays(1) $avAra.Date)|$($avLl.N)" 'False|1' 'l''endema, la d''avui ja no val'
+AssertEq "$(Invoke-AutoConfirmat 'copiarinformes' $avLlanca $avS0 $avAra $avVella)|$($avLl.N)" 'True|2' 'sense marcar: es llanca com sempre'
+Clear-AvisAbansPendents; $Script:AvisAbans.Propera = [datetime]::MinValue
+# ELS RECORDATORIS (la tasca del Windows): no envien i ho deixen apuntat.
+$recO = @{}; foreach ($n in 'Test-AutoFaltaBase', '_RecTascaActiva', 'Start-RecordatorisAuto', '_RecAutoStatePath') { $recO[$n] = (Get-Item "function:$n").ScriptBlock }
+$recP = Join-Path ([System.IO.Path]::GetTempPath()) ('rec-' + [guid]::NewGuid().ToString('N') + '.json')
+$recX = @{ Falta = $true; N = 0; Tasca = $true }
+try {
+    ${function:_RecAutoStatePath} = { $recP }
+    ${function:Test-AutoFaltaBase} = { $recX.Falta }
+    ${function:_RecTascaActiva} = { $recX.Tasca }
+    ${function:Start-RecordatorisAuto} = { $recX.N++; $true }
+    AssertEq "$(Invoke-RecordatorisSiEsperen)|$($recX.N)" 'False|0' 'recordatoris: si la tasca no ha deixat res, el rellotge no els llanca'
+    AssertEq "$(Test-RecordatorisEsperaBase)|$(Invoke-RecordatorisSiEsperen)|$($recX.N)|$(@($Script:AvisAbans.Pendents.Keys) -join ',')" 'True|False|0|recordatoris' 'recordatoris: falta la base, la tasca no envia i el programa avisa'
+    $recX.Falta = $false
+    AssertEq "$(Invoke-RecordatorisSiEsperen)|$($recX.N)" 'True|1' 'recordatoris: amb la base, es llancen'
+    AssertEq "$(Test-RecordatorisEsperaBase)|$(Invoke-RecordatorisSiEsperen)|$($recX.N)" 'False|False|1' '...una vegada'
+    $recX.Falta = $true; [void](Test-RecordatorisEsperaBase); $recX.Falta = $false; $recX.Tasca = $false
+    AssertEq "$(Invoke-RecordatorisSiEsperen)|$($recX.N)|$((_RecAutoEstat)['espera_base'])" 'False|1|' 'recordatoris: si s''han posat en manual, no s''envien'
+} finally {
+    foreach ($n in $recO.Keys) { Set-Item "function:$n" $recO[$n] }
+    Remove-Item -LiteralPath $recP -Force -ErrorAction SilentlyContinue; Clear-AvisAbansPendents
+}
+$recAutoSrc = [System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $TestsDir) 'RecordatorisAuto.ps1'))
+Assert ($recAutoSrc -match '(?s)if \(Test-RecordatorisEsperaBase\) \{.*?exit 0.*?Invoke-RecordatorisTanda') 'RecordatorisAuto: mira la base ABANS d''enviar'
 # EL TEXT: la data de l'ultima base (l'usuari: "que em digui la data").
 $avTxt = _AvisAbansText @('Seguiment', 'Excel Errors') @{ Nom = 'ExportacioActivitats_20261209.xls'; Data = [datetime]'2026-12-09' } $avAra
 Assert ($avTxt.Contains('Seguiment') -and $avTxt.Contains('Excel Errors') -and $avTxt.Contains('09/12/2026 (fa 5 dies)') -and $avTxt.Contains('ExportacioActivitats_20261209.xls')) 'el text: els dos automatismes, i la data de l''ultima base i fa quants dies'

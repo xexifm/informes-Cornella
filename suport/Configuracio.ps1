@@ -232,9 +232,9 @@ function Invoke-ConfiguracioScreen {
     $dies = @('dilluns', 'dimarts', 'dimecres', 'dijous', 'divendres', 'dissabte', 'diumenge')
     # Les capcaleres de les columnes: "Cada [N] [hores|dies|setmanes]", el dia
     # (nomes per setmanes) i l'hora (per hores, des de quan es compten).
-    # AVIS (desembre 2026, AvisAbansAuto.ps1): abans de fer-ho, preguntar si la
-    # base del GIA esta al dia. Per fer-hi lloc, el dia i l'hora s'estrenyen.
-    foreach ($cap in @(@('Cada', 176, 132), @('Dia', 312, 88), @('Hora', 404, 70), @(('Av' + [char]0x00ED + 's'), 476, 36))) {
+    # BASE (desembre 2026, AvisAbansAuto.ps1): no es fa fins que la base del GIA
+    # es la del dia. Per fer-hi lloc, el dia i l'hora s'estrenyen.
+    foreach ($cap in @(@('Cada', 176, 132), @('Dia', 312, 88), @('Hora', 404, 70), @('Base', 476, 36))) {
         $lc = New-Object System.Windows.Forms.Label
         $lc.Text = [string]$cap[0]
         $lc.Location = New-Object System.Drawing.Point([int]$cap[1], 20); $lc.Size = New-Object System.Drawing.Size([int]$cap[2], 16)
@@ -262,7 +262,7 @@ function Invoke-ConfiguracioScreen {
             $chkAv.Location = New-Object System.Drawing.Point(484, ($ya + 2))
             $chkAv.Size = New-Object System.Drawing.Size(20, 20)
             $chkAv.Checked = [bool](Get-AvisAbansAuto $k $current)
-            $ttAv.SetToolTip($chkAv, ("Abans de fer-ho, pregunta si la base de dades del GIA est" + [char]0x00E0 + " actualitzada (i diu la data de l'" + [char]0x00FA + "ltima). No es fa fins que ho confirmes."))
+            $ttAv.SetToolTip($chkAv, ("Necessita la base de dades del GIA del mateix dia: si no hi " + [char]0x00E9 + "s, t'avisa i no es fa fins que hi sigui."))
             $c.Avis = $chkAv
             [void]$grpAuto.Controls.Add($chkAv)
         }
@@ -304,9 +304,9 @@ function Invoke-ConfiguracioScreen {
         $autoCtl[$k] = $c
         $ya += 30
     }
-    # Els minuts fins a tornar a preguntar: un sol valor per a tots (l'usuari).
+    # Els minuts fins a tornar a avisar: un sol valor per a tots (l'usuari).
     $lblMin = New-Object System.Windows.Forms.Label
-    $lblMin.Text = ("Amb av" + [char]0x00ED + "s, si respons que encara no, torna a preguntar al cap de")
+    $lblMin.Text = ("Base: no es fa fins que la del GIA sigui d'avui. Torna a avisar cada")
     $lblMin.Location = New-Object System.Drawing.Point(12, ($ya + 6)); $lblMin.Size = New-Object System.Drawing.Size(392, 20)
     $nudMin = New-Object System.Windows.Forms.NumericUpDown
     $nudMin.Minimum = 1; $nudMin.Maximum = $Script:AvisAbansMinutsMax; $nudMin.TextAlign = 'Right'

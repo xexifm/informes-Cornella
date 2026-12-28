@@ -1,8 +1,8 @@
 ﻿#requires -Version 5.1
 <#
 .SYNOPSIS
-  L'AVIS ABANS D'UN AUTOMATISME: el programa pregunta si la base de dades del
-  GIA esta actualitzada i no ho fa fins que es confirma.
+  LA BASE DEL DIA: un automatisme marcat no es fa fins que la base de dades del
+  GIA es la d'avui, i mentrestant el programa ho avisa.
 
 .DESCRIPTION
   L'usuari (desembre 2026): "jo he d'anar actualitzant la base de dades del GIA
@@ -13,21 +13,25 @@
   pregunti un altre cop al cap de 5 minuts... Fins que no confirmi que no
   s'envii." I: "que em digui la data de l'ultima base de dades".
 
-  COM: el SiToca de cada automatisme, quan toca, en lloc de llancar la passada
-  crida Invoke-AutoConfirmat. Si l'automatisme no demana avis (Configuracio ->
-  Automatismes, columna Avis), es llanca com sempre. Si en demana, es queda
-  PENDENT. Despres de recorrer-los tots, el rellotge (Invoke-RellotgeAutomatismes,
-  Safata.ps1) fa UNA sola pregunta amb tots els pendents: si dos van
-  programats igual, surten junts; si no, cadascun quan li toca.
-    Si   -> es llancen, i es recorda que aquest VENCIMENT ja esta confirmat
-            (mentre la passada corre, el SiToca la segueix veient pendent: el
-            seu estat no s'apunta fins que acaba).
-    No   -> es torna a preguntar al cap de N minuts (Configuracio, un sol valor
-            per a tots). Tancar la finestra es el mateix.
-  No es desa res al disc: si el programa es tanca sense confirmar, en tornar-lo
-  a obrir es torna a preguntar (no s'ha enviat res).
+  I despres (28/12/2026): "deixa'm marcar els automatismes per si necessiten la
+  base de dades actualitzada del dia en que s'executen i que em surti un avis...
+  Fins que la base no estigui actualitzada que no s'executin." Abans l'avis
+  tenia un "Si, envia-ho" que ho feia amb la base vella: JA NO HI ES. L'unica
+  porta es la data de l'Excel (o desmarcar-ho a Configuracio, o fer-ho a ma).
 
-  ELS RECORDATORIS no hi son: els envia una tasca del Windows, no el rellotge.
+  COM: el SiToca de cada automatisme, quan toca, en lloc de llancar la passada
+  crida Invoke-AutoConfirmat. Si no demana la base del dia (Configuracio ->
+  Automatismes, columna Base), o la base ja es d'avui, es llanca. Si no, es
+  queda PENDENT, i despres de recorrer-los tots el rellotge
+  (Invoke-RellotgeAutomatismes, Safata.ps1) fa UN sol avis amb tots els
+  pendents, i el repeteix cada N minuts (Configuracio, un sol valor per a tots).
+  Quan arriba la base, a la volta seguent es llancen sols, sense cap clic.
+  No es desa res al disc: si el programa es tanca, en tornar-lo a obrir el
+  SiToca els torna a veure pendents.
+
+  ELS RECORDATORIS els envia una tasca del Windows: si falta la base, la tasca
+  no envia res, ho deixa apuntat i el rellotge del programa ho acaba
+  (Recordatoris.ps1, espera_base).
   NOMES DEFINEIX FUNCIONS (i l'estat, buit).
 #>
 
@@ -47,9 +51,13 @@ $Script:AvisAbansMinutsMax = 240
 # crida directa: la porta no ha de saber res de qui la fa esperar.
 $Script:AutoAbansDeLlancar = New-Object System.Collections.ArrayList
 
-# Pendents: clau -> @{ Llanca; Venc }. Confirmats: clau -> el venciment
-# confirmat. Propera: abans d'aquesta hora no es torna a preguntar.
-$Script:AvisAbans = @{ Pendents = [ordered]@{}; Confirmats = @{}; Propera = [datetime]::MinValue; Obert = $false }
+# El boto "Baixar-la jo" de l'avis: { } que ho engega (hi posa GiaBaixada.ps1,
+# que ja depen d'aquest fitxer). $null: el boto no surt.
+$Script:AvisAbansBaixar = $null
+
+# Pendents: les claus que esperen la base. Propera: abans d'aquesta hora no es
+# torna a avisar.
+$Script:AvisAbans = @{ Pendents = [ordered]@{}; Propera = [datetime]::MinValue; Obert = $false }
 
 # Aquest automatisme demana avis? PURA (amb $settings donat).
 function Get-AvisAbansAuto([string]$clau, $settings = $null) {
@@ -75,24 +83,24 @@ function Get-AvisAbansMinuts($settings = $null) {
     return [math]::Min($n, $Script:AvisAbansMinutsMax)
 }
 
-# LA PORTA. La criden els SiToca quan toca. $llanca: el que es faria sense avis
-# (Start-...). Torna el que torni $llanca, o $false si es queda pendent.
-#
-# SI LA BASE ES D'AVUI (desembre 2026) no es pregunta: la pregunta es justament
-# si esta al dia, i ho esta (l'ha baixada el programa sol, o l'usuari). $baseData:
-# la data de l'Excel d'activitats (per a les proves; si no, es busca).
+# Li falta la base del dia? $true si l'automatisme esta marcat i l'Excel
+# d'activitats no es d'avui (o no n'hi ha). $baseData: per a les proves.
+function Test-AutoFaltaBase([string]$clau, $settings = $null, $ara = $null, $baseData = $null) {
+    if (-not (Get-AvisAbansAuto $clau $settings)) { return $false }
+    if ($null -eq $ara) { $ara = Get-Date }
+    if ($null -eq $baseData) { try { $l = Find-LatestActivitatsExcel; if ($null -ne $l) { $baseData = $l.Date } } catch { } }
+    return ($null -eq $baseData -or ([datetime]$baseData).Date -lt ([datetime]$ara).Date)
+}
+
+# LA PORTA. La criden els SiToca quan toca. $llanca: el que es faria sense la
+# condicio (Start-...). Torna el que torni $llanca, o $false si es queda pendent.
 function Invoke-AutoConfirmat([string]$clau, [scriptblock]$llanca, $settings = $null, $ara = $null, $baseData = $null) {
     if ($null -eq $ara) { $ara = Get-Date }
     foreach ($g in @($Script:AutoAbansDeLlancar)) {
         try { if ([bool](& $g $clau $ara)) { return $false } } catch { }
     }
-    if (-not (Get-AvisAbansAuto $clau $settings)) { return (& $llanca) }
-    if ($null -eq $baseData) { try { $l = Find-LatestActivitatsExcel; if ($null -ne $l) { $baseData = $l.Date } } catch { } }
-    if ($null -ne $baseData -and ([datetime]$baseData).Date -eq ([datetime]$ara).Date) { return (& $llanca) }
-    $venc = Get-ProgramacioVenciment $clau $ara $settings
-    $conf = $Script:AvisAbans.Confirmats[$clau]
-    if ($null -ne $conf -and [datetime]$conf -eq $venc) { return (& $llanca) }
-    $Script:AvisAbans.Pendents[$clau] = @{ Llanca = $llanca; Venc = $venc }
+    if (-not (Test-AutoFaltaBase $clau $settings $ara $baseData)) { return (& $llanca) }
+    $Script:AvisAbans.Pendents[$clau] = $true
     return $false
 }
 
@@ -108,26 +116,17 @@ function Start-AvisAbansVolta {
     return $true
 }
 
-# LA RESPOSTA. 'si': es confirmen i es llancen tots els pendents. Qualsevol
-# altra cosa: es torna a preguntar al cap de $minuts.
+# LA RESPOSTA: 'baixar' obre la web i engega el recull; en tots els casos es
+# torna a avisar al cap de $minuts si encara falta la base.
 function Resolve-AvisAbans([string]$resposta, [datetime]$ara, [int]$minuts) {
-    if ($resposta -ne 'si') { $Script:AvisAbans.Propera = $ara.AddMinutes($minuts); return @() }
-    $fets = New-Object System.Collections.ArrayList
-    foreach ($k in @($Script:AvisAbans.Pendents.Keys)) {
-        $p = $Script:AvisAbans.Pendents[$k]
-        $Script:AvisAbans.Confirmats[$k] = $p.Venc
-        try { [void](& $p.Llanca) } catch { }
-        [void]$fets.Add($k)
-    }
-    $Script:AvisAbans.Pendents = [ordered]@{}
-    $Script:AvisAbans.Propera = [datetime]::MinValue
-    return $fets.ToArray()
+    $Script:AvisAbans.Propera = $ara.AddMinutes($minuts)
+    if ($resposta -eq 'baixar' -and $null -ne $Script:AvisAbansBaixar) { try { [void](& $Script:AvisAbansBaixar) } catch { } }
 }
 
-# EL TEXT DE LA PREGUNTA. $base: @{ Nom; Data } de l'ultim Excel d'activitats
+# EL TEXT DE L'AVIS. $base: @{ Nom; Data } de l'ultim Excel d'activitats
 # (o $null si no n'hi ha cap). PURA.
 function _AvisAbansText($titols, $base, [datetime]$ara) {
-    $t = "Toca fer sol i enviar per correu:`n"
+    $t = "Toca fer sol:`n"
     foreach ($x in @($titols)) { $t += ('    ' + [char]0x2022 + ' ' + [string]$x + "`n") }
     $t += "`n"
     if ($null -eq $base -or $null -eq $base.Data) {
@@ -139,11 +138,11 @@ function _AvisAbansText($titols, $base, [datetime]$ara) {
         $t += ("Data de l'" + [char]0x00FA + 'ltima base de dades: ' + $d.ToString('dd/MM/yyyy') + ' (' + $fa + ")`n")
         $t += ('    ' + [string]$base.Nom + "`n")
     }
-    $t += "`nLa base de dades del GIA est" + [char]0x00E0 + ' actualitzada?'
+    $t += "`nNo es far" + [char]0x00E0 + " fins que la base sigui la d'avui. Quan ho sigui, es far" + [char]0x00E0 + ' sol.'
     return $t
 }
 
-# La pregunta, si n'hi ha cap de pendent i ja toca. La crida el rellotge.
+# L'avis, si n'hi ha cap de pendent i ja toca. La crida el rellotge.
 function Show-AvisAbansSiCal($ara = $null) {
     if ($null -eq $ara) { $ara = Get-Date }
     if ($Script:AvisAbans.Obert -or $Script:AvisAbans.Pendents.Count -eq 0 -or $ara -lt $Script:AvisAbans.Propera) { return }
@@ -158,7 +157,7 @@ function Show-AvisAbansSiCal($ara = $null) {
             $l = Find-LatestActivitatsExcel
             if ($null -ne $l) { $base = @{ Nom = [string]$l.File.Name; Data = $l.Date } }
         } catch { $base = $null }
-        $resp = Show-AvisAbansDialeg (_AvisAbansText $titols $base $ara) $minuts
+        $resp = Show-AvisAbansDialeg (_AvisAbansText $titols $base $ara) $minuts ($null -ne $Script:AvisAbansBaixar)
         [void](Resolve-AvisAbans $resp (Get-Date) $minuts)
     } finally { $Script:AvisAbans.Obert = $false }
 }
@@ -168,10 +167,10 @@ function Show-AvisAbansSiCal($ara = $null) {
 [void]$Script:RellotgeGanxos.Despres.Add({ Show-AvisAbansSiCal })
 
 # La finestra: per damunt de tot (pot sortir amb el programa a la safata).
-# Torna 'si' o 'despres'.
-function Show-AvisAbansDialeg([string]$text, [int]$minuts) {
+# Torna 'baixar' o 'despres'.
+function Show-AvisAbansDialeg([string]$text, [int]$minuts, [bool]$ambBaixar = $true) {
     $form = _NewForm
-    $form.Text = "Abans d'enviar"
+    $form.Text = "Falta la base d'avui"
     $form.FormBorderStyle = 'FixedDialog'
     $form.MaximizeBox = $false
     $form.TopMost = $true
@@ -184,11 +183,12 @@ function Show-AvisAbansDialeg([string]$text, [int]$minuts) {
     $yBotons = [math]::Max(200, 72 + $lbl.PreferredHeight + 18)
     $form.ClientSize = New-Object System.Drawing.Size(540, ($yBotons + 32 + 16))
     $res = @{ Resp = 'despres' }
-    $peu = _AddPeuBotons $form @(@{ Nom = 'Despres'; Text = ("Encara no: pregunta-m'ho d'aqu" + [char]0x00ED + ' a ' + $minuts + ' min') }) @(
-        @{ Nom = 'Ok'; Text = ("S" + [char]0x00ED + ", envia-ho"); Estil = 'primari' }) $yBotons
-    $peu.Ok.add_Click({ $res.Resp = 'si'; $form.Close() }.GetNewClosure())
+    $peu = _AddPeuBotons $form @(@{ Nom = 'Despres'; Text = ("Recorda-m'ho d'aqu" + [char]0x00ED + ' a ' + $minuts + ' min') }) @(
+        @{ Nom = 'Baixar'; Text = 'Baixar-la jo'; Estil = 'primari' }) $yBotons
+    $peu.Baixar.Visible = $ambBaixar
+    $peu.Baixar.add_Click({ $res.Resp = 'baixar'; $form.Close() }.GetNewClosure())
     $peu.Despres.add_Click({ $form.Close() }.GetNewClosure())
-    [void](_AddBrandHeader $form "Abans d'enviar" 'Comprova la base de dades del GIA' 56)
+    [void](_AddBrandHeader $form "Falta la base d'avui" 'Hi ha automatismes que esperen la base de dades del GIA' 56)
     $form.add_Shown({ $form.Activate() }.GetNewClosure())
     [void]$form.ShowDialog()
     $form.Dispose()

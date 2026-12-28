@@ -1216,15 +1216,17 @@ que feies tu: entra a la Diputació amb el teu usuari, obre el GIA i, a
   hora**, i a la tercera vegada seguida que falla t'avisa.
 - **Si el tallafoc de la Diputació bloqueja el programa** (desembre de 2026: no
   deixa entrar navegadors automàtics), t'avisa i només ho torna a provar un cop
-  al dia. Mentrestant, si la necessites, baixa els dos Excels amb el teu navegador
-  i deixa'ls a la carpeta de la base (botó **Obrir la carpeta**). **Què veu el
-  programa** t'ensenya la foto de la pàgina que ha fallat.
+  al dia. Mentrestant, a la finestra de la rajola clica **Baixar-la jo**: s'obre la
+  web al teu navegador, hi entres i baixes els dos Excels com sempre, i el
+  programa els recull de **Baixades** i fa la resta. Tens 45 minuts, i pots tancar
+  la finestra. **Què veu el programa** t'ensenya la foto de la pàgina que ha
+  fallat.
 - **Si l'usuari o la contrasenya no van**, **no** ho torna a provar sola (si ho
   provés cada hora, el compte es podria bloquejar): t'avisa i espera que els
   tornis a desar.
 - **Seguiment, Excel Errors, Controls periòdics i Plànol** s'esperen que acabi
-  la baixada si toquen a la mateixa hora. I l'**avís abans d'enviar** ja no
-  pregunta res quan la base és d'avui.
+  la baixada si toquen a la mateixa hora. I els que hagis marcat que volen la
+  **base del dia** es fan sols quan arriba.
 - Registre: `%LOCALAPPDATA%\InformesCornella\gia-baixada-log.txt` (mai hi surt
   la contrasenya).
 
@@ -1248,14 +1250,13 @@ activitats). A cada fila pots:
 - triar **cada dia** o **cada setmana**, i en aquest cas **quin dia**;
 - triar **l'hora**.
 
-**L'avís abans d'enviar.** La columna **Avís** fa que, quan toqui, el programa
-et pregunti abans de fer-ho si la base de dades del GIA està al dia, i et diu
-la data de l'última que tens baixada. Amb **Sí, envia-ho** s'envia; amb
-**Encara no** et torna a preguntar al cap dels minuts que diu la fila de sota
-(per defecte 5), i **fins que no confirmis no s'envia res**. Ve marcada per al
-**Seguiment** i l'**Excel Errors**; si en toquen dos a la mateixa hora, surt
-una sola pregunta per a tots dos. **Si la base és d'avui** (l'ha baixada el
-programa sol o tu), no pregunta: ja està al dia.
+**Els que necessiten la base del dia.** Marca la columna **Base** als que
+necessitin la base de dades del GIA del mateix dia. Quan els toqui, si la base
+no és d'avui, **no es fan**: et surt un avís amb la data de l'última i el botó
+**Baixar-la jo**. Quan la base ja és la d'avui, es fan sols. Mentre no hi sigui,
+l'avís torna a sortir cada tants minuts (la fila de sota; per defecte, 5). Ve
+marcada per al **Seguiment**, l'**Excel Errors** i el **Correu Salut**. Els
+**Recordatoris**, si els marques, esperen que tinguis el programa obert.
 
 En desar, el canvi val **de seguida**, sense reiniciar el programa. *Restaura*
 torna a posar les hores de fàbrica. Els **Recordatoris** són una tasca del
