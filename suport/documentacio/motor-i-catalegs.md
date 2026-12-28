@@ -35,6 +35,9 @@ I), i el catàleg només hi porta la referència `@L20`.
 - Una llista que no hi és **llança**: si no, `@L20` sortiria escrit a l'informe.
 - **El primer valor és buit a posta**: un epígraf triat per defecte seria una
   classificació equivocada que no es veu.
+- **No s'omple amb l'epígraf de l'Excel del GIA, i és a posta** (l'usuari,
+  desembre 2026): el requeriment es fa justament quan l'activitat està mal
+  classificada, o sigui que proposaria l'epígraf equivocat.
 - Text literal de la llei; el que s'ha retallat porta «…». Els «[No vigent]» no
   hi són. **Si la llei canvia, es toca aquest fitxer** i es torna a exportar el
   catàleg del mòbil (hi ha prova que no hi quedi cap `@`).
