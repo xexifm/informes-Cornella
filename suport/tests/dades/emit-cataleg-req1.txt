@@ -9,7 +9,7 @@ BODY|S'han observat les següents deficiències que cal esmenar per poder exerci
 AIRE|introparagraf
 SECT|Classificació
 AIRE|seccio
-ITEM|1.|L’activitat està classificada segons l’Annex , epígraf  de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
+ITEM|1.|L’activitat està classificada segons l’epígraf  de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
 AIRE|item
 ITEM|2.|L’activitat està classificada segons l’epígraf  de la LLEI 18/2020, del 28 de desembre, de facilitació de l'activitat econòmica.
 AIRE|item

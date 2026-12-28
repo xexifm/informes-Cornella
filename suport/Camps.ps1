@@ -267,6 +267,10 @@ function _RenderRichInto($flow, [string]$text, $fields, $preload, $registry) {
             # Amplada segons l'opcio mes llarga (limitada), per llegir-la be.
             $maxLen = 0; foreach ($o in $cb.Items) { if (([string]$o).Length -gt $maxLen) { $maxLen = ([string]$o).Length } }
             $cb.Width = [Math]::Min(520, [Math]::Max(90, ($maxLen * 7) + 30))
+            # Les llistes d'epigrafs (epigrafs.json) son llargues: oberta, la
+            # llista es mes ampla que la casella i ensenya 20 files, no 8.
+            $cb.DropDownWidth = [Math]::Min(1000, [Math]::Max($cb.Width, ($maxLen * 6) + 30))
+            $cb.MaxDropDownItems = 20
             $idx = -1
             for ($k = 0; $k -lt $opcions.Count; $k++) {
                 if ([string]$opcions[$k] -eq [string]$fields[$name].Value) { $idx = $k; break }

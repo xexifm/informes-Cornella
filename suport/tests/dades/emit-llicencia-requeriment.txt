@@ -7,7 +7,7 @@ BODY|COPIAR REQUERIMENT
 AIRE|item
 SECT|Classificació
 AIRE|seccio
-ITEM|B.|L’activitat està classificada segons l’Annex , epígraf  de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
+ITEM|B.|L’activitat està classificada segons l’epígraf  de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
 AIRE|item
 SECT|Desistiment comunicació
 AIRE|seccio

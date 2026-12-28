@@ -241,6 +241,53 @@ function Read-CatalegJson($json) {
     }
 }
 
+# LES LLISTES D'OPCIONS: [OPCIO: nom | | @L20] agafa les opcions de la llista
+# "L20" de suport\epigrafs.json (els epigrafs de la L20/2009, la L18/2020 i el
+# Decret 112/2010).
+#
+# PER QUE A PART. La L20/2009 en te mes de 200: dins del text del requeriment,
+# l'editor de catalegs i la vista en Word ensenyaven pagines senceres d'opcions.
+# S'expandeixen NOMES a Get-ParsedCataleg (els informes, el Pas 3 i el que
+# s'exporta al mobil, que per aixo no n'ha de saber res); l'editor i la vista
+# llegeixen el JSON tal com es (Read-CatalegJson) i veuen "@L20".
+function Read-LlistesOpcions([string]$path) {
+    $o = Read-JsonFile $path
+    $h = @{}
+    if ($null -ne $o -and $null -ne $o.llistes) {
+        foreach ($p in $o.llistes.PSObject.Properties) { $h[$p.Name] = @($p.Value.opcions | ForEach-Object { [string]$_ }) }
+    }
+    return $h
+}
+
+# Una llista que no hi es LLANCA: si no, "@L20" sortiria com una opcio mes i
+# acabaria escrit a l'informe. PURA.
+function _ExpandLlistesText([string]$text, $llistes) {
+    if ($text.IndexOf('@') -lt 0) { return $text }
+    return [regex]::Replace($text, '\[OPCIO:[^\]]*\]', {
+        param($m)
+        [regex]::Replace($m.Value, '(?<=\|\s*)@(\w+)(?=\s*[|\]])', {
+            param($r)
+            $nom = $r.Groups[1].Value
+            if (-not $llistes.ContainsKey($nom)) { throw "La llista d'opcions '@$nom' no es a suport\epigrafs.json." }
+            return ($llistes[$nom] -join ' | ')
+        })
+    })
+}
+
+# Expandeix les llistes a tots els punts d'un cataleg ja llegit (el canvia).
+function Expand-LlistesOpcions($parsed, $llistes) {
+    foreach ($sec in @($parsed.Sections)) {
+        foreach ($it in @($sec.Items)) {
+            foreach ($el in (@($it) + @($it.Children))) {
+                for ($i = 0; $i -lt $el.BodyLines.Count; $i++) {
+                    $el.BodyLines[$i] = _ExpandLlistesText ([string]$el.BodyLines[$i]) $llistes
+                }
+            }
+        }
+    }
+    return $parsed
+}
+
 # ----------------------------------------------------------------------------
 # CONCLUSIONS -> model del motor (HeaderText; Selectable; Always)
 # ----------------------------------------------------------------------------

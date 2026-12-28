@@ -15,7 +15,7 @@ AJUDA|Revisat: 2026-09
 AIRE|item
 SECT|Classificació
 AIRE|seccio
-ITEM|2.|L’activitat està classificada segons l’Annex [OPCIO: Annex | II | III], epígraf [CAMP: Epígraf L20] de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
+ITEM|2.|L’activitat està classificada segons l’epígraf [OPCIO: Classificació L20 | | @L20] de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats.
 BODY|[OPCIO: Afegitó? | | Article 7.2 de la LLEI 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats:
 BODY|2. Si una mateixa persona o una mateixa empresa sol·licita exercir diverses activitats en un mateix centre o en un mateix establiment subjectes a diferents règims d'intervenció establerts en aquesta llei, la sol·licitud s'ha de tramitar i resoldre en una sola autorització o llicència ambientals, i s'ha d'aplicar el règim que correspon a les activitats amb grau d'incidència ambiental més elevat.]
 AJUDA|Norma: Llei 20/2009, del 4 de desembre, de prevenció i control ambiental de les activitats, art. 7 i annexos I, II i III
@@ -26,7 +26,7 @@ AJUDA|A qui s'aplica: Totes les activitats incloses als annexos de la Llei 20/20
 AJUDA|Competencia: Ajuntament per als annexos II i III; OGAU per a l’annex I.
 AJUDA|Revisat: 2026-09
 AIRE|item
-ITEM|3.|L’activitat està classificada segons l’epígraf [CAMP: epígraf L18] de la LLEI 18/2020, del 28 de desembre, de facilitació de l'activitat econòmica.
+ITEM|3.|L’activitat està classificada segons l’epígraf [OPCIO: Classificació L18 | | @L18] de la LLEI 18/2020, del 28 de desembre, de facilitació de l'activitat econòmica.
 AJUDA|Norma: Llei 18/2020, del 28 de desembre, de facilitació de l’activitat econòmica, art. 5 i annex
 URL|https://portaljuridic.gencat.cat/eli/es-ct/l/2020/12/28/18
 AJUDA|Criteri: Per a les activitats de l’annex el règim és de COMUNICACIÓ amb certificat tècnic: la declaració responsable va quedar eliminada. Es requereix quan l’epígraf declarat no és el que correspon a l’activitat real, perquè en depèn la documentació exigible. Una simple imprecisió de redacció no és requeriment.
@@ -35,7 +35,7 @@ AJUDA|A qui s'aplica: Activitats de l’annex de la Llei 18/2020, noves i modifi
 AJUDA|Competencia: Ajuntament.
 AJUDA|Revisat: 2026-09
 AIRE|item
-ITEM|4.|L’activitat està classificada segons l’Annex I, apartat [OPCIO: Apartat D112 | | II.2.a (Espectacles cinematogràfics) | II.2.b (Espectacles teatrals) | II.2.c (Espectacles d’audició) | II.2.d (Espectacles musicals) | II.2.e (Manifestacions festives de caràcter cultural i tradicional) | II.2.f (Espectacles de circ) | II.2.g (Altres espectacles) | III.1 (Activitats recreatives) | III.2.a.1 (Bar musical) | III.2.a.2 (Restaurant musical) | III.2.a.3 (Discoteca) | III.2.a.4 (Sala de ball) | III.2.a.5 (Sala de festes amb espectacle) | III.2.a.6 (Sala de concert) | III.2.a.7 (Discoteques de joventut) | III.2.a.8 (Karaoke) | III.2.a.9 (Sales de festes amb espectacle i concerts d’infància i joventut) | III.2.a.10 (Cafè teatre i cafè concert) | III.2.a.11 (Establiments de règim especial) | III.2.b.1 (Local amb reservats annexos) | III.2.b.2 (Local amb reservats annexos amb actuacions i espectacles eròtics) | IV.a.1 (Restaurant) | IV.a.2 (Bar) | IV.a.3 (Restaurant bar) | IV.a.4 (Saló de banquets) | IV.b (Activitats de joc i apostes) | IV.c (Activitats esportives) | IV.d (Espectacles amb ús d’animals)] del DECRET 112/2010, de 31 d’agost, pel qual s’aprova el Reglament d’espectacles públics i activitats recreatives.
+ITEM|4.|L’activitat està classificada segons l’Annex I, apartat [OPCIO: Apartat D112 | | @D112] del DECRET 112/2010, de 31 d’agost, pel qual s’aprova el Reglament d’espectacles públics i activitats recreatives.
 BODY|[OPCIO: Aforament D112 | | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment de baix aforament (fins a 150 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament mitjà (de 151 a 500 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament alt (de 501 a 1.000 persones). | Segons l’apartat VII de l’Annex I del DECRET 112/2010, es classifica com a establiment d’aforament molt alt (més de 1.000 persones).]
 AJUDA|Norma: Decret 112/2010, del 31 d’agost, pel qual s’aprova el Reglament d’espectacles públics i activitats recreatives, art. 2 i 92 i annex I
 URL|https://portaljuridic.gencat.cat/eli/es-ct/d/2010/08/31/112

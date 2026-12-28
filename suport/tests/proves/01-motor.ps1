@@ -293,6 +293,38 @@ $emP2 = @($global:emitCalls)
 Assert (-not (@($emP2) | Where-Object { $_ -match '\[OPCIO:|\[CAMP:' })) 'Generacio: cap marcador literal amb l''afegito'
 AssertEq (@($emP2 | Where-Object { $_ -like 'BODY|*' }).Count) 2 'Generacio: l''afegito son DOS paragrafs de cos'
 
+Write-Host "`n--- Llistes d'opcions: [OPCIO: nom | | @L20] (epigrafs.json) ---"
+$loFalsa = @{ X = @('1.1 (a)', '1.2 (b)') }
+AssertEq (_ExpandLlistesText 'Segons [OPCIO: Ep | | @X] de la llei' $loFalsa) 'Segons [OPCIO: Ep | | 1.1 (a) | 1.2 (b)] de la llei' '_ExpandLlistesText: les opcions de la llista, amb la buida al davant'
+AssertEq (_ExpandLlistesText 'a@X.cat i [OPCIO: c | a@X | b]' $loFalsa) 'a@X.cat i [OPCIO: c | a@X | b]' '_ExpandLlistesText: una arrova qualsevol no es una llista'
+$loErr = ''
+try { [void](_ExpandLlistesText '[OPCIO: Ep | @NOHIES]' $loFalsa) } catch { $loErr = [string]$_.Exception.Message }
+Assert ($loErr -match '@NOHIES') '_ExpandLlistesText: una llista que no hi es ho diu, no surt a l''informe'
+
+$loLlistes = Read-LlistesOpcions (Join-Path $ScriptRoot 'epigrafs.json')
+foreach ($loNom in 'L20', 'L18', 'D112') {
+    $loOps = @($loLlistes[$loNom])
+    Assert ($loOps.Count -gt 20) "epigrafs.json: la llista $loNom hi es ($($loOps.Count))"
+    AssertEq (@($loOps | Select-Object -Unique).Count) $loOps.Count "epigrafs.json: $loNom, cap opcio repetida"
+    # Un '|' o un ']' partiria el marcador; '**' i '//' son format.
+    AssertEq (@($loOps | Where-Object { $_ -match '[|\[\]]|\*\*|//' -or [string]::IsNullOrWhiteSpace($_) }).Count) 0 "epigrafs.json: $loNom, cap caracter que trenqui el marcador"
+}
+# De punta a punta: el REQ1 de debo, triant un epigraf.
+$loPath = Join-Path $EstructuralsDir 'REQ1.json'
+$loSec = @((Get-ParsedCataleg -path $loPath).Sections | Where-Object { $_.Title -like 'Classificaci*' })[0]
+foreach ($loCas in @(@('L20/2009', 'L20', '12.25 de l'), @('L18/2020', 'L18', '561 ('), @('D112/2010', 'D112', 'III.2.a.3 ('))) {
+    $loIt = @($loSec.Items | Where-Object { ([string]$_.Short).EndsWith($loCas[0]) })[0]
+    $loF = Get-FieldsFromSelection @([pscustomobject]@{ Items = @($loIt) })
+    $loCamp = @($loF.Values | Where-Object { @($_.Options).Count -gt 20 })[0]
+    AssertEq @($loCamp.Options).Count (@($loLlistes[$loCas[1]]).Count + 1) "REQ1, $($loCas[0]): tota la llista i l'opcio buida"
+    AssertEq ([string]$loCamp.Value) '' "REQ1, $($loCas[0]): cap epigraf triat d'entrada"
+    $loCamp.Value = [string]@($loCamp.Options | Where-Object { $_.StartsWith($loCas[2]) })[0]
+    $loTxt = @(Apply-FieldsToLines $loIt.BodyLines $loF) -join ' '
+    Assert ($loTxt.Contains($loCas[2]) -and $loTxt -notmatch '\[OPCIO|@') "REQ1, $($loCas[0]): l'epigraf triat surt a l'informe"
+}
+Assert ([string]((Read-CatalegJson $loPath).Sections | Where-Object { $_.Title -like 'Classificaci*' }).Items[0].BodyLines[0]).Contains('@L20') 'Read-CatalegJson (editor i vista): la referencia, sense expandir'
+Assert (-not (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $ScriptRoot) 'docs/dades/cataleg-REQ1.json') -Raw -Encoding UTF8).Contains('| @')) 'El cataleg del mobil porta les llistes expandides'
+
 Write-Host "`n--- Subseccions buides NO s'emeten (regressio) ---"
 # Cas real: secció "Instal·lacions" amb 3 ::SUB:: (Legalitzacions,
 # Inspeccions inicials, Inspeccions periòdiques). L'usuari només

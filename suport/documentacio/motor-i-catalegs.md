@@ -20,6 +20,28 @@ L'aire de 12 pt damunt la llista (`PrimerSubpuntSpaceBeforePt`) es posa com a
 **espai DESPRÉS del paràgraf d'abans**, no com a espai abans de la llista: en
 prémer Enter el Word copia el format del paràgraf i cada element en tindria.
 
+## Les llistes d'opcions: `[OPCIO: nom | | @L20]` (`suport/epigrafs.json`, desembre 2026)
+
+Els tres punts de *Classificació* de REQ1 (L20/2009, L18/2020 i D112/2010) trien
+l'epígraf en un desplegable. Les opcions no són al catàleg sinó a
+**`suport/epigrafs.json`** (`L20`: annexos II i III; `L18`: annex; `D112`: annex
+I), i el catàleg només hi porta la referència `@L20`.
+
+- **Per què a part:** la L20/2009 en té més de 200. Dins del text, l'editor de
+  catàlegs i la vista en Word n'ensenyaven pàgines senceres.
+- **S'expandeixen només a `Get-ParsedCataleg`** (`Expand-LlistesOpcions`): els
+  informes, el Pas 3 i l'exportació al mòbil, que rep el desplegable ja fet.
+  L'editor i la vista fan servir `Read-CatalegJson` i veuen `@L20`.
+- Una llista que no hi és **llança**: si no, `@L20` sortiria escrit a l'informe.
+- **El primer valor és buit a posta**: un epígraf triat per defecte seria una
+  classificació equivocada que no es veu.
+- Text literal de la llei; el que s'ha retallat porta «…». Els «[No vigent]» no
+  hi són. **Si la llei canvia, es toca aquest fitxer** i es torna a exportar el
+  catàleg del mòbil (hi ha prova que no hi quedi cap `@`).
+- Els noms dels camps són nous (`Classificació L20`, `Classificació L18`): els
+  d'abans eren de text lliure, i un valor recuperat que no és a la llista no es
+  veuria al desplegable però sortiria a l'informe.
+
 ## Els requeriments FAVORITS (`CatalegFavorits.ps1`)
 
 L'usuari (desembre 2026): poder marcar un requeriment —o una secció sencera—

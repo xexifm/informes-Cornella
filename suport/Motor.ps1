@@ -141,6 +141,7 @@
     [CAMP: nom]                 -> demana 'nom'
     [CAMP: nom (hint d'ajuda)]  -> demana 'nom', el hint apareix sota el camp
     [OPCIO: nom | A | B]        -> desplegable
+    [OPCIO: nom | | @L20]       -> desplegable amb la llista L20 d'epigrafs.json
     Mateix nom = mateix valor (es demana un sol cop).
 #>
 
@@ -968,7 +969,7 @@ function Get-ParsedCataleg($path) {
     $fi = Get-Item -LiteralPath $jsonPath -ErrorAction Stop
     $key = "json|$jsonPath|$($fi.LastWriteTimeUtc.Ticks)|$($fi.Length)"
     if ($Script:_parseCache.ContainsKey($key)) { return $Script:_parseCache[$key] }
-    $parsed = Read-CatalegJson $jsonPath
+    $parsed = Expand-LlistesOpcions (Read-CatalegJson $jsonPath) (Read-LlistesOpcions (Join-Path $ScriptRoot 'epigrafs.json'))
     $Script:_parseCache[$key] = $parsed
     return $parsed
 }
