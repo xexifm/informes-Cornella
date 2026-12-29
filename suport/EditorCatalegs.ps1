@@ -1135,6 +1135,11 @@ function Show-CatalegEditor([string]$focusDoc = '') {
     }
 
     $yTop = 66
+    # L'ESQUERRA ES COMPTA DE BAIX A DALT: el peu mana, a sobre hi van les tres
+    # files de botons d'estructura (cada 34, l'ultima fa 28) i l'arbre omple el
+    # que queda. Amb l'alcada de l'arbre a ma, "Enrere" tapava "Treure" (6 px).
+    $yPeu = 620
+    $yStruct = $yPeu - 8 - (68 + 28)
 
     # Selector de document.
     $lblDoc = New-Object System.Windows.Forms.Label
@@ -1156,7 +1161,7 @@ function Show-CatalegEditor([string]$focusDoc = '') {
     # Arbre.
     $tree = New-Object System.Windows.Forms.TreeView
     $tree.Location = New-Object System.Drawing.Point(16, ($yTop + 36))
-    $tree.Size = New-Object System.Drawing.Size(360, 420)
+    $tree.Size = New-Object System.Drawing.Size(360, ($yStruct - 8 - ($yTop + 36)))
     $tree.Anchor = 'Top, Bottom, Left'
     $tree.HideSelection = $false
     $tree.Font = New-Object System.Drawing.Font('Segoe UI', 9.5)
@@ -1164,7 +1169,6 @@ function Show-CatalegEditor([string]$focusDoc = '') {
     $state.Tree = $tree
 
     # Botons d'estructura, sota l'arbre.
-    $yStruct = $yTop + 36 + 420 + 8
     $mkStructBtn = {
         param($text, $x, $y, $w)
         $b = New-Object System.Windows.Forms.Button
@@ -1314,7 +1318,7 @@ function Show-CatalegEditor([string]$focusDoc = '') {
 
     # Barra inferior: Enrere / Desar.
     $peu = _AddPeuBotons $form @(@{ Nom = 'Enrere'; Text = (_TxtEnrere) }) @(
-        @{ Nom = 'Desar'; Text = 'Desar'; Estil = 'primari' }) 620 -Ancorat
+        @{ Nom = 'Desar'; Text = 'Desar'; Estil = 'primari' }) $yPeu -Ancorat
     $btnBack = $peu.Enrere; $btnSave = $peu.Desar
 
     # Capcalera de marca (Dock=Top): s'afegeix DESPRES dels controls absoluts.

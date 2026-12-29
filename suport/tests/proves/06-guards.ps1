@@ -1888,6 +1888,11 @@ foreach ($f in @(Get-ChildItem -Path $arrelSuport -Recurse -Filter *.ps1 -File))
 }
 AssertEq ($peuAMa -join ', ') '' 'cap boto de peu fet a ma: tots passen per _AddPeuBotons'
 
+# L'EDITOR DE CATALEGS: "Enrere" tapava "Treure" (6 px, desembre 2026) perque
+# l'arbre tenia l'alcada a ma. Ara tot surt de $yPeu, de baix a dalt.
+$srcEdPeu = [System.IO.File]::ReadAllText((Join-Path $arrelSuport 'EditorCatalegs.ps1'))
+Assert ($srcEdPeu.Contains('$yStruct = $yPeu - 8 - (68 + 28)') -and $srcEdPeu.Contains('($yStruct - 8 - ($yTop + 36))') -and $srcEdPeu.Contains('$yPeu -Ancorat')) 'editor de catalegs: els botons de sota l''arbre es compten des del peu (Enrere no tapa Treure)'
+
 Write-Host "`n--- Cap emoji ni simbol al text d'un control sense _PosaIcona (guard) ---"
 # PER QUE. Un control de WinForms te UNA sola lletra per a tot el text, i la del
 # programa (Segoe UI) no porta els emojis ni molts simbols: "Obre la norma" amb
